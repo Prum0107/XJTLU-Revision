@@ -1,0 +1,10 @@
+.DS_Store
+Thumbs.db
+*.pdf
+*.pptx
+*.ppt
+*.docx
+*.zip
+*.mat
+.venv/
+__pycache__/

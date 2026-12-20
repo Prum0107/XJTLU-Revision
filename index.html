@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>XJTLU Revision — 西浦课程复习导航</title>
+  <style>
+    :root {
+      --bg: #f7f8fb;
+      --surface: #ffffff;
+      --border: #e5e7ef;
+      --text: #141824;
+      --muted: #5b6376;
+      --primary: #2e3b8e;
+      --primary-soft: #eef1fb;
+      --accent: #6c47ff;
+      --ready-bg: #e7f6ee;
+      --ready-text: #166534;
+      --wip-bg: #fef3c7;
+      --wip-text: #92400e;
+      --radius: 12px;
+      --shadow: 0 2px 10px rgba(20, 24, 36, 0.04);
+      --shadow-hover: 0 8px 24px rgba(46, 59, 142, 0.10);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1e286b 0%, #3a2d8f 100%);
+      color: #fff;
+      padding: 40px 20px 36px;
+    }
+
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 2rem;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 8px 0 0;
+      color: rgba(255, 255, 255, 0.85);
+      font-size: 0.98rem;
+      max-width: 640px;
+    }
+
+    .contribute-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 500;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      transition: background 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .contribute-btn:hover {
+      background: rgba(255, 255, 255, 0.24);
+    }
+
+    main {
+      padding: 28px 20px 64px;
+    }
+
+    .controls {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .search-box {
+      width: 100%;
+      padding: 11px 14px;
+      font-size: 0.98rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .search-box:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(46, 59, 142, 0.12);
+    }
+
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .filter-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-right: 4px;
+      min-width: 44px;
+    }
+
+    .pill {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .pill:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .pill.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .stats {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      text-decoration: none;
+      color: inherit;
+      box-shadow: var(--shadow);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-hover);
+      border-color: #c7d0f4;
+    }
+
+    .card-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .tags {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tag {
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .status {
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+
+    .status.ready {
+      background: var(--ready-bg);
+      color: var(--ready-text);
+    }
+
+    .status.wip {
+      background: var(--wip-bg);
+      color: var(--wip-text);
+    }
+
+    .card-code {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin: 0;
+      color: var(--text);
+    }
+
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: var(--primary);
+      margin: 2px 0 10px;
+    }
+
+    .card-summary {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin: 0 0 14px;
+      flex: 1;
+    }
+
+    .card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+
+    .open-link {
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 48px 20px;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      color: var(--muted);
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 20px;
+      text-align: center;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    footer a {
+      color: var(--primary);
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <div class="header-top">
+        <div>
+          <h1>XJTLU Revision</h1>
+          <p class="subtitle">
+            西交利物浦大学开源课程期末复习站 · 按 <strong>学院 → 年级 → 课程</strong> 整理，纯交互式 HTML 页面，打开即复习。
+          </p>
+        </div>
+        <a class="contribute-btn" href="CONTRIBUTING.md">＋ 贡献一门课</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="controls" aria-label="课程筛选">
+      <input
+        id="searchInput"
+        class="search-box"
+        type="search"
+        placeholder="搜索课程代码、课程名或知识点（例如 COS205、ADS205、Turing、Fourier）..."
+      />
+      <div class="filter-row">
+        <span class="filter-label">学院</span>
+        <div id="schoolFilters" class="filter-row"></div>
+      </div>
+      <div class="filter-row">
+        <span class="filter-label">年级</span>
+        <div id="yearFilters" class="filter-row"></div>
+      </div>
+    </section>
+
+    <div id="stats" class="stats"></div>
+    <section id="courseGrid" class="grid" aria-live="polite"></section>
+  </main>
+
+  <footer>
+    仅收录原创与二次整理的复习 HTML 页面，不含原始课件与考卷原件 ·
+    <a href="README.md">项目说明</a> ·
+    <a href="CONTRIBUTING.md">投稿与 AI Prompt 模板</a>
+  </footer>
+
+  <script src="courses.js"></script>
+  <script>
+    const courses = window.XJTLU_COURSES || [];
+    const YEAR_ORDER = ["Year1", "Year2", "Year3", "Year4", "PG"];
+
+    const state = {
+      school: "All",
+      year: "All",
+      query: ""
+    };
+
+    const schools = ["All", ...Array.from(new Set(courses.map((c) => c.school))).sort()];
+    const years = [
+      "All",
+      ...YEAR_ORDER.filter((y) => courses.some((c) => c.year === y)),
+      ...Array.from(new Set(courses.map((c) => c.year)))
+        .filter((y) => !YEAR_ORDER.includes(y))
+        .sort()
+    ];
+
+    const schoolFiltersEl = document.getElementById("schoolFilters");
+    const yearFiltersEl = document.getElementById("yearFilters");
+    const searchInputEl = document.getElementById("searchInput");
+    const statsEl = document.getElementById("stats");
+    const gridEl = document.getElementById("courseGrid");
+
+    function renderPills(container, items, activeKey) {
+      container.innerHTML = "";
+      items.forEach((item) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "pill" + (state[activeKey] === item ? " active" : "");
+        btn.textContent = item === "All" ? "全部" : item;
+        btn.addEventListener("click", () => {
+          state[activeKey] = item;
+          render();
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function render() {
+      renderPills(schoolFiltersEl, schools, "school");
+      renderPills(yearFiltersEl, years, "year");
+
+      const q = state.query.trim().toLowerCase();
+      const filtered = courses.filter((c) => {
+        if (state.school !== "All" && c.school !== state.school) return false;
+        if (state.year !== "All" && c.year !== state.year) return false;
+        if (!q) return true;
+        const haystack = `${c.code} ${c.title} ${c.school} ${c.year} ${c.summary}`.toLowerCase();
+        return haystack.includes(q);
+      });
+
+      statsEl.textContent = `共收录 ${courses.length} 门课程，当前显示 ${filtered.length} 门`;
+
+      if (filtered.length === 0) {
+        gridEl.innerHTML = `
+          <div class="empty" style="grid-column: 1 / -1;">
+            没有找到匹配的课程。欢迎通过 <strong>CONTRIBUTING.md</strong> 提交这门课的复习 HTML！
+          </div>
+        `;
+        return;
+      }
+
+      gridEl.innerHTML = filtered
+        .map((c) => {
+          const isReady = c.status === "ready";
+          const statusLabel = isReady ? "可复习" : "整理中";
+          const statusClass = isReady ? "ready" : "wip";
+          return `
+            <a class="card" href="${escapeHtml(c.path)}">
+              <div class="card-meta">
+                <div class="tags">
+                  <span class="tag">${escapeHtml(c.school)}</span>
+                  <span class="tag">${escapeHtml(c.year)}</span>
+                </div>
+                <span class="status ${statusClass}">${statusLabel}</span>
+              </div>
+              <h2 class="card-code">${escapeHtml(c.code)}</h2>
+              <div class="card-title">${escapeHtml(c.title)}</div>
+              <p class="card-summary">${escapeHtml(c.summary)}</p>
+              <div class="card-footer">
+                <span>更新于 ${escapeHtml(c.updated)}</span>
+                <span class="open-link">进入复习 →</span>
+              </div>
+            </a>
+          `;
+        })
+        .join("");
+    }
+
+    searchInputEl.addEventListener("input", (e) => {
+      state.query = e.target.value;
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
