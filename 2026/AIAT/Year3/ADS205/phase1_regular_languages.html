@@ -1,0 +1,1339 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ADS205 · Phase 1 正则语言（Regular Languages）完整精讲手册</title>
+  <style>
+    /* ===== Theme Tokens (Host-compatible + Self-contained Light/Dark Fallbacks) ===== */
+    :root {
+      --m-bg: var(--background, #f8fafc);
+      --m-surface: var(--card, #ffffff);
+      --m-subtle: var(--content, #f1f5f9);
+      --m-border: var(--border, #e2e8f0);
+      --m-fg: var(--foreground, #0f172a);
+      --m-muted: var(--muted-foreground, #475569);
+      --m-primary: var(--primary, #2563eb);
+      --m-primary-fg: var(--primary-foreground, #ffffff);
+      --m-c1: var(--chart-1, #2563eb);
+      --m-c2: var(--chart-2, #0d9488);
+      --m-c3: var(--chart-3, #7c3aed);
+      --m-ok: var(--success, #16a34a);
+      --m-warn: var(--warning, #d97706);
+      --m-err: var(--error, #dc2626);
+      --m-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --m-bg: var(--background, #0b1120);
+        --m-surface: var(--card, #111827);
+        --m-subtle: var(--content, #1e293b);
+        --m-border: var(--border, #334155);
+        --m-fg: var(--foreground, #f1f5f9);
+        --m-muted: var(--muted-foreground, #94a3b8);
+        --m-primary: var(--primary, #3b82f6);
+        --m-primary-fg: var(--primary-foreground, #ffffff);
+        --m-c1: var(--chart-1, #60a5fa);
+        --m-c2: var(--chart-2, #2dd4bf);
+        --m-c3: var(--chart-3, #a78bfa);
+        --m-ok: var(--success, #4ade80);
+        --m-warn: var(--warning, #fbbf24);
+        --m-err: var(--error, #f87171);
+        --m-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+      }
+    }
+    html[data-theme="light"] {
+      --m-bg: #f8fafc; --m-surface: #ffffff; --m-subtle: #f1f5f9;
+      --m-border: #e2e8f0; --m-fg: #0f172a; --m-muted: #475569;
+      --m-primary: #2563eb; --m-primary-fg: #ffffff;
+      --m-c1: #2563eb; --m-c2: #0d9488; --m-c3: #7c3aed;
+      --m-ok: #16a34a; --m-warn: #d97706; --m-err: #dc2626;
+    }
+    html[data-theme="dark"] {
+      --m-bg: #0b1120; --m-surface: #111827; --m-subtle: #1e293b;
+      --m-border: #334155; --m-fg: #f1f5f9; --m-muted: #94a3b8;
+      --m-primary: #3b82f6; --m-primary-fg: #ffffff;
+      --m-c1: #60a5fa; --m-c2: #2dd4bf; --m-c3: #a78bfa;
+      --m-ok: #4ade80; --m-warn: #fbbf24; --m-err: #f87171;
+    }
+
+    /* ===== Base Reset & Typography ===== */
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 0;
+      background: var(--m-bg);
+      color: var(--m-fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      font-size: 14px;
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+    h1 { font-size: 1.75rem; line-height: 1.3; margin: 10px 0 8px; letter-spacing: -0.02em; }
+    h2 { font-size: 1.18rem; line-height: 1.35; margin: 0; }
+    h3 { font-size: 0.98rem; line-height: 1.4; margin: 0 0 8px; }
+    p { margin: 0; }
+    ul, ol { margin: 0; padding-left: 1.25rem; }
+    li { margin-bottom: 5px; }
+    li:last-child { margin-bottom: 0; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .muted { color: var(--m-muted); }
+    .small { font-size: 12.5px; }
+    .bold { font-weight: 700; }
+
+    /* ===== Header & Tabs ===== */
+    header {
+      border-bottom: 1px solid var(--m-border);
+      padding-bottom: 18px;
+      margin-bottom: 24px;
+    }
+    .header-top {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 3px 10px; border-radius: 999px;
+      font-size: 12px; font-weight: 600;
+      background: var(--m-primary); color: var(--m-primary-fg);
+    }
+    .theme-toggle {
+      padding: 5px 11px; border-radius: 8px;
+      border: 1px solid var(--m-border);
+      background: var(--m-surface); color: var(--m-fg);
+      font-size: 12px; font-weight: 500; cursor: pointer;
+    }
+    .theme-toggle:hover { border-color: var(--m-primary); }
+
+    .tabs {
+      display: flex; gap: 8px; overflow-x: auto; white-space: nowrap;
+      padding: 14px 0 4px;
+    }
+    .tab-btn {
+      padding: 8px 14px; border-radius: 9px;
+      border: 1px solid var(--m-border);
+      background: var(--m-surface); color: var(--m-fg);
+      font-size: 13px; font-weight: 600; cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .tab-btn:hover { border-color: var(--m-primary); }
+    .tab-btn[aria-selected="true"] {
+      background: var(--m-primary); color: var(--m-primary-fg); border-color: var(--m-primary);
+    }
+    .tab-panel { display: flex; flex-direction: column; gap: 22px; }
+    .tab-panel.hidden { display: none; }
+
+    /* ===== Cards & Semantic Callouts ===== */
+    .card {
+      background: var(--m-surface);
+      border: 1px solid var(--m-border);
+      border-radius: 14px;
+      padding: 22px;
+      box-shadow: var(--m-shadow);
+      display: flex; flex-direction: column; gap: 16px;
+    }
+    .card-head {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .tag {
+      font-size: 12px; padding: 2px 9px; border-radius: 6px;
+      background: var(--m-subtle); border: 1px solid var(--m-border); color: var(--m-muted);
+    }
+    .box-def, .box-blind, .box-sop {
+      border-radius: 0 10px 10px 0;
+      padding: 14px 16px;
+      background: var(--m-subtle);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .box-def   { border-left: 4px solid var(--m-primary); }
+    .box-blind { border-left: 4px solid var(--m-warn); }
+    .box-sop   { border-left: 4px solid var(--m-c2); }
+
+    .chip {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88em;
+      padding: 1px 6px; border-radius: 5px;
+      background: var(--m-surface);
+      border: 1px solid var(--m-border);
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 680px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .container { padding: 18px 14px 48px; }
+      .card { padding: 16px; }
+    }
+
+    .subcard {
+      background: var(--m-subtle);
+      border: 1px solid var(--m-border);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .inner-box {
+      background: var(--m-surface);
+      border: 1px solid var(--m-border);
+      border-radius: 8px;
+      padding: 11px 13px;
+    }
+
+    /* ===== Tables ===== */
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td {
+      padding: 9px 11px; border: 1px solid var(--m-border);
+      text-align: left; vertical-align: top;
+    }
+    th { background: var(--m-subtle); font-weight: 600; color: var(--m-fg); }
+    td { background: var(--m-surface); }
+    .center { text-align: center; }
+
+    /* ===== Examples & Details (Question Visible, Answer Folded) ===== */
+    .example-card {
+      background: var(--m-subtle);
+      border: 1px solid var(--m-border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .example-q {
+      background: var(--m-surface);
+      border: 1px solid var(--m-border);
+      border-radius: 9px;
+      padding: 13px 15px;
+      font-size: 13.5px;
+      line-height: 1.65;
+    }
+    details.ans-box {
+      background: var(--m-surface);
+      border: 1px solid var(--m-border);
+      border-radius: 9px;
+      padding: 11px 14px;
+    }
+    details.ans-box summary {
+      cursor: pointer; font-weight: 600; font-size: 13px;
+      color: var(--m-primary); list-style: none; display: flex; align-items: center; gap: 6px;
+    }
+    details.ans-box summary::before { content: "▸"; display: inline-block; transition: transform 0.15s; }
+    details.ans-box[open] summary::before { transform: rotate(90deg); }
+    details.ans-box .ans-body {
+      margin-top: 12px; padding-top: 12px;
+      border-top: 1px dashed var(--m-border);
+      display: flex; flex-direction: column; gap: 9px;
+      font-size: 13px;
+    }
+    .en-template {
+      background: var(--m-subtle);
+      border-left: 3px solid var(--m-ok);
+      border-radius: 0 7px 7px 0;
+      padding: 9px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.6;
+    }
+
+    /* ===== Trap / Debug Accordion ===== */
+    details.trap-box {
+      background: var(--m-surface);
+      border: 1px solid var(--m-border);
+      border-left: 4px solid var(--m-err);
+      border-radius: 0 9px 9px 0;
+      padding: 11px 14px;
+    }
+    details.trap-box summary {
+      cursor: pointer; font-weight: 600; font-size: 13px; color: var(--m-fg);
+    }
+    details.trap-box .trap-body {
+      margin-top: 10px; padding-top: 10px;
+      border-top: 1px solid var(--m-border);
+      font-size: 13px; color: var(--m-muted);
+      display: flex; flex-direction: column; gap: 6px;
+    }
+
+    /* ===== Interactive Controls ===== */
+    .btn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .btn {
+      padding: 6px 12px; border-radius: 7px;
+      border: 1px solid var(--m-border);
+      background: var(--m-surface); color: var(--m-fg);
+      font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+    .btn:hover { border-color: var(--m-primary); }
+    .btn.active, .btn-primary {
+      background: var(--m-primary); color: var(--m-primary-fg); border-color: var(--m-primary);
+    }
+    .svg-wrap {
+      width: 100%; overflow-x: auto;
+      background: var(--m-surface);
+      border: 1px solid var(--m-border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    svg text { user-select: none; }
+    .node-circle { transition: fill 0.2s ease, stroke 0.2s ease, stroke-width 0.2s ease; }
+
+    .tape-cell {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 28px; height: 28px; border-radius: 6px;
+      border: 1px solid var(--m-border); font-size: 13px;
+      background: var(--m-subtle);
+    }
+    .tape-cell.active { background: var(--m-primary); color: var(--m-primary-fg); border-color: var(--m-primary); font-weight: 700; }
+    .tape-cell.done { opacity: 0.45; text-decoration: line-through; }
+
+    .c-ok { color: var(--m-ok); }
+    .c-err { color: var(--m-err); }
+    .c-warn { color: var(--m-warn); }
+    .c-pri { color: var(--m-primary); }
+    .c-c1 { color: var(--m-c1); }
+    .c-c2 { color: var(--m-c2); }
+    .c-c3 { color: var(--m-c3); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-top">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <a href="./index.html" style="color:var(--m-primary); text-decoration:none; font-size:12.5px; font-weight:600;">← 返回总目录</a>
+          <span class="badge">ADS205 · Phase 1 / 5</span>
+          <span class="small muted">Decision, Language and Computation · Lectures 1–3 · Final 备考</span>
+        </div>
+        <button id="themeBtn" class="theme-toggle" type="button">🌓 切换亮/暗主题</button>
+      </div>
+      <h1>正则语言（Regular Languages）教科书级精讲手册</h1>
+      <p class="muted" style="font-size:13.5px;">
+        全闭卷考试无公式表 · 中英双语对齐西浦全英文考卷 · 每个 Tab 严格按 <strong>① 动机与定义逐字拆解 → ② 图解与解题 SOP → ③ 题目外显/答案折叠精讲 + 找错自测</strong> 展开。
+      </p>
+
+      <nav class="tabs" role="tablist">
+        <button role="tab" aria-selected="true" data-tab="tab1" class="tab-btn">Tab 1 · 字符串、语言与运算</button>
+        <button role="tab" aria-selected="false" data-tab="tab2" class="tab-btn">Tab 2 · DFA、NFA 与子集构造</button>
+        <button role="tab" aria-selected="false" data-tab="tab3" class="tab-btn">Tab 3 · 正则、GNFA 与封闭性</button>
+        <button role="tab" aria-selected="false" data-tab="tab4" class="tab-btn">Tab 4 · Pumping Lemma 博弈</button>
+      </nav>
+    </header>
+
+    <!-- ================================================================ -->
+    <!--                             TAB 1                                -->
+    <!-- ================================================================ -->
+    <section id="tab1" class="tab-panel">
+
+      <!-- Stage 1: Motivation & Definitions -->
+      <div class="card" id="sec1-def">
+        <div class="card-head">
+          <h2>一、动机与基础定义逐字拆解（Strings &amp; Languages）</h2>
+          <span class="tag">Lecture 1 · Tutorial 1</span>
+        </div>
+
+        <p class="muted">
+          <strong>为什么要把所有计算问题抽象成“字符串与语言”？</strong><br/>
+          现实中的计算任务千差万别（判断素数、解析代码、寻路……）。为了用统一数学框架研究“计算机能做什么、不能做什么”，这门课把任何输入编码成<strong>字符串（String）</strong>，把所有答案为 Yes 的输入收集成集合，称为<strong>语言（Language）</strong>。于是，“解决一个判定问题”彻底等价于——<strong>判断给定串 <span class="chip">w</span> 是否属于语言 <span class="chip">L</span></strong>。
+        </p>
+
+        <div class="box-def">
+          <div class="bold c-pri">核心 4 定义逐字翻译（必背）</div>
+          <ul class="small muted">
+            <li><strong>字母表 Alphabet (<span class="chip">Σ</span>)</strong>：一个<strong>非空、有限（finite）</strong>的符号集合，如 <span class="chip">Σ = {0, 1}</span>。⚠️ 字母表绝不能无限。</li>
+            <li><strong>字符串 String (<span class="chip">w</span>)</strong>：由 <span class="chip">Σ</span> 中符号排成的<strong>有限长（finite）</strong>序列；字符个数叫长度 <span class="chip">|w|</span>。空串 <span class="chip">ε</span>（empty string）长度 <span class="chip">|ε| = 0</span>。</li>
+            <li><strong>前缀 Prefix / 后缀 Suffix / 子串 Substring</strong>：若 <span class="chip">w = xyz</span>，则 <span class="chip">x</span> 是前缀、<span class="chip">z</span> 是后缀、<span class="chip">y</span> 是<strong>连续</strong>子串（注意：<span class="chip">ε</span> 和 <span class="chip">w</span> 自身也是前缀/后缀/子串！）。</li>
+            <li><strong>全集 <span class="chip">Σ*</span> 与 语言 Language (<span class="chip">L</span>)</strong>：<span class="chip">Σ*</span> 是 <span class="chip">Σ</span> 上所有有限长串的集合（含 <span class="chip">ε</span>）；<strong>语言 <span class="chip">L ⊆ Σ*</span> 就是字符串的集合</strong>（语言可以是无限集！）。</li>
+          </ul>
+        </div>
+
+        <div class="box-blind">
+          <div class="bold c-warn">⚠️ 闭卷必背盲区：三个最容易写混的对象（ε vs ∅ vs {ε}）</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>记号</th><th>英文名称</th><th>本质类型</th><th>元素个数</th><th>常见真假判断（设 Σ = {a,b}）</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="mono bold c-c2">ε</td>
+                  <td>Empty string</td>
+                  <td>字符串（如 <span class="mono">""</span>）</td>
+                  <td>长度 0（非集合）</td>
+                  <td class="small"><span class="c-err bold">ε ∈ Σ 为假</span>（ε 不是符号）；<span class="c-ok bold">ε ∈ Σ* 为真</span></td>
+                </tr>
+                <tr>
+                  <td class="mono bold c-err">∅</td>
+                  <td>Empty language</td>
+                  <td>语言 / 集合（<span class="mono">set()</span>）</td>
+                  <td><strong>0 个</strong>串</td>
+                  <td class="small"><span class="mono">L ∘ ∅ = ∅</span>（吞灭连接）；<span class="mono bold c-pri">∅* = {ε}</span></td>
+                </tr>
+                <tr>
+                  <td class="mono bold c-ok">{ε}</td>
+                  <td>Language containing ε</td>
+                  <td>语言 / 集合（<span class="mono">{""}</span>）</td>
+                  <td><strong>1 个</strong>串</td>
+                  <td class="small"><span class="mono">{ε} ∘ L = L</span>（连接单位元）；<span class="mono">{abc} ∪ {ε} ≠ {abc}</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stage 2: Operations + Interactive Lab 1 -->
+      <div class="card" id="sec1-lab">
+        <div class="card-head">
+          <h2>二、语言运算 SOP 与交互实验室（Language Operations）</h2>
+          <span class="tag">交互实验室 #1</span>
+        </div>
+
+        <div class="grid-2">
+          <div class="subcard">
+            <div class="bold c-c1">① 并集 Union &amp; ② 连接 Concatenation</div>
+            <div class="inner-box mono small">
+              A ∪ B = { w | w ∈ A or w ∈ B }<br/>
+              AB = A ∘ B = { xy | x ∈ A and y ∈ B }
+            </div>
+            <p class="small muted">连接时<strong>顺序敏感</strong>（一般 <span class="mono">AB ≠ BA</span>）；<span class="mono">L² = LL</span>。任何语言与 <span class="mono">∅</span> 连接结果都是 <span class="mono">∅</span>。</p>
+          </div>
+          <div class="subcard">
+            <div class="bold c-c3">③ 星闭包 Kleene Star &amp; ④ 反转 Reversal</div>
+            <div class="inner-box mono small">
+              L* = { w₁…wₖ | k ≥ 0, each wᵢ ∈ L }<br/>
+              Lᴿ = { wᴿ | w ∈ L }
+            </div>
+            <p class="small muted">因为定义允许 <span class="mono">k = 0</span>（空乘积 = <span class="mono">ε</span>），所以 <strong>ε ∈ L* 对任何语言都无条件成立</strong>！</p>
+          </div>
+        </div>
+
+        <div class="box-sop">
+          <div class="bold c-c2">🧭 计算语言连接与星闭包的 3 步 SOP</div>
+          <ol class="small muted">
+            <li><strong>算 AB / L²</strong>：画“行 × 列”两两拼接矩阵，遇到 <span class="mono">ε</span> 直接消去（如 <span class="mono">ab·ε = ab</span>），最后把重复串去重。</li>
+            <li><strong>列举 L*（长度 ≤ N）</strong>：严格按重复次数 <span class="mono">k = 0, 1, 2, …</span> 分层列举，<strong>第一层永远先写 k = 0 ⇒ ε</strong>，直到最小长度超过 N 停止。</li>
+            <li><strong>找反例（如 xyz ∉ LR）</strong>：先比较两边字符串的<strong>长度范围</strong>或<strong>首尾字符规律</strong>，通常一眼秒杀！</li>
+          </ol>
+        </div>
+
+        <!-- Interactive Lab 1 -->
+        <div class="subcard">
+          <div class="card-head">
+            <div>
+              <div class="bold">🔬 交互实验室 #1：语言拼接与星闭包分层演示器</div>
+              <div class="small muted">设 <span class="chip">L = {ab, ba}</span>，<span class="chip">R = {ε, a}</span>，点击切换查看不同运算的完整生成过程</div>
+            </div>
+            <div class="btn-row">
+              <button id="lab1-lr" class="btn active" type="button">连接 LR</button>
+              <button id="lab1-l2" class="btn" type="button">平方 L² = LL</button>
+              <button id="lab1-star" class="btn" type="button">星闭包 L* (k ≤ 2)</button>
+            </div>
+          </div>
+          <div id="lab1-out" class="table-wrap"></div>
+        </div>
+      </div>
+
+      <!-- Stage 3: Examples (Question Visible, Answer Folded) + Traps -->
+      <div class="card" id="sec1-ex">
+        <div class="card-head">
+          <h2>三、典型例题精讲（先独立思考，再展开解析）与找错自测</h2>
+          <span class="tag">题目外显 · 答案折叠</span>
+        </div>
+
+        <!-- Example 1.1 -->
+        <div class="example-card">
+          <div class="bold c-pri">例题 1.1｜语言拼接、幂与长度反例（同构于 ICT1 Q1）</div>
+          <div class="example-q">
+            Let <span class="chip">L = {01, 10}</span> and <span class="chip">R = {ε, 1}</span> over <span class="chip">Σ = {0, 1}</span>.<br/>
+            (a) Compute <span class="chip">LR</span>. Show all four pairwise concatenations, then list the distinct resulting strings.<br/>
+            (b) How many distinct strings belong to <span class="chip">L²</span>? List them all.<br/>
+            (c) Find <span class="chip">x, y ∈ L</span> and <span class="chip">z ∈ R</span> such that <span class="chip">xyz ∉ LR</span>. Give <span class="chip">x, y, z</span> and <span class="chip">xyz</span>.
+          </div>
+          <details class="ans-box">
+            <summary>点击展开分步解析与考场英文规范作答</summary>
+            <div class="ans-body">
+              <div><strong>审题切入点</strong>：(a)(b) 用矩阵两两拼接防漏项；(c) 观察长度：<span class="mono">LR</span> 中串长度只可能是 2 或 3，而 <span class="mono">xyz</span> 长度至少为 <span class="mono">2 + 2 + 0 = 4</span>，任意取一组即可。</div>
+              <div class="en-template">
+                (a) Pairwise concatenations: 01·ε = 01, 01·1 = 011, 10·ε = 10, 10·1 = 101.<br/>
+                Distinct strings: LR = {01, 011, 10, 101}.<br/><br/>
+                (b) L² = LL = {0101, 0110, 1001, 1010}. There are 4 distinct strings.<br/><br/>
+                (c) Choose x = 01, y = 01, z = ε. Then xyz = 0101.<br/>
+                Since |xyz| = 4 while every string in LR has length 2 or 3, xyz ∉ LR.
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <!-- Example 1.2 -->
+        <div class="example-card">
+          <div class="bold c-pri">例题 1.2｜按 k 分层列举 L* 与奇偶长度判定（同构于 Tutorial 1 Problem 5）</div>
+          <div class="example-q">
+            Let <span class="chip">L = {aa, bb}</span> over <span class="chip">Σ = {a, b}</span>.<br/>
+            (a) List every string in <span class="chip">L*</span> of length at most 4, grouped by the number of factors <span class="chip">k</span>.<br/>
+            (b) Determine whether <span class="chip">a ∈ L*</span> and whether <span class="chip">bbaa ∈ L*</span>, with brief justification.
+          </div>
+          <details class="ans-box">
+            <summary>点击展开分步解析与考场英文规范作答</summary>
+            <div class="ans-body">
+              <div><strong>审题切入点</strong>：每个元素长度都是 2，因此 <span class="mono">k</span> 个元素拼出长度必为 <span class="mono">2k</span>。长度 ≤ 4 只需枚举 <span class="mono">k = 0, 1, 2</span>。</div>
+              <div class="en-template">
+                (a) k = 0: ε (length 0).<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;k = 1: aa, bb (length 2).<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;k = 2: aaaa, aabb, bbaa, bbbb (length 4).<br/>
+                Total: {ε, aa, bb, aaaa, aabb, bbaa, bbbb}.<br/><br/>
+                (b) a ∉ L*: every string in L has length 2, so every string in L* has even length, whereas |a| = 1 is odd.<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;bbaa ∈ L*: take k = 2 with w₁ = bb ∈ L and w₂ = aa ∈ L.
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <!-- Traps -->
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <div class="bold c-err">🚨 高频陷阱与找错自测（点击揭晓纠偏）</div>
+          <details class="trap-box">
+            <summary>❌ 常见误区 1：“空语言 ∅ 里面什么都没有，所以 ∅* 也等于 ∅。”</summary>
+            <div class="trap-body">
+              <div><strong class="c-ok">✅ 纠错：</strong>完全错误！根据 <span class="mono">L*</span> 的定义，<span class="mono">k = 0</span>（取 0 个串相乘）永远被允许，其空乘积为 <span class="mono">ε</span>。因此对<strong>任何</strong>语言（包括 <span class="mono">∅</span>），都有 <span class="mono">ε ∈ L*</span>，所以 <span class="mono bold">∅* = {ε} ≠ ∅</span>。</div>
+            </div>
+          </details>
+          <details class="trap-box">
+            <summary>❌ 常见误区 2：“要证明集合等式 L* = {ε} ∪ LL*，我代入 L = {a} 验证两边都是 {ε, a, aa, ...} 就证完了。”</summary>
+            <div class="trap-body">
+              <div><strong class="c-ok">✅ 纠错：</strong>用特例只能<strong>证伪</strong>“对所有 L 成立”，绝不能<strong>证明</strong>！证明集合相等 <span class="mono">X = Y</span> 必须对<strong>任意</strong>语言 <span class="mono">L</span> 双向证明 <span class="mono">X ⊆ Y</span> 和 <span class="mono">Y ⊆ X</span>（且在 <span class="mono">⊆</span> 方向别忘了分 <span class="mono">k = 0</span> 和 <span class="mono">k ≥ 1</span> 两种情况）。</div>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!--                             TAB 2                                -->
+    <!-- ================================================================ -->
+    <section id="tab2" class="tab-panel hidden">
+
+      <!-- Stage 1: Definitions -->
+      <div class="card" id="sec2-def">
+        <div class="card-head">
+          <h2>一、DFA 与 NFA 形式化定义逐字拆解（Finite Automata）</h2>
+          <span class="tag">Lecture 1–2 · Tutorial 2</span>
+        </div>
+
+        <p class="muted">
+          <strong>生活类比</strong>：把 <strong>DFA</strong> 想象成<strong>单人走迷宫 / 电子密码锁</strong>——没有额外内存，只能靠当前亮着的“状态灯”记住有限信息，每读 1 个字符必须走到唯一的下一格。把 <strong>NFA</strong> 想象成<strong>会“影分身”的人走迷宫</strong>——遇到岔路同时分身走多条路，遇到 <span class="chip">ε</span> 边免费瞬移，遇到没标出边的字符（<span class="chip">∅</span>）该分身直接消失。
+        </p>
+
+        <div class="box-def">
+          <div class="bold c-pri">必背形式化定义：DFA 与 NFA 都是 5 元组 M = (Q, Σ, q₀, F, δ)</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>部件</th><th>DFA (Deterministic)</th><th>NFA (Nondeterministic)</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="mono bold">Q, Σ, q₀, F</td>
+                  <td colspan="2" class="small">完全相同：有限状态集 <span class="mono">Q</span>（至少 1 个状态）、字母表 <span class="mono">Σ</span>、唯一起点 <span class="mono">q₀ ∈ Q</span>、终态集 <span class="mono">F ⊆ Q</span>（可为空，可多个）</td>
+                </tr>
+                <tr>
+                  <td class="mono bold">转移函数 δ</td>
+                  <td class="small"><span class="chip">δ : Q × Σ → Q</span><br/>每个状态对每个字母<strong>恰好 1 条</strong>出边</td>
+                  <td class="small"><span class="chip">δ : Q × (Σ ∪ {ε}) → P(Q)</span><br/>可走 <span class="mono">ε</span> 边；返回 <strong>Q 的子集</strong>（幂集 <span class="mono">P(Q)</span> 中的元素）</td>
+                </tr>
+                <tr>
+                  <td class="bold">缺出边时</td>
+                  <td class="small">不允许缺少（合法 DFA 必须完备）</td>
+                  <td class="small c-err bold">该分支直接死亡，绝不留在原地！</td>
+                </tr>
+                <tr>
+                  <td class="bold">接受字符串 w</td>
+                  <td class="small">存在唯一状态序列 <span class="mono">r₀…rₙ</span>：<span class="mono">r₀=q₀</span>，<span class="mono">rᵢ=δ(rᵢ₋₁,wᵢ)</span>，<span class="mono">rₙ∈F</span></td>
+                  <td class="small"><strong>至少有 1 条</strong>计算分支读完所有字符后停在 <span class="mono">F</span> 中</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="small muted">
+            <strong>术语区分</strong>：机器 <strong>accepts</strong> 一个字符串 <span class="mono">w</span>；机器 <strong>recognizes</strong> 一个语言 <span class="mono">L(M) = {w | M accepts w}</span>。只要存在某台 DFA/NFA 识别语言 <span class="mono">A</span>，就称 <span class="mono">A</span> 是 <strong>Regular Language</strong>。
+          </div>
+        </div>
+
+        <div class="box-blind">
+          <div class="bold c-warn">⚠️ 两个新手最卡壳的数学概念：幂集 P(Q) 与 ε-closure</div>
+          <ul class="small muted">
+            <li><strong>幂集 <span class="chip">P(Q)</span>（Powerset）</strong>：就是“<span class="mono">Q</span> 的所有子集组成的集合”。例如 <span class="mono">Q = {p₀, p₁}</span> 时，<span class="mono">P(Q) = { ∅, {p₀}, {p₁}, {p₀, p₁} }</span>（共 <span class="mono">2^|Q| = 4</span> 个元素）。</li>
+            <li><strong><span class="chip">ε-closure(S)</span></strong>：从状态集合 <span class="mono">S</span> 出发，<strong>必须包含 S 自己</strong>，再加上只沿着 <span class="mono">ε</span> 边（可连续走多步！）免费到达的所有状态。<strong>口诀：起步前做一次，每读完一个字符后立刻再做一次！</strong></li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Stage 2: SOP + Interactive NFA Simulator -->
+      <div class="card" id="sec2-lab">
+        <div class="card-head">
+          <h2>二、核心解题 SOP 与交互式 NFA 步进模拟器</h2>
+          <span class="tag">交互实验室 #2</span>
+        </div>
+
+        <div class="grid-2">
+          <div class="box-sop">
+            <div class="bold c-c2">🧭 画 DFA 的 3 步 SOP</div>
+            <ol class="small muted">
+              <li><strong>给状态起外号</strong>：想清楚从左到右读串最少要记住哪几种进度/余数，每种画 1 个圆圈。</li>
+              <li><strong>补齐每个圆圈的所有出边</strong>：逐个检查每个字母的去向，确保无遗漏。</li>
+              <li><strong>边界自检</strong>：用 <span class="mono">ε</span> 和临界串手动跑一遍。</li>
+            </ol>
+          </div>
+          <div class="box-sop">
+            <div class="bold c-c2">🧭 NFA → DFA 子集构造 4 步 SOP</div>
+            <ol class="small muted">
+              <li><strong>新起点</strong>：<span class="mono">S₀ = ε-closure({q₀})</span>。</li>
+              <li><strong>扩表</strong>：对每个新集合 <span class="mono">S</span> 和每个字符 <span class="mono">a</span>，先求 <span class="mono">⋃ δ(q,a)</span>，再立刻取 <span class="mono">ε-closure</span>。</li>
+              <li><strong>循环</strong>：出现新集合（含 <span class="mono">∅</span> 死状态）就加新行，直到闭合。</li>
+              <li><strong>标终态</strong>：凡含至少 1 个原终态（<span class="mono">S ∩ F ≠ ∅</span>）的集合都是新终态。</li>
+            </ol>
+          </div>
+        </div>
+
+        <!-- Interactive NFA Simulator (ICT1 Q2) -->
+        <div class="subcard">
+          <div class="card-head">
+            <div>
+              <div class="bold">🔬 交互实验室 #2：NFA 逐字符追踪模拟器（含 ε-closure 高亮）</div>
+              <div class="small muted">起点 <span class="chip">p0</span>，唯一终态 <span class="chip">p3</span>。切换输入串并点「下一步」，实时看清直达状态与橙色 <span class="mono">ε</span> 瞬移！</div>
+            </div>
+            <div class="btn-row">
+              <span class="small muted">输入：</span>
+              <button data-input="0010" class="nfa-inp-btn btn active mono" type="button">0010</button>
+              <button data-input="10" class="nfa-inp-btn btn mono" type="button">10</button>
+              <button data-input="00" class="nfa-inp-btn btn mono" type="button">00</button>
+            </div>
+          </div>
+
+          <div class="svg-wrap">
+            <svg viewBox="0 0 680 215" style="width:100%; min-width:500px; height:auto; display:block;">
+              <defs>
+                <marker id="nfaArr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--m-muted)" />
+                </marker>
+                <marker id="nfaArrEps" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--m-warn)" />
+                </marker>
+              </defs>
+              <line x1="35" y1="115" x2="88" y2="115" stroke="var(--m-fg)" stroke-width="2" marker-end="url(#nfaArr)" />
+              <text x="48" y="103" fill="var(--m-muted)" font-size="12">start</text>
+              <path d="M 105 88 C 88 35, 152 35, 135 88" fill="none" stroke="var(--m-muted)" stroke-width="1.8" marker-end="url(#nfaArr)" />
+              <text x="120" y="39" text-anchor="middle" fill="var(--m-fg)" font-size="13" font-family="monospace">0, 1</text>
+              <line x1="148" y1="115" x2="262" y2="115" stroke="var(--m-muted)" stroke-width="1.8" marker-end="url(#nfaArr)" />
+              <text x="205" y="105" text-anchor="middle" fill="var(--m-fg)" font-size="13" font-family="monospace">0</text>
+              <path d="M 314 97 Q 430 37 546 97" fill="none" stroke="var(--m-muted)" stroke-width="1.8" marker-end="url(#nfaArr)" />
+              <text x="430" y="55" text-anchor="middle" fill="var(--m-fg)" font-size="13" font-family="monospace">1</text>
+              <line x1="316" y1="131" x2="404" y2="169" stroke="var(--m-warn)" stroke-width="2.2" stroke-dasharray="5,4" marker-end="url(#nfaArrEps)" />
+              <text x="350" y="167" text-anchor="middle" fill="var(--m-warn)" font-size="14" font-weight="700" font-family="monospace">ε</text>
+              <line x1="458" y1="169" x2="546" y2="131" stroke="var(--m-muted)" stroke-width="1.8" marker-end="url(#nfaArr)" />
+              <text x="514" y="167" text-anchor="middle" fill="var(--m-fg)" font-size="13" font-family="monospace">0</text>
+              <g id="node-p0">
+                <circle cx="120" cy="115" r="27" class="node-circle" fill="var(--m-surface)" stroke="var(--m-fg)" stroke-width="2" />
+                <text x="120" y="120" text-anchor="middle" fill="var(--m-fg)" font-size="14" font-weight="700" font-family="monospace">p0</text>
+              </g>
+              <g id="node-p1">
+                <circle cx="290" cy="115" r="27" class="node-circle" fill="var(--m-surface)" stroke="var(--m-fg)" stroke-width="2" />
+                <text x="290" y="120" text-anchor="middle" fill="var(--m-fg)" font-size="14" font-weight="700" font-family="monospace">p1</text>
+              </g>
+              <g id="node-p2">
+                <circle cx="430" cy="177" r="27" class="node-circle" fill="var(--m-surface)" stroke="var(--m-fg)" stroke-width="2" />
+                <text x="430" y="182" text-anchor="middle" fill="var(--m-fg)" font-size="14" font-weight="700" font-family="monospace">p2</text>
+              </g>
+              <g id="node-p3">
+                <circle cx="572" cy="115" r="29" class="node-circle" fill="var(--m-surface)" stroke="var(--m-fg)" stroke-width="2" />
+                <circle cx="572" cy="115" r="23" fill="none" stroke="var(--m-fg)" stroke-width="1.6" />
+                <text x="572" y="120" text-anchor="middle" fill="var(--m-fg)" font-size="14" font-weight="700" font-family="monospace">p3</text>
+              </g>
+              <circle cx="44" cy="195" r="6" fill="var(--m-primary)" />
+              <text x="56" y="199" fill="var(--m-muted)" font-size="12">读字符直达</text>
+              <circle cx="144" cy="195" r="6" fill="var(--m-warn)" />
+              <text x="156" y="199" fill="var(--m-muted)" font-size="12">经 ε-closure 新增</text>
+            </svg>
+          </div>
+
+          <div class="card-head">
+            <div class="btn-row">
+              <button id="nfaPrev" class="btn" type="button">← 上一步</button>
+              <button id="nfaNext" class="btn btn-primary" type="button">下一步 →</button>
+              <button id="nfaReset" class="btn" type="button">重置</button>
+            </div>
+            <div id="nfaTape" class="btn-row mono"></div>
+          </div>
+          <div id="nfaExplain" class="inner-box small"></div>
+        </div>
+      </div>
+
+      <!-- Stage 3: Examples + Traps -->
+      <div class="card" id="sec2-ex">
+        <div class="card-head">
+          <h2>三、典型例题精讲（题目外显、答案折叠）与找错自测</h2>
+          <span class="tag">Tutorial 2 &amp; ICT1 Q2</span>
+        </div>
+
+        <!-- Example 2.1 -->
+        <div class="example-card">
+          <div class="bold c-pri">例题 2.1｜带 ε-转移的子集构造 NFA → DFA（Tutorial 2 Problem 4 变式）</div>
+          <div class="example-q">
+            Consider an NFA <span class="chip">N</span> with states <span class="chip">{s, p, f}</span>, alphabet <span class="chip">{0, 1}</span>, start state <span class="chip">s</span>, accepting state <span class="chip">f</span>, and transitions:<br/>
+            <span class="mono">s: ε → {p}, 0 → {s}, 1 → ∅</span> &nbsp;|&nbsp;
+            <span class="mono">p: ε → ∅, 0 → ∅, 1 → {f}</span> &nbsp;|&nbsp;
+            <span class="mono">f: ε → ∅, 0 → {f}, 1 → {f}</span>.<br/>
+            (a) Compute <span class="chip">ε-closure({s})</span>. &nbsp; (b) Apply subset construction to give the equivalent DFA transition table and accepting states. &nbsp; (c) Describe <span class="chip">L(N)</span>.
+          </div>
+          <details class="ans-box">
+            <summary>点击展开分步解析与考场英文规范作答</summary>
+            <div class="ans-body">
+              <div><strong>审题切入点</strong>：严格按 4 步 SOP：先求起点闭包，再逐行算读 0、读 1 后的集合并补一次 <span class="mono">ε-closure</span>，直到不再出现新集合。</div>
+              <div class="en-template">
+                (a) ε-closure({s}) = {s, p}.<br/><br/>
+                (b) Start state of DFA: {s, p}.<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;From {s, p}: on 0 → ε-closure({s} ∪ ∅) = {s, p}; on 1 → ε-closure(∅ ∪ {f}) = {f}.<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;From {f}:    on 0 → ε-closure({f}) = {f};       on 1 → ε-closure({f}) = {f}.<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;Accepting DFA states: {{f}} (the only state-set containing f).<br/><br/>
+                (c) L(N) = { w ∈ {0,1}* | w contains at least one 1 } = L(0*1(0 ∪ 1)*).
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <!-- Example 2.2 -->
+        <div class="example-card">
+          <div class="bold c-pri">例题 2.2｜NFA 逐字符追踪与接受判定（同构于 ICT1 Q2）</div>
+          <div class="example-q">
+            For the NFA shown in Interactive Lab #2 above (start state <span class="chip">p0</span>, accepting state <span class="chip">p3</span>):<br/>
+            (a) Give the <span class="chip">ε-closure</span> of the start state.<br/>
+            (b) Trace input <span class="chip">0010</span> and list the reachable-state sets after input positions 1, 2, 3, and 4 (including all <span class="chip">ε</span>-transitions after each symbol).<br/>
+            (c) State whether <span class="chip">0010</span> is accepted by intersecting the final set with <span class="chip">{p3}</span>.
+          </div>
+          <details class="ans-box">
+            <summary>点击展开分步解析与考场英文规范作答</summary>
+            <div class="ans-body">
+              <div><strong>审题切入点</strong>：每一步都写清“读字符直达”再立刻“补上 <span class="mono">p1 —ε→ p2</span>”。注意 <span class="mono">p3</span> 没有任何出边，读下一个字符时 <span class="mono">p3</span> 分支会直接死亡！</div>
+              <div class="en-template">
+                (a) ε-closure({p0}) = {p0}.<br/><br/>
+                (b) Position 1 (read 0): {p0, p1} → ε-closure → {p0, p1, p2}.<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;Position 2 (read 0): {p0, p1, p3} → ε-closure → {p0, p1, p2, p3}.<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;Position 3 (read 1): {p0, p3} → ε-closure → {p0, p3}.<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;Position 4 (read 0): {p0, p1} → ε-closure → {p0, p1, p2}.<br/><br/>
+                (c) {p0, p1, p2} ∩ {p3} = ∅, so the NFA rejects 0010 (No).
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <div class="bold c-err">🚨 高频陷阱与找错自测（点击揭晓纠偏）</div>
+          <details class="trap-box">
+            <summary>❌ 常见误区 1：“在 NFA 里，当前在状态 p3，读到字符 0 时表里写着 ∅，所以机器停留在 p3 不动。”</summary>
+            <div class="trap-body">
+              <div><strong class="c-ok">✅ 纠错：</strong>大错特错！只有显式画了自环（self-loop）才留在原地；表里写 <span class="mono">∅</span> 表示<strong>该分支直接死亡消失</strong>。这也是为什么上面例题 2.2 第 3 步有 <span class="mono">p3</span>，第 4 步读 0 后 <span class="mono">p3</span> 就消失了！</div>
+            </div>
+          </details>
+          <details class="trap-box">
+            <summary>❌ 常见误区 2：“一台 NFA 必须所有计算路径都停在终态，才算接受这个字符串。”</summary>
+            <div class="trap-body">
+              <div><strong class="c-ok">✅ 纠错：</strong>刚好相反！NFA 是“存在量词”逻辑：只要<strong>至少有 1 条</strong>路径读完输入停在终态，整台 NFA 就接受；其他路径死掉或停在非终态都无所谓。</div>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!--                             TAB 3                                -->
+    <!-- ================================================================ -->
+    <section id="tab3" class="tab-panel hidden">
+
+      <!-- Stage 1: Definitions -->
+      <div class="card" id="sec3-def">
+        <div class="card-head">
+          <h2>一、正则表达式、GNFA 与封闭性基础定义</h2>
+          <span class="tag">Lecture 3 · Tutorial 2–3</span>
+        </div>
+
+        <p class="muted">
+          <strong>为什么要学正则表达式（Regular Expression）？</strong><br/>
+          自动机（DFA/NFA）像电路图，适合机器执行；<strong>正则表达式</strong>像代数公式，适合人类一行写完复杂字符串模式。<strong>Kleene 定理</strong>证明了三者表达能力完全等价：<strong>DFA ≡ NFA ≡ Regular Expression</strong>。
+        </p>
+
+        <div class="grid-2">
+          <div class="box-def">
+            <div class="bold c-c1">① 正则表达式递归定义（必背）</div>
+            <ul class="small muted">
+              <li><strong>原子块（Atomic）</strong>：单个字母 <span class="chip">a ∈ Σ</span>、空串 <span class="chip">ε</span>、空集 <span class="chip">∅</span>。</li>
+              <li><strong>组合规则（Composite）</strong>：若 <span class="mono">R, S</span> 是正则，则 <span class="chip">R ∪ S</span>（或 <span class="chip">R|S</span>）、<span class="chip">RS</span>、<span class="chip">R*</span> 也是正则。</li>
+              <li><strong>优先级</strong>：<span class="chip">*</span> &gt; <span class="chip">连接</span> &gt; <span class="chip">∪ / |</span>（如 <span class="mono">01* = 0(1*)</span>）。</li>
+            </ul>
+          </div>
+          <div class="box-def">
+            <div class="bold c-c2">② 什么是封闭性（Closure Property）？</div>
+            <p class="small muted">
+              如果输入语言 <span class="mono">A, B</span> 都是正则语言，做完某个运算后得到的<strong>新语言保证依然是正则语言</strong>，就称“正则语言对该运算封闭”。<br/>
+              <strong>结论</strong>：正则语言对 <strong>Union, Intersection, Complement, Concatenation, Kleene Star</strong> 全部封闭！
+            </p>
+          </div>
+        </div>
+
+        <div class="box-blind">
+          <div class="bold c-warn">⚠️ 闭卷必背盲区：正则语法红线 &amp; 补集/交集构造前提</div>
+          <ul class="small muted">
+            <li><span class="chip c-err">0ⁿ1ⁿ</span> <strong>不是</strong>正则表达式（语法里没有共享变量 <span class="mono">n</span>）；“想不出正则”绝不能证明语言非正则！</li>
+            <li><strong>交集 <span class="mono">A ∩ B</span></strong> 怎么证封闭？<strong>Product Construction</strong>：把两台 DFA 合体，状态集 <span class="mono">Q₁ × Q₂</span>，起点 <span class="mono">(q₀₁, q₀₂)</span>，转移 <span class="mono">δ((p,q),a) = (δ₁(p,a), δ₂(q,a))</span>，终态 <span class="mono">F₁ × F₂</span>。</li>
+            <li><strong>补集 <span class="mono">Ā</span></strong> 怎么证封闭？必须先拿到 <strong>Complete DFA</strong>，再翻转终态 <span class="mono">F → Q \ F</span>。<strong>绝对不能直接翻转 NFA 终态！</strong></li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Stage 2: GNFA SVG + NFA Flip Counterexample SVG -->
+      <div class="card" id="sec3-lab">
+        <div class="card-head">
+          <h2>二、核心图解：GNFA 消状态法 &amp; 翻转 NFA 终态反例</h2>
+          <span class="tag">数形结合图解</span>
+        </div>
+
+        <div class="box-sop">
+          <div class="bold c-c2">🧭 FA → Regex（GNFA 状态消除法）3 步 SOP</div>
+          <ol class="small muted">
+            <li><strong>什么是 GNFA？</strong>普通 NFA 边上只能写单字符；<strong>GNFA 允许边上写任意正则表达式</strong>。</li>
+            <li><strong>准备外壳</strong>：加新起点 <span class="mono">q_s</span>（<span class="mono">ε</span> 连原起点）和新终态 <span class="mono">q_a</span>（所有原终态 <span class="mono">ε</span> 连它）。</li>
+            <li><strong>逐个消点</strong>：删掉中间状态 <span class="mono">qₖ</span>，对任意 <span class="mono">qᵢ → qⱼ</span> 更新边为 <span class="chip bold c-pri">Rᵢⱼ ∪ Rᵢₖ (Rₖₖ)* Rₖⱼ</span>，直到只剩 <span class="mono">q_s → q_a</span> 一条边。</li>
+          </ol>
+        </div>
+
+        <div class="svg-wrap">
+          <svg viewBox="0 0 740 160" style="width:100%; min-width:520px; height:auto; display:block;">
+            <defs>
+              <marker id="gArr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--m-fg)" />
+              </marker>
+              <marker id="gArrP" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--m-primary)" />
+              </marker>
+            </defs>
+            <text x="170" y="20" text-anchor="middle" fill="var(--m-muted)" font-size="12" font-weight="600">消去 qₖ 之前</text>
+            <circle cx="55" cy="112" r="21" fill="var(--m-subtle)" stroke="var(--m-fg)" stroke-width="1.8" />
+            <text x="55" y="117" text-anchor="middle" fill="var(--m-fg)" font-size="13" font-family="monospace">qᵢ</text>
+            <circle cx="170" cy="68" r="21" fill="var(--m-subtle)" stroke="var(--m-warn)" stroke-width="2" stroke-dasharray="4,3" />
+            <text x="170" y="73" text-anchor="middle" fill="var(--m-warn)" font-size="13" font-family="monospace" font-weight="700">qₖ</text>
+            <circle cx="285" cy="112" r="21" fill="var(--m-subtle)" stroke="var(--m-fg)" stroke-width="1.8" />
+            <text x="285" y="117" text-anchor="middle" fill="var(--m-fg)" font-size="13" font-family="monospace">qⱼ</text>
+            <line x1="75" y1="103" x2="147" y2="77" stroke="var(--m-fg)" stroke-width="1.6" marker-end="url(#gArr)" />
+            <text x="102" y="82" fill="var(--m-fg)" font-size="12" font-family="monospace">Rᵢₖ</text>
+            <path d="M 157 48 C 145 14, 195 14, 183 48" fill="none" stroke="var(--m-warn)" stroke-width="1.6" marker-end="url(#gArr)" />
+            <text x="170" y="33" text-anchor="middle" fill="var(--m-warn)" font-size="12" font-family="monospace">Rₖₖ</text>
+            <line x1="193" y1="77" x2="263" y2="103" stroke="var(--m-fg)" stroke-width="1.6" marker-end="url(#gArr)" />
+            <text x="238" y="82" fill="var(--m-fg)" font-size="12" font-family="monospace">Rₖⱼ</text>
+            <line x1="77" y1="115" x2="261" y2="115" stroke="var(--m-fg)" stroke-width="1.6" marker-end="url(#gArr)" />
+            <text x="170" y="135" text-anchor="middle" fill="var(--m-fg)" font-size="12" font-family="monospace">Rᵢⱼ (原直达边)</text>
+            <text x="368" y="100" text-anchor="middle" fill="var(--m-primary)" font-size="22" font-weight="700">⇒</text>
+            <text x="368" y="118" text-anchor="middle" fill="var(--m-muted)" font-size="12">消去 qₖ</text>
+            <text x="565" y="20" text-anchor="middle" fill="var(--m-muted)" font-size="12" font-weight="600">消去 qₖ 之后</text>
+            <circle cx="445" cy="98" r="21" fill="var(--m-subtle)" stroke="var(--m-fg)" stroke-width="1.8" />
+            <text x="445" y="103" text-anchor="middle" fill="var(--m-fg)" font-size="13" font-family="monospace">qᵢ</text>
+            <circle cx="685" cy="98" r="21" fill="var(--m-subtle)" stroke="var(--m-fg)" stroke-width="1.8" />
+            <text x="685" y="103" text-anchor="middle" fill="var(--m-fg)" font-size="13" font-family="monospace">qⱼ</text>
+            <line x1="467" y1="98" x2="661" y2="98" stroke="var(--m-primary)" stroke-width="2.2" marker-end="url(#gArrP)" />
+            <text x="565" y="84" text-anchor="middle" fill="var(--m-primary)" font-size="14" font-weight="700" font-family="monospace">Rᵢⱼ ∪ Rᵢₖ (Rₖₖ)* Rₖⱼ</text>
+            <text x="565" y="122" text-anchor="middle" fill="var(--m-muted)" font-size="12">原直达路 ∪ (进 qₖ · 自环任意次 · 出 qₖ)</text>
+          </svg>
+        </div>
+
+        <div class="subcard">
+          <div class="bold c-err">图解反例：为什么直接翻转 NFA 终态 ≠ 求补集？</div>
+          <p class="small muted">读入 <span class="mono">"0"</span> 时，原 NFA 同时到达 <span class="mono">{q0, q1}</span>（有终态 <span class="mono">q1</span> ⇒ 接受）；直接翻转终态后，读 <span class="mono">"0"</span> 依然到达 <span class="mono">{q0, q1}</span>（有新终态 <span class="mono">q0</span> ⇒ 竟然也接受！）。</p>
+          <div class="svg-wrap">
+            <svg viewBox="0 0 680 135" style="width:100%; min-width:480px; height:auto; display:block;">
+              <defs>
+                <marker id="cArr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--m-fg)" />
+                </marker>
+              </defs>
+              <text x="150" y="18" text-anchor="middle" fill="var(--m-fg)" font-size="12" font-weight="600">原 NFA（读 "0" 分叉成两条路）</text>
+              <line x1="25" y1="76" x2="62" y2="76" stroke="var(--m-fg)" stroke-width="1.6" marker-end="url(#cArr)" />
+              <circle cx="86" cy="76" r="20" fill="var(--m-subtle)" stroke="var(--m-fg)" stroke-width="1.8" />
+              <text x="86" y="81" text-anchor="middle" fill="var(--m-fg)" font-size="12" font-family="monospace">q0</text>
+              <path d="M 74 58 C 64 24, 108 24, 98 58" fill="none" stroke="var(--m-fg)" stroke-width="1.5" marker-end="url(#cArr)" />
+              <text x="86" y="32" text-anchor="middle" fill="var(--m-fg)" font-size="12" font-family="monospace">0</text>
+              <line x1="107" y1="76" x2="188" y2="76" stroke="var(--m-fg)" stroke-width="1.6" marker-end="url(#cArr)" />
+              <text x="148" y="68" text-anchor="middle" fill="var(--m-fg)" font-size="12" font-family="monospace">0</text>
+              <circle cx="212" cy="76" r="22" fill="var(--m-subtle)" stroke="var(--m-ok)" stroke-width="2" />
+              <circle cx="212" cy="76" r="17" fill="none" stroke="var(--m-ok)" stroke-width="1.4" />
+              <text x="212" y="81" text-anchor="middle" fill="var(--m-fg)" font-size="12" font-family="monospace">q1</text>
+              <text x="150" y="122" text-anchor="middle" fill="var(--m-ok)" font-size="12">读 "0" → {q0, q1} → 接受 ✓</text>
+
+              <text x="335" y="74" text-anchor="middle" fill="var(--m-err)" font-size="13" font-weight="700">翻转终态</text>
+              <text x="335" y="92" text-anchor="middle" fill="var(--m-err)" font-size="18">→</text>
+
+              <text x="515" y="18" text-anchor="middle" fill="var(--m-fg)" font-size="12" font-weight="600">直接翻转后（错误！）</text>
+              <line x1="395" y1="76" x2="432" y2="76" stroke="var(--m-fg)" stroke-width="1.6" marker-end="url(#cArr)" />
+              <circle cx="456" cy="76" r="22" fill="var(--m-subtle)" stroke="var(--m-err)" stroke-width="2" />
+              <circle cx="456" cy="76" r="17" fill="none" stroke="var(--m-err)" stroke-width="1.4" />
+              <text x="456" y="81" text-anchor="middle" fill="var(--m-fg)" font-size="12" font-family="monospace">q0</text>
+              <path d="M 444 56 C 434 22, 478 22, 468 56" fill="none" stroke="var(--m-fg)" stroke-width="1.5" marker-end="url(#cArr)" />
+              <text x="456" y="32" text-anchor="middle" fill="var(--m-fg)" font-size="12" font-family="monospace">0</text>
+              <line x1="479" y1="76" x2="558" y2="76" stroke="var(--m-fg)" stroke-width="1.6" marker-end="url(#cArr)" />
+              <text x="518" y="68" text-anchor="middle" fill="var(--m-fg)" font-size="12" font-family="monospace">0</text>
+              <circle cx="582" cy="76" r="20" fill="var(--m-subtle)" stroke="var(--m-fg)" stroke-width="1.8" />
+              <text x="582" y="81" text-anchor="middle" fill="var(--m-fg)" font-size="12" font-family="monospace">q1</text>
+              <text x="515" y="122" text-anchor="middle" fill="var(--m-err)" font-size="12">读 "0" → {q0, q1} → 竟然也接受！✗</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stage 3: Examples + Traps -->
+      <div class="card" id="sec3-ex">
+        <div class="card-head">
+          <h2>三、典型例题精讲（题目外显、答案折叠）与找错自测</h2>
+          <span class="tag">ICT1 Q3a/b &amp; Tutorial 3</span>
+        </div>
+
+        <div class="example-card">
+          <div class="bold c-pri">例题 3.1｜写正则表达式与找最短反例（同构于 ICT1 Q3a/b）</div>
+          <div class="example-q">
+            Use alphabet <span class="chip">{0, 1}</span>, <span class="chip">|</span> for union, and <span class="chip">*</span> for Kleene star.<br/>
+            (a) Give a regular expression for all binary strings containing <strong>exactly two 0s</strong>.<br/>
+            (b) A student proposes <span class="chip">1*001*</span>. Give a <strong>shortest string</strong> belonging to exactly one of the two languages, state its length, and say which language contains it.
+          </div>
+          <details class="ans-box">
+            <summary>点击展开分步解析与考场英文规范作答</summary>
+            <div class="ans-body">
+              <div><strong>审题切入点</strong>：固定两个 <span class="mono">0</span> 的骨架，在左、中、右三个空位填 <span class="mono">1*</span>。学生漏了中间的 <span class="mono">1*</span>，按长度枚举：长度 2 只有 <span class="mono">00</span>（两边都有），长度 3 立刻找到 <span class="mono">010</span>！</div>
+              <div class="en-template">
+                (a) 1*01*01*<br/><br/>
+                (b) Shortest witness string: 010 (length 3).<br/>
+                It belongs to the required language (contains two 0s), but NOT to L(1*001*) (which forces the two 0s to be adjacent).
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <div class="example-card">
+          <div class="bold c-pri">例题 3.2｜GNFA 消状态法求正则表达式（Tutorial 3 Problem 3）</div>
+          <div class="example-q">
+            Consider the 3-state DFA over <span class="chip">{0, 1}</span>:<br/>
+            <span class="mono">q0 (start): 0 → q0, 1 → q1</span> &nbsp;|&nbsp;
+            <span class="mono">q1: 0 → q0, 1 → q2</span> &nbsp;|&nbsp;
+            <span class="mono">q2 (accept): 0 → q2, 1 → q2</span>.<br/>
+            Use state elimination to find a regular expression for its language.
+          </div>
+          <details class="ans-box">
+            <summary>点击展开分步解析与考场英文规范作答</summary>
+            <div class="ans-body">
+              <div><strong>审题切入点</strong>：先挑没有自环的中间状态 <span class="mono">q1</span> 消去！经过 <span class="mono">q1</span> 的两条路径分别是 <span class="mono">q0→q1→q0</span>（贡献 <span class="mono">10</span> 给 <span class="mono">q0</span> 自环）和 <span class="mono">q0→q1→q2</span>（新建边 <span class="mono">11</span>）。</div>
+              <div class="en-template">
+                Step 1: Eliminate q1 (R₁₁ = ∅, so R₁₁* = ε).<br/>
+                &nbsp;&nbsp;- New self-loop on q0: 0 ∪ 10.<br/>
+                &nbsp;&nbsp;- New direct edge q0 → q2: 11.<br/>
+                Step 2: Remaining path from q0 to q2:<br/>
+                &nbsp;&nbsp;- Loop at q0: (0 ∪ 10)*, then edge 11 to q2, then loop at q2: (0 ∪ 1)*.<br/>
+                Final Regex: (0 ∪ 10)* 11 (0 ∪ 1)*  (equivalently, all strings containing "11").
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <div class="bold c-err">🚨 高频陷阱与找错自测（点击揭晓纠偏）</div>
+          <details class="trap-box">
+            <summary>❌ 常见误区：“我把一台 DFA 的终态和非终态互换，就能求它的补集，哪怕这台 DFA 省掉了死状态没画全也没关系。”</summary>
+            <div class="trap-body">
+              <div><strong class="c-ok">✅ 纠错：</strong>必须先补成 <strong>Complete DFA</strong>（补全死状态 trap state 和所有缺边）再翻转！否则原本因缺边被拒绝的串，翻转后依然因为缺边掉出去了，并不会变成接受。</div>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!--                             TAB 4                                -->
+    <!-- ================================================================ -->
+    <section id="tab4" class="tab-panel hidden">
+
+      <!-- Stage 1: Motivation & Formal Theorem -->
+      <div class="card" id="sec4-def">
+        <div class="card-head">
+          <h2>一、Regular Pumping Lemma：为什么成立？定理怎么读？</h2>
+          <span class="tag">Lecture 3 · 期末必考</span>
+        </div>
+
+        <p class="muted">
+          <strong>动机</strong>：想证一个语言<strong>是</strong>正则的，画出 DFA 或写出 Regex 就够了；但想证它<strong>不是</strong>正则的，不可能穷举所有 DFA！于是我们抓住所有 DFA 共同的<strong>物理死穴（鸽巢原理）</strong>：机器只有有限个状态（设共有 <span class="chip">p</span> 个），读长度 ≥ <span class="chip">p</span> 的串时，前 <span class="chip">p</span> 步内必重复经过某个状态，形成一个可以转 0 圈、1 圈、2 圈…的<strong>环（y）</strong>！
+        </p>
+
+        <div class="box-def">
+          <div class="bold c-pri">定理原文（Regular Pumping Lemma）逐条翻译</div>
+          <p class="small">If <span class="chip">A</span> is a regular language, then <strong>∃ p ≥ 1</strong> (pumping length) such that <strong>∀ s ∈ A</strong> with <span class="chip">|s| ≥ p</span>, <strong>∃ split s = xyz</strong> satisfying:</p>
+          <ol class="small muted">
+            <li><span class="chip">∀ i ≥ 0, xyⁱz ∈ A</span>（把环 <span class="mono">y</span> 删掉 <span class="mono">i=0</span> 或复制多次 <span class="mono">i=2,3…</span>，串都还在 <span class="mono">A</span> 里）</li>
+            <li><span class="chip">|y| &gt; 0</span>（环不能为空串，至少含 1 个字符）</li>
+            <li><span class="chip">|xy| ≤ p</span>（前 <span class="mono">p</span> 步内必出环，所以 <span class="mono">x</span> 和 <span class="mono">y</span> 必须全落在串的前 <span class="mono">p</span> 个字符内）</li>
+          </ol>
+        </div>
+
+        <div class="box-blind">
+          <div class="bold c-warn">⚠️ 闭卷必背盲区：必要非充分 + 量词博弈顺序</div>
+          <ul class="small muted">
+            <li>Pumping Lemma 是正则的<strong>必要条件（necessary condition）</strong>，不是充分条件！某个串能泵 ≠ 语言正则。</li>
+            <li><strong>4 步博弈顺序（谁控制谁绝不能反！）</strong>：<span class="c-err bold">① 对手</span>给 <span class="mono">p</span> → <span class="c-pri bold">② 你</span>挑串 <span class="mono">s ∈ L</span>（<span class="mono">|s| ≥ p</span>） → <span class="c-err bold">③ 对手</span>任选合法拆分 <span class="mono">xyz</span>（你必须覆盖<strong>所有</strong>拆法！） → <span class="c-pri bold">④ 你</span>挑 <span class="mono">i ≥ 0</span> 证 <span class="mono">xyⁱz ∉ L</span> 导出矛盾！</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Stage 2: SVG + Interactive Pumping Lab #3 -->
+      <div class="card" id="sec4-lab">
+        <div class="card-head">
+          <h2>二、鸽巢环路图 &amp; 交互式 Pumping 泵增/泵减实验室</h2>
+          <span class="tag">交互实验室 #3</span>
+        </div>
+
+        <div class="svg-wrap">
+          <svg viewBox="0 0 660 155" style="width:100%; min-width:480px; height:auto; display:block;">
+            <defs>
+              <marker id="pArr1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--m-c1)" /></marker>
+              <marker id="pArr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--m-err)" /></marker>
+              <marker id="pArr3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--m-ok)" /></marker>
+            </defs>
+            <circle cx="60" cy="105" r="20" fill="var(--m-subtle)" stroke="var(--m-fg)" stroke-width="1.8" />
+            <text x="60" y="110" text-anchor="middle" fill="var(--m-fg)" font-size="12" font-family="monospace">q0</text>
+            <path d="M 82 105 Q 165 80 262 105" fill="none" stroke="var(--m-c1)" stroke-width="2.2" marker-end="url(#pArr1)" />
+            <text x="172" y="84" text-anchor="middle" fill="var(--m-c1)" font-size="13" font-weight="700">读 x</text>
+            <circle cx="288" cy="105" r="22" fill="var(--m-subtle)" stroke="var(--m-err)" stroke-width="2.2" />
+            <text x="288" y="110" text-anchor="middle" fill="var(--m-err)" font-size="12" font-weight="700">重复</text>
+            <path d="M 274 85 C 240 16, 336 16, 302 85" fill="none" stroke="var(--m-err)" stroke-width="2.4" marker-end="url(#pArr2)" />
+            <text x="288" y="26" text-anchor="middle" fill="var(--m-err)" font-size="13" font-weight="700">读 y（|y| &gt; 0，可重复 i 次）</text>
+            <path d="M 312 105 Q 425 130 538 105" fill="none" stroke="var(--m-ok)" stroke-width="2.2" marker-end="url(#pArr3)" />
+            <text x="425" y="136" text-anchor="middle" fill="var(--m-ok)" font-size="13" font-weight="700">读 z</text>
+            <circle cx="566" cy="105" r="23" fill="var(--m-subtle)" stroke="var(--m-ok)" stroke-width="2" />
+            <circle cx="566" cy="105" r="18" fill="none" stroke="var(--m-ok)" stroke-width="1.4" />
+            <text x="566" y="110" text-anchor="middle" fill="var(--m-fg)" font-size="12" font-family="monospace">qf</text>
+            <line x1="60" y1="142" x2="310" y2="142" stroke="var(--m-muted)" stroke-width="1.4" stroke-dasharray="4,3" />
+            <text x="185" y="153" text-anchor="middle" fill="var(--m-muted)" font-size="12">前 p 步内必出环 ⇒ |xy| ≤ p</text>
+          </svg>
+        </div>
+
+        <div class="box-sop">
+          <div class="bold c-c2">🧭 挑串 s 的核心绝招（省掉所有分类讨论！）</div>
+          <p class="small muted">
+            永远尽量让 <strong>s 的前 p 个字符全是同一种字母</strong>（如 <span class="chip">0ᵖ1ᵖ</span>、<span class="chip">0ᵖ1²ᵖ</span>、<span class="chip">1ᵖ01ᵖ</span>）。这样由 <span class="mono">|xy| ≤ p</span>，立刻锁死 <strong>y 只能全是第一段的同一种字母</strong>（<span class="mono">y = 0ᵏ</span> 或 <span class="mono">1ᵏ</span>），再选 <span class="mono">i = 0</span>（泵减）或 <span class="mono">i = 2</span>（泵增）一击绝杀！
+          </p>
+        </div>
+
+        <!-- Interactive Lab 3: Pumping Visualizer -->
+        <div class="subcard">
+          <div class="card-head">
+            <div>
+              <div class="bold">🔬 交互实验室 #3：Pumping 实时泵增 / 泵减演示器</div>
+              <div class="small muted">选一个经典非正则语言，拖动滑块改变重复次数 <span class="mono">i</span>，观察 <span class="mono">xyⁱz</span> 何时掉出语言！</div>
+            </div>
+            <div class="btn-row">
+              <button data-lang="eq" class="pump-lang-btn btn active" type="button">{0ⁿ1ⁿ}</button>
+              <button data-lang="atmost" class="pump-lang-btn btn" type="button">{1ᵏw : w至多k个1}</button>
+            </div>
+          </div>
+          <div class="btn-row" style="justify-content:space-between;">
+            <label class="small muted" style="display:flex; align-items:center; gap:10px;">
+              重复次数 <strong class="mono c-pri" id="pumpIVal">i = 2</strong>：
+              <input id="pumpSlider" type="range" min="0" max="3" value="2" style="accent-color: var(--m-primary);" />
+            </label>
+            <span class="small muted">（示意参数：p = 4，对手拆法 y 长度 k = 2）</span>
+          </div>
+          <div id="pumpOut" class="inner-box small"></div>
+        </div>
+      </div>
+
+      <!-- Stage 3: Examples + Traps -->
+      <div class="card" id="sec4-ex">
+        <div class="card-head">
+          <h2>三、典型例题精讲（题目外显、答案折叠）与找错自测</h2>
+          <span class="tag">Tutorial 3 &amp; ICT1 Q3c</span>
+        </div>
+
+        <!-- Example 4.1 -->
+        <div class="example-card">
+          <div class="bold c-pri">例题 4.1｜标准考场满分证明模板：证明 {0ⁿ1²ⁿ | n ≥ 0} 非正则</div>
+          <div class="example-q">
+            Use the Pumping Lemma for regular languages to prove that <span class="chip">K = { 0ⁿ1²ⁿ | n ≥ 0 }</span> is not regular.
+          </div>
+          <details class="ans-box">
+            <summary>点击展开分步解析与考场英文规范作答</summary>
+            <div class="ans-body">
+              <div><strong>审题切入点</strong>：必须选在 <span class="mono">K</span> 里且前 <span class="mono">p</span> 位全是 0 的串 ⇒ 选 <span class="mono">s = 0ᵖ1²ᵖ</span>（注意不能选 <span class="mono">0ᵖ1ᵖ</span>！）。</div>
+              <div class="en-template">
+                1. Assume for contradiction that K is regular, with pumping length p ≥ 1.<br/>
+                2. Choose s = 0ᵖ1²ᵖ. Clearly s ∈ K and |s| = 3p ≥ p.<br/>
+                3. Let s = xyz be any split satisfying |xy| ≤ p and |y| &gt; 0.<br/>
+                4. Since |xy| ≤ p and the first p symbols of s are all 0s, we have y = 0ᵏ for some 1 ≤ k ≤ p.<br/>
+                5. Pump down with i = 0: xz = 0ᵖ⁻ᵏ1²ᵖ. Since k ≥ 1, 2(p − k) &lt; 2p, so xz ∉ K.<br/>
+                This contradicts the pumping lemma. Hence K is not regular.
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <!-- Example 4.2 -->
+        <div class="example-card">
+          <div class="bold c-pri">例题 4.2｜进阶必考（Tutorial 3 Problem 6）：必须选 i = 0 泵减！</div>
+          <div class="example-q">
+            Define <span class="chip">C = { 1ᵏw | k ≥ 1, w ∈ {0,1}* contains at most k ones }</span>.<br/>
+            Prove using the Pumping Lemma that <span class="chip">C</span> is not regular.
+          </div>
+          <details class="ans-box">
+            <summary>点击展开分步解析与考场英文规范作答</summary>
+            <div class="ans-body">
+              <div><strong>审题切入点</strong>：这题如果选 <span class="mono">i = 2</span>（泵增），开头的 1 变多反而满足“后面至多 k 个 1”！所以必须用 <span class="mono">0</span> 隔开前后两段 1（选 <span class="mono">s = 1ᵖ01ᵖ</span>），然后选 <strong>i = 0（泵减）</strong>让开头的 1 少于后面的 1！</div>
+              <div class="en-template">
+                1. Assume for contradiction that C is regular, with pumping length p ≥ 1.<br/>
+                2. Choose s = 1ᵖ01ᵖ. Taking k = p and w = 01ᵖ (which has p ≤ p ones), s ∈ C and |s| = 2p+1 ≥ p.<br/>
+                3. Let s = xyz be any split with |xy| ≤ p and |y| &gt; 0.<br/>
+                4. Since |xy| ≤ p, y lies entirely in the leading 1ᵖ, so y = 1ᵐ for some 1 ≤ m ≤ p.<br/>
+                5. Pump down with i = 0: xz = 1ᵖ⁻ᵐ01ᵖ. Any prefix of leading 1s has length k ≤ p − m, leaving at least p ones in the remainder w. Since p &gt; p − m ≥ k, xz ∉ C.<br/>
+                Contradiction! Therefore C is not regular.
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <!-- Traps -->
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <div class="bold c-err">🚨 高频陷阱与找错自测（ICT1 Q3c &amp; Tutorial 3 原题改写）</div>
+          <details class="trap-box">
+            <summary>❌ 找错自测 1（ICT1 Q3c）：证明 K = {0ⁿ1²ⁿ} 非正则，第 2 步写 “Choose w = 0ᵖ1ᵖ ∈ K.”</summary>
+            <div class="trap-body">
+              <div><strong class="c-ok">✅ 纠错：</strong>第 2 步无效！<span class="mono">0ᵖ1ᵖ</span> 根本不在 <span class="mono">K</span> 里面。替换第 2 步为：<span class="chip">Choose w = 0ᵖ1²ᵖ ∈ K.</span></div>
+            </div>
+          </details>
+          <details class="trap-box">
+            <summary>❌ 找错自测 2（Tutorial 3 Problem 5B）：第 3 步写 “Take the split x = ε, y = 0, z = 0ᵖ⁻¹1ᵖ.”</summary>
+            <div class="trap-body">
+              <div><strong class="c-ok">✅ 纠错：</strong>第 3 步无效！拆分是<strong>对手控制</strong>的，不能只挑一种具体拆法来反驳。必须替换为：<span class="chip">Take an arbitrary split s = xyz satisfying |xy| ≤ p and |y| &gt; 0.</span></div>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // ===== 1. Theme Toggle =====
+    const themeBtn = document.getElementById('themeBtn');
+    themeBtn.addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const isDark = cur ? cur === 'dark' : prefersDark;
+      document.documentElement.setAttribute('data-theme', isDark ? 'light' : 'dark');
+    });
+
+    // ===== 2. Tabs =====
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const panels = document.querySelectorAll('.tab-panel');
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        tabBtns.forEach(b => b.setAttribute('aria-selected', 'false'));
+        btn.setAttribute('aria-selected', 'true');
+        panels.forEach(p => p.classList.toggle('hidden', p.id !== btn.dataset.tab));
+      });
+    });
+
+    // ===== 3. Interactive Lab #1: Language Operations =====
+    const lab1Out = document.getElementById('lab1-out');
+    const lab1Btns = {
+      lr: document.getElementById('lab1-lr'),
+      l2: document.getElementById('lab1-l2'),
+      star: document.getElementById('lab1-star')
+    };
+    function renderLab1(mode) {
+      Object.entries(lab1Btns).forEach(([k, el]) => el.classList.toggle('active', k === mode));
+      if (mode === 'star') {
+        lab1Out.innerHTML = `
+          <table>
+            <thead><tr><th class="center">重复次数 k</th><th>拼接方式</th><th>生成的字符串（L = {ab, ba}）</th></tr></thead>
+            <tbody>
+              <tr><td class="center mono bold c-pri">k = 0</td><td class="small muted">空乘积（必有！）</td><td class="mono bold">ε</td></tr>
+              <tr><td class="center mono bold c-pri">k = 1</td><td class="small muted">选 1 个元素</td><td class="mono">ab, ba</td></tr>
+              <tr><td class="center mono bold c-pri">k = 2</td><td class="small muted">选 2 个元素两两拼接</td><td class="mono">abab, abba, baab, baba</td></tr>
+            </tbody>
+          </table>`;
+        return;
+      }
+      const left = ['ab', 'ba'];
+      const right = mode === 'lr' ? ['ε', 'a'] : ['ab', 'ba'];
+      const title = mode === 'lr' ? 'L × R' : 'L × L';
+      const vals = [];
+      let rows = '';
+      left.forEach(x => {
+        let cells = '';
+        right.forEach(y => {
+          const v = y === 'ε' ? x : x + y;
+          vals.push(v);
+          cells += `<td class="center mono"><span class="muted">${x}·${y} =</span> <strong class="c-pri">${v}</strong></td>`;
+        });
+        rows += `<tr><th class="center mono">${x}</th>${cells}</tr>`;
+      });
+      const uniq = [...new Set(vals)];
+      lab1Out.innerHTML = `
+        <table>
+          <thead><tr><th class="center">${title}</th>${right.map(r => `<th class="center mono">${r}</th>`).join('')}</tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <div class="small" style="margin-top:8px;">去重结果：<span class="mono bold c-pri">{ ${uniq.join(', ')} }</span>（共 ${uniq.length} 个不同字符串）</div>`;
+    }
+    lab1Btns.lr.addEventListener('click', () => renderLab1('lr'));
+    lab1Btns.l2.addEventListener('click', () => renderLab1('l2'));
+    lab1Btns.star.addEventListener('click', () => renderLab1('star'));
+    renderLab1('lr');
+
+    // ===== 4. Interactive Lab #2: NFA Step Simulator =====
+    const nfaDelta = {
+      p0: { '0': ['p0', 'p1'], '1': ['p0'], eps: [] },
+      p1: { '0': [], '1': ['p3'], eps: ['p2'] },
+      p2: { '0': ['p3'], '1': [], eps: [] },
+      p3: { '0': [], '1': [], eps: [] }
+    };
+    function epsClosure(states) {
+      const res = new Set(states), added = new Set(), st = [...states];
+      while (st.length) {
+        const cur = st.pop();
+        for (const nxt of nfaDelta[cur].eps) {
+          if (!res.has(nxt)) { res.add(nxt); added.add(nxt); st.push(nxt); }
+        }
+      }
+      return { all: [...res].sort(), added: [...added].sort() };
+    }
+    function buildTrace(str) {
+      const steps = [];
+      const init = epsClosure(['p0']);
+      steps.push({
+        pos: 0, direct: ['p0'], epsAdded: init.added, finalSet: init.all,
+        detail: `起步前：从起点 p0 出发，查 ε 列为 ∅ ⇒ 起始集合 = {${init.all.join(', ')}}。`
+      });
+      let cur = init.all;
+      for (let i = 0; i < str.length; i++) {
+        const ch = str[i], notes = [], dir = new Set();
+        for (const s of cur) {
+          const ts = nfaDelta[s][ch];
+          if (ts.length) { notes.push(`${s} 读 '${ch}' → {${ts.join(',')}}`); ts.forEach(t => dir.add(t)); }
+          else { notes.push(`${s} 读 '${ch}' → ∅(死亡)`); }
+        }
+        const dirArr = [...dir].sort();
+        const cl = epsClosure(dirArr);
+        const epsTxt = cl.added.length ? `做 ε-closure：p1 经 ε 瞬移新增 {${cl.added.join(', ')}}` : `做 ε-closure：无新增`;
+        steps.push({
+          pos: i + 1, direct: dirArr, epsAdded: cl.added, finalSet: cl.all,
+          detail: `① 读第 ${i + 1} 位 '${ch}'：${notes.join('；')} ⇒ {${dirArr.join(', ') || '∅'}}。<br/>② ${epsTxt} ⇒ <strong>{${cl.all.join(', ') || '∅'}}</strong>。`
+        });
+        cur = cl.all;
+      }
+      return steps;
+    }
+
+    let nfaInp = '0010', nfaTrace = buildTrace(nfaInp), nfaStep = 0;
+    const nfaInpBtns = document.querySelectorAll('.nfa-inp-btn');
+    const nfaTapeEl = document.getElementById('nfaTape');
+    const nfaExplainEl = document.getElementById('nfaExplain');
+
+    function renderNfa() {
+      const st = nfaTrace[nfaStep];
+      ['p0', 'p1', 'p2', 'p3'].forEach(id => {
+        const c = document.querySelector(`#node-${id} circle`);
+        const t = document.querySelector(`#node-${id} text`);
+        if (st.direct.includes(id)) {
+          c.setAttribute('fill', 'var(--m-primary)'); c.setAttribute('stroke', 'var(--m-primary)'); c.setAttribute('stroke-width', '3');
+          t.setAttribute('fill', 'var(--m-primary-fg)');
+        } else if (st.epsAdded.includes(id)) {
+          c.setAttribute('fill', 'var(--m-warn)'); c.setAttribute('stroke', 'var(--m-warn)'); c.setAttribute('stroke-width', '3');
+          t.setAttribute('fill', '#ffffff');
+        } else {
+          c.setAttribute('fill', 'var(--m-surface)'); c.setAttribute('stroke', 'var(--m-fg)'); c.setAttribute('stroke-width', '2');
+          t.setAttribute('fill', 'var(--m-fg)');
+        }
+      });
+      let tapeHtml = '<span class="small muted">进度：</span>';
+      for (let i = 0; i < nfaInp.length; i++) {
+        const cls = i === nfaStep - 1 ? 'active' : (i < nfaStep ? 'done' : '');
+        tapeHtml += `<span class="tape-cell ${cls}">${nfaInp[i]}</span>`;
+      }
+      nfaTapeEl.innerHTML = tapeHtml;
+
+      const last = nfaStep === nfaTrace.length - 1;
+      const acc = st.finalSet.includes('p3');
+      const verdict = last
+        ? `<div style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--m-border);" class="bold ${acc ? 'c-ok' : 'c-err'}">
+            最终判定：{${st.finalSet.join(', ') || '∅'}} ∩ {p3} = ${acc ? '{p3} ≠ ∅ ⇒ Accept (Yes) ✓' : '∅ ⇒ Reject (No) ✗'}
+          </div>` : '';
+      nfaExplainEl.innerHTML = `
+        <div class="card-head muted" style="margin-bottom:4px;">
+          <span>步骤 ${nfaStep} / ${nfaTrace.length - 1}</span>
+          <span class="mono">可达集合 = {${st.finalSet.join(', ') || '∅'}}</span>
+        </div>
+        <div>${st.detail}</div>${verdict}`;
+    }
+    nfaInpBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        nfaInpBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        nfaInp = btn.dataset.input; nfaTrace = buildTrace(nfaInp); nfaStep = 0; renderNfa();
+      });
+    });
+    document.getElementById('nfaPrev').addEventListener('click', () => { if (nfaStep > 0) { nfaStep--; renderNfa(); } });
+    document.getElementById('nfaNext').addEventListener('click', () => { if (nfaStep < nfaTrace.length - 1) { nfaStep++; renderNfa(); } });
+    document.getElementById('nfaReset').addEventListener('click', () => { nfaStep = 0; renderNfa(); });
+    renderNfa();
+
+    // ===== 5. Interactive Lab #3: Pumping Visualizer =====
+    let pumpLang = 'eq';
+    const pumpSlider = document.getElementById('pumpSlider');
+    const pumpIVal = document.getElementById('pumpIVal');
+    const pumpOut = document.getElementById('pumpOut');
+    const pumpLangBtns = document.querySelectorAll('.pump-lang-btn');
+
+    function renderPump() {
+      const i = Number(pumpSlider.value);
+      pumpIVal.textContent = `i = ${i}`;
+      if (pumpLang === 'eq') {
+        // s = 0^4 1^4, x = 0, y = 00, z = 0 1111
+        const x = '0', y = '00'.repeat(i), z = '01111';
+        const zeros = 1 + 2 * i + 1, ones = 4;
+        const ok = zeros === ones;
+        pumpOut.innerHTML = `
+          <div>选串 <span class="chip">s = 0⁴1⁴</span>，拆分 <span class="mono">x="0", y="00", z="01111"</span></div>
+          <div class="mono" style="font-size:15px; margin:8px 0;">
+            xy<sup>${i}</sup>z = <span class="c-c1">${x}</span><span class="c-err bold">${y || 'ε'}</span><span class="c-ok">${z}</span>
+            &nbsp;（共 ${zeros} 个 0，${ones} 个 1）
+          </div>
+          <div class="bold ${ok ? 'c-ok' : 'c-err'}">
+            ${ok ? 'i = 1 时就是原串，仍在 L 中' : `❌ #0 (${zeros}) ≠ #1 (${ones}) ⇒ xy^${i}z ∉ L，矛盾得证！`}
+          </div>`;
+      } else {
+        // C = {1^k w : w has at most k ones}, s = 1^4 0 1^4, x = 1, y = 11, z = 1 0 1111
+        const x = '1', y = '11'.repeat(i), z = '101111';
+        const leadOnes = 1 + 2 * i + 1, tailOnes = 4;
+        const ok = tailOnes <= leadOnes;
+        pumpOut.innerHTML = `
+          <div>选串 <span class="chip">s = 1⁴01⁴</span>，拆分 <span class="mono">x="1", y="11", z="101111"</span></div>
+          <div class="mono" style="font-size:15px; margin:8px 0;">
+            xy<sup>${i}</sup>z = <span class="c-c1">${x}</span><span class="c-err bold">${y || 'ε'}</span><span class="c-ok">${z}</span>
+            &nbsp;（开头 ${leadOnes} 个 1，0 后有 ${tailOnes} 个 1）
+          </div>
+          <div class="bold ${ok ? 'c-warn' : 'c-err'}">
+            ${ok ? `⚠️ 注意！此时开头 ${leadOnes} 个 1 ≥ 后面 ${tailOnes} 个 1，串依然在 C 中——所以 i ≥ 1 无法绝杀！请拖动滑块试试 i = 0！`
+                 : `✅ 绝杀成功！i = 0 泵减后开头只剩 ${leadOnes} 个 1 < 后面 ${tailOnes} 个 1 ⇒ xz ∉ C，矛盾得证！`}
+          </div>`;
+      }
+    }
+    pumpLangBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        pumpLangBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        pumpLang = btn.dataset.lang;
+        renderPump();
+      });
+    });
+    pumpSlider.addEventListener('input', renderPump);
+    renderPump();
+  </script>
+</body>
+</html>

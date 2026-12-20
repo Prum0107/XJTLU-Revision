@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ADS205 · Phase 2 上下文无关语言（CFL &amp; PDA）精讲手册</title>
+  <style>
+    :root {
+      --m-bg: var(--background, #f8fafc);
+      --m-surface: var(--card, #ffffff);
+      --m-subtle: var(--content, #f1f5f9);
+      --m-border: var(--border, #e2e8f0);
+      --m-fg: var(--foreground, #0f172a);
+      --m-muted: var(--muted-foreground, #475569);
+      --m-primary: var(--primary, #2563eb);
+      --m-primary-fg: var(--primary-foreground, #ffffff);
+      --m-c1: var(--chart-1, #2563eb);
+      --m-c2: var(--chart-2, #0d9488);
+      --m-c3: var(--chart-3, #7c3aed);
+      --m-ok: var(--success, #16a34a);
+      --m-warn: var(--warning, #d97706);
+      --m-err: var(--error, #dc2626);
+      --m-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --m-bg: var(--background, #0b1120); --m-surface: var(--card, #111827); --m-subtle: var(--content, #1e293b);
+        --m-border: var(--border, #334155); --m-fg: var(--foreground, #f1f5f9); --m-muted: var(--muted-foreground, #94a3b8);
+        --m-primary: var(--primary, #3b82f6); --m-primary-fg: #ffffff;
+        --m-c1: #60a5fa; --m-c2: #2dd4bf; --m-c3: #a78bfa;
+        --m-ok: #4ade80; --m-warn: #fbbf24; --m-err: #f87171;
+        --m-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+      }
+    }
+    html[data-theme="light"] {
+      --m-bg: #f8fafc; --m-surface: #ffffff; --m-subtle: #f1f5f9; --m-border: #e2e8f0;
+      --m-fg: #0f172a; --m-muted: #475569; --m-primary: #2563eb; --m-primary-fg: #ffffff;
+      --m-c1: #2563eb; --m-c2: #0d9488; --m-c3: #7c3aed; --m-ok: #16a34a; --m-warn: #d97706; --m-err: #dc2626;
+    }
+    html[data-theme="dark"] {
+      --m-bg: #0b1120; --m-surface: #111827; --m-subtle: #1e293b; --m-border: #334155;
+      --m-fg: #f1f5f9; --m-muted: #94a3b8; --m-primary: #3b82f6; --m-primary-fg: #ffffff;
+      --m-c1: #60a5fa; --m-c2: #2dd4bf; --m-c3: #a78bfa; --m-ok: #4ade80; --m-warn: #fbbf24; --m-err: #f87171;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 0; background: var(--m-bg); color: var(--m-fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      font-size: 14px; line-height: 1.7; -webkit-font-smoothing: antialiased;
+    }
+    .container { max-width: 900px; margin: 0 auto; padding: 28px 20px 64px; }
+    h1 { font-size: 1.75rem; line-height: 1.3; margin: 10px 0 8px; letter-spacing: -0.02em; }
+    h2 { font-size: 1.18rem; line-height: 1.35; margin: 0; }
+    p { margin: 0; }
+    ul, ol { margin: 0; padding-left: 1.25rem; }
+    li { margin-bottom: 5px; }
+    li:last-child { margin-bottom: 0; }
+    a.back-link { color: var(--m-primary); text-decoration: none; font-size: 12.5px; font-weight: 600; }
+    a.back-link:hover { text-decoration: underline; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .muted { color: var(--m-muted); }
+    .small { font-size: 12.5px; }
+    .bold { font-weight: 700; }
+
+    header { border-bottom: 1px solid var(--m-border); padding-bottom: 18px; margin-bottom: 24px; }
+    .header-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--m-primary); color: var(--m-primary-fg); }
+    .theme-toggle { padding: 5px 11px; border-radius: 8px; border: 1px solid var(--m-border); background: var(--m-surface); color: var(--m-fg); font-size: 12px; font-weight: 500; cursor: pointer; }
+    .theme-toggle:hover { border-color: var(--m-primary); }
+
+    .tabs { display: flex; gap: 8px; overflow-x: auto; white-space: nowrap; padding: 14px 0 4px; }
+    .tab-btn { padding: 8px 14px; border-radius: 9px; border: 1px solid var(--m-border); background: var(--m-surface); color: var(--m-fg); font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.16s ease; }
+    .tab-btn:hover { border-color: var(--m-primary); }
+    .tab-btn[aria-selected="true"] { background: var(--m-primary); color: var(--m-primary-fg); border-color: var(--m-primary); }
+    .tab-panel { display: flex; flex-direction: column; gap: 22px; }
+    .tab-panel.hidden { display: none; }
+
+    .card { background: var(--m-surface); border: 1px solid var(--m-border); border-radius: 14px; padding: 22px; box-shadow: var(--m-shadow); display: flex; flex-direction: column; gap: 16px; }
+    .card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .tag { font-size: 12px; padding: 2px 9px; border-radius: 6px; background: var(--m-subtle); border: 1px solid var(--m-border); color: var(--m-muted); }
+    .box-def, .box-blind, .box-sop { border-radius: 0 10px 10px 0; padding: 14px 16px; background: var(--m-subtle); display: flex; flex-direction: column; gap: 8px; }
+    .box-def { border-left: 4px solid var(--m-primary); }
+    .box-blind { border-left: 4px solid var(--m-warn); }
+    .box-sop { border-left: 4px solid var(--m-c2); }
+    .chip { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.88em; padding: 1px 6px; border-radius: 5px; background: var(--m-surface); border: 1px solid var(--m-border); }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 680px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } .container { padding: 18px 14px 48px; } .card { padding: 16px; } }
+    .subcard { background: var(--m-subtle); border: 1px solid var(--m-border); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .inner-box { background: var(--m-surface); border: 1px solid var(--m-border); border-radius: 8px; padding: 11px 13px; }
+
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 9px 11px; border: 1px solid var(--m-border); text-align: left; vertical-align: top; }
+    th { background: var(--m-subtle); font-weight: 600; }
+    td { background: var(--m-surface); }
+    .center { text-align: center; }
+
+    .example-card { background: var(--m-subtle); border: 1px solid var(--m-border); border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+    .example-q { background: var(--m-surface); border: 1px solid var(--m-border); border-radius: 9px; padding: 13px 15px; font-size: 13.5px; line-height: 1.65; }
+    details.ans-box { background: var(--m-surface); border: 1px solid var(--m-border); border-radius: 9px; padding: 11px 14px; }
+    details.ans-box summary { cursor: pointer; font-weight: 600; font-size: 13px; color: var(--m-primary); list-style: none; display: flex; align-items: center; gap: 6px; }
+    details.ans-box summary::before { content: "▸"; display: inline-block; transition: transform 0.15s; }
+    details.ans-box[open] summary::before { transform: rotate(90deg); }
+    details.ans-box .ans-body { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--m-border); display: flex; flex-direction: column; gap: 9px; font-size: 13px; }
+    .en-template { background: var(--m-subtle); border-left: 3px solid var(--m-ok); border-radius: 0 7px 7px 0; padding: 9px 12px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12.5px; line-height: 1.6; }
+
+    details.trap-box { background: var(--m-surface); border: 1px solid var(--m-border); border-left: 4px solid var(--m-err); border-radius: 0 9px 9px 0; padding: 11px 14px; }
+    details.trap-box summary { cursor: pointer; font-weight: 600; font-size: 13px; }
+    details.trap-box .trap-body { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--m-border); font-size: 13px; color: var(--m-muted); display: flex; flex-direction: column; gap: 6px; }
+
+    .btn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .btn { padding: 6px 12px; border-radius: 7px; border: 1px solid var(--m-border); background: var(--m-surface); color: var(--m-fg); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+    .btn:hover { border-color: var(--m-primary); }
+    .btn.active, .btn-primary { background: var(--m-primary); color: var(--m-primary-fg); border-color: var(--m-primary); }
+    .svg-wrap { width: 100%; overflow-x: auto; background: var(--m-surface); border: 1px solid var(--m-border); border-radius: 10px; padding: 12px; }
+    svg text { user-select: none; }
+
+    .tape-cell { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--m-border); font-size: 13px; background: var(--m-surface); }
+    .tape-cell.active { background: var(--m-primary); color: var(--m-primary-fg); border-color: var(--m-primary); font-weight: 700; }
+    .tape-cell.err { background: var(--m-err); color: #fff; border-color: var(--m-err); font-weight: 700; }
+    .tape-cell.done { opacity: 0.45; }
+
+    .stack-box { display: flex; flex-direction: column-reverse; align-items: center; gap: 4px; min-height: 155px; justify-content: flex-start; padding: 10px; border: 1px dashed var(--m-border); border-radius: 8px; background: var(--m-surface); }
+    .stack-item { width: 72px; text-align: center; padding: 4px 0; border-radius: 6px; font-weight: 700; font-family: monospace; font-size: 13px; border: 1px solid var(--m-primary); background: var(--m-subtle); color: var(--m-primary); }
+    .stack-item.base { border-color: var(--m-muted); color: var(--m-muted); background: transparent; }
+    .stack-item.top { background: var(--m-primary); color: var(--m-primary-fg); }
+
+    .c-ok { color: var(--m-ok); } .c-err { color: var(--m-err); } .c-warn { color: var(--m-warn); }
+    .c-pri { color: var(--m-primary); } .c-c1 { color: var(--m-c1); } .c-c2 { color: var(--m-c2); } .c-c3 { color: var(--m-c3); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-top">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <a class="back-link" href="./index.html">← 返回总目录</a>
+          <span class="badge">ADS205 · Phase 2 / 5</span>
+          <span class="small muted">Lectures 4–6 · Tutorials 4–6 · ICT1 Q4–Q6</span>
+        </div>
+        <button id="themeBtn" class="theme-toggle" type="button">🌓 切换亮/暗主题</button>
+      </div>
+      <h1>上下文无关语言（CFL &amp; PDA）教科书级精讲手册</h1>
+      <p class="muted" style="font-size:13.5px;">
+        正则语言连 <span class="chip">0ⁿ1ⁿ</span> 都认不出来——为了能“配对括号、记忆任意深度”，我们升级到 <strong>CFG 文法 + 带栈的 PDA</strong>！
+      </p>
+
+      <nav class="tabs" role="tablist">
+        <button role="tab" aria-selected="true" data-tab="tab1" class="tab-btn">Tab 1 · CFG 语法与推导树</button>
+        <button role="tab" aria-selected="false" data-tab="tab2" class="tab-btn">Tab 2 · 乔姆斯基范式 (CNF)</button>
+        <button role="tab" aria-selected="false" data-tab="tab3" class="tab-btn">Tab 3 · PDA 下推自动机与栈模拟</button>
+        <button role="tab" aria-selected="false" data-tab="tab4" class="tab-btn">Tab 4 · CFL 泵引理与封闭性</button>
+      </nav>
+    </header>
+
+    <!-- ==================== TAB 1: CFG ==================== -->
+    <section id="tab1" class="tab-panel">
+      <div class="card">
+        <div class="card-head">
+          <h2>一、为什么需要 CFG？形式化 4 元组逐字拆解</h2>
+          <span class="tag">Lecture 4 · Tutorial 4</span>
+        </div>
+
+        <p class="muted">
+          <strong>动机</strong>：DFA/NFA 没有无限内存，连“左括号个数 = 右括号个数”或者 <span class="chip">{0ⁿ1ⁿ | n ≥ 0}</span> 都判断不了。但递归生成的<strong>上下文无关文法（Context-Free Grammar, CFG）</strong>用一句 <span class="chip">S → 0S1 | ε</span> 就能像俄罗斯套娃一样，每次同时在左边加一个 <span class="mono">0</span>、右边加一个 <span class="mono">1</span>，天然保证两边个数严格相等！
+        </p>
+
+        <div class="box-def">
+          <div class="bold c-pri">必背形式化定义：一台 CFG 是一个 4 元组 G = (V, Σ, R, S)</div>
+          <ul class="small muted">
+            <li><span class="chip">V</span>：有限的<strong>变量集合（Variables / Non-terminals）</strong>，习惯用大写字母如 <span class="mono">S, T, A, B</span>（可以继续被替换）。</li>
+            <li><span class="chip">Σ</span>：有限的<strong>终结符集合（Terminals）</strong>，与 <span class="mono">V</span> 不相交，习惯用小写/数字如 <span class="mono">a, b, 0, 1</span>（最终生成的字符串只含终结符）。</li>
+            <li><span class="chip">R</span>：有限的<strong>产生式规则集合（Rules）</strong>，每条规则形如 <span class="chip">A → w</span>，其中左边必须是<strong>单个变量</strong> <span class="mono">A ∈ V</span>，右边 <span class="mono">w ∈ (V ∪ Σ)*</span> 是变量和终结符的任意串（也可以是 <span class="mono">ε</span>）。</li>
+            <li><span class="chip">S ∈ V</span>：唯一的<strong>起始变量（Start variable）</strong>。</li>
+          </ul>
+          <div class="small muted">
+            <strong>衍生定义</strong>：从 <span class="mono">S</span> 出发经过 0 步或多步替换得到最终纯终结符串 <span class="mono">w</span>，记作 <span class="chip">S ⇒* w</span>；文法生成的语言 <span class="chip">L(G) = { w ∈ Σ* | S ⇒* w }</span>。如果存在 CFG 生成 <span class="mono">A</span>，则称 <span class="mono">A</span> 是 <strong>Context-Free Language (CFL)</strong>。
+          </div>
+        </div>
+
+        <div class="box-blind">
+          <div class="bold c-warn">⚠️ 闭卷必背盲区：推导步数统计 &amp; 二义性（Ambiguity）</div>
+          <ul class="small muted">
+            <li><strong>精确数规则应用次数（ICT1 Q4 必考！）</strong>：<strong>每替换一次变量就算 1 步</strong>！千万别漏数 <span class="mono">S → T</span> 和最后收尾的 <span class="mono">T → ε</span>！</li>
+            <li><strong>二义性（Ambiguous Grammar）</strong>：如果存在某个字符串 <span class="mono">w ∈ L(G)</span> 有<strong>两棵不同的语法树（parse trees）</strong>（等价于有两个不同的最左推导 leftmost derivations），就称文法 <span class="mono">G</span> 是二义的（如算术表达式 <span class="mono">E → E+E | E×E | a</span> 对 <span class="mono">a+a×a</span> 有两种结合方式）。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>二、推导树（Parse Tree）图解与设计 CFG 的 3 步 SOP</h2>
+          <span class="tag">数形结合</span>
+        </div>
+
+        <div class="svg-wrap">
+          <svg viewBox="0 0 660 175" style="width:100%; min-width:460px; height:auto; display:block;">
+            <text x="330" y="18" text-anchor="middle" fill="var(--m-muted)" font-size="12" font-weight="600">文法 S → aSb | T, T → cT | ε 生成 "aacbb" 的 Parse Tree（共 6 步规则应用）</text>
+            <!-- Level 0 -->
+            <circle cx="330" cy="44" r="15" fill="var(--m-subtle)" stroke="var(--m-primary)" stroke-width="2" />
+            <text x="330" y="49" text-anchor="middle" fill="var(--m-primary)" font-size="13" font-weight="700" font-family="monospace">S</text>
+            <!-- Level 1: a S b -->
+            <line x1="319" y1="55" x2="220" y2="80" stroke="var(--m-muted)" stroke-width="1.5" />
+            <line x1="330" y1="59" x2="330" y2="75" stroke="var(--m-muted)" stroke-width="1.5" />
+            <line x1="341" y1="55" x2="440" y2="80" stroke="var(--m-muted)" stroke-width="1.5" />
+            <text x="215" y="96" text-anchor="middle" fill="var(--m-ok)" font-size="14" font-weight="700" font-family="monospace">a</text>
+            <circle cx="330" cy="90" r="14" fill="var(--m-subtle)" stroke="var(--m-primary)" stroke-width="1.8" />
+            <text x="330" y="95" text-anchor="middle" fill="var(--m-primary)" font-size="13" font-weight="700" font-family="monospace">S</text>
+            <text x="445" y="96" text-anchor="middle" fill="var(--m-ok)" font-size="14" font-weight="700" font-family="monospace">b</text>
+            <!-- Level 2: a S b -->
+            <line x1="319" y1="100" x2="262" y2="122" stroke="var(--m-muted)" stroke-width="1.5" />
+            <line x1="330" y1="104" x2="330" y2="117" stroke="var(--m-muted)" stroke-width="1.5" />
+            <line x1="341" y1="100" x2="398" y2="122" stroke="var(--m-muted)" stroke-width="1.5" />
+            <text x="256" y="136" text-anchor="middle" fill="var(--m-ok)" font-size="14" font-weight="700" font-family="monospace">a</text>
+            <circle cx="330" cy="130" r="13" fill="var(--m-subtle)" stroke="var(--m-c2)" stroke-width="1.8" />
+            <text x="330" y="135" text-anchor="middle" fill="var(--m-c2)" font-size="12" font-weight="700" font-family="monospace">T</text>
+            <text x="404" y="136" text-anchor="middle" fill="var(--m-ok)" font-size="14" font-weight="700" font-family="monospace">b</text>
+            <!-- Level 3: c T -> ε -->
+            <line x1="322" y1="141" x2="304" y2="158" stroke="var(--m-muted)" stroke-width="1.4" />
+            <line x1="338" y1="141" x2="356" y2="158" stroke="var(--m-muted)" stroke-width="1.4" />
+            <text x="300" y="170" text-anchor="middle" fill="var(--m-ok)" font-size="14" font-weight="700" font-family="monospace">c</text>
+            <text x="360" y="170" text-anchor="middle" fill="var(--m-muted)" font-size="12" font-family="monospace">T→ε</text>
+          </svg>
+        </div>
+
+        <div class="box-sop">
+          <div class="bold c-c2">🧭 设计 CFG 的 3 步套路（SOP）</div>
+          <ol class="small muted">
+            <li><strong>配对/镜像用对称递归</strong>：要求两端相等（如 <span class="mono">aⁿbⁿ</span> 或回文 <span class="mono">w = wᴿ</span>），写 <span class="chip">S → aSb | ε</span> 或 <span class="chip">S → 0S0 | 1S1 | 0 | 1 | ε</span>。</li>
+            <li><strong>串联拼接拆成子变量</strong>：如 <span class="mono">{aⁿbⁿcᵐ}</span>，拆成 <span class="chip">S → AB</span>，让 <span class="mono">A</span> 管 <span class="mono">aⁿbⁿ</span>、<span class="mono">B</span> 管 <span class="mono">cᵐ</span>。</li>
+            <li><strong>“或”条件用竖线并列</strong>：如 <span class="mono">{aⁱbʲcᵏ | i = j 或 j = k}</span>，直接 <span class="chip">S → X | Y</span>，分别生成两种情况！</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>三、典型例题精讲（题目外显、答案折叠）与找错自测</h2>
+          <span class="tag">ICT1 Q4 原型</span>
+        </div>
+
+        <div class="example-card">
+          <div class="bold c-pri">例题 1.1｜写语言集合、判定字符串与精确数产生式次数（同构于 ICT1 Q4）</div>
+          <div class="example-q">
+            The start variable is <span class="chip">S</span>. Consider the CFG:<br/>
+            <div class="mono bold" style="margin:6px 0;">S → aSb | T, &nbsp;&nbsp; T → cT | ε.</div>
+            Count one rule application each time a variable is replaced (including <span class="chip">S → T</span> and <span class="chip">T → ε</span>).<br/>
+            (a) Write <span class="chip">L(G)</span> in set notation, including the range of every exponent.<br/>
+            (b) Does the grammar generate <span class="chip">aaacbb</span>? Answer yes or no with block lengths.<br/>
+            (c) How many rule applications are required to derive <span class="chip">aaccbb</span>? Give the total and the count for each of the four rules.
+          </div>
+          <details class="ans-box">
+            <summary>点击展开分步解析与考场英文规范作答</summary>
+            <div class="ans-body">
+              <div><strong>审题切入点</strong>：每次用 <span class="mono">S → aSb</span> 同步生成 1 个 <span class="mono">a</span> 和 1 个 <span class="mono">b</span>（共 <span class="mono">n ≥ 0</span> 次）；接着必须用 1 次 <span class="mono">S → T</span> 切到中间段；然后用 <span class="mono">m ≥ 0</span> 次 <span class="mono">T → cT</span> 生成 <span class="mono">c</span>；最后必须用 1 次 <span class="mono">T → ε</span> 结束！总步数公式 = <span class="mono">n + 1 + m + 1</span>。</div>
+              <div class="en-template">
+                (a) L(G) = { a^n c^m b^n | n ≥ 0, m ≥ 0 }.<br/><br/>
+                (b) Block lengths in "aaacbb" are (3, 1, 2) for (a, c, b). Since #a = 3 ≠ 2 = #b, answer: No.<br/><br/>
+                (c) Derivation of aaccbb: S ⇒ aSb ⇒ aaSbb ⇒ aaTbb ⇒ aacTbb ⇒ aaccTbb ⇒ aaccbb.<br/>
+                Rule counts: (S → aSb): 2, (S → T): 1, (T → cT): 2, (T → ε): 1.<br/>
+                Total rule applications = 2 + 1 + 2 + 1 = 6.
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <details class="trap-box">
+          <summary>❌ 高频易错：“推导 aaccbb 时，S → T 和 T → ε 没生成终结符，所以不算规则应用次数。”</summary>
+          <div class="trap-body">
+            <div><strong class="c-ok">✅ 纠错：</strong>错！只要把一个变量替换了一次，不管右边是不是终结符或 <span class="mono">ε</span>，都严格算作 <strong>1 次规则应用</strong>。漏算收尾的 <span class="mono">T → ε</span> 是 ICT1 Q4 最常见的扣分点！</div>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: CNF ==================== -->
+    <section id="tab2" class="tab-panel hidden">
+      <div class="card">
+        <div class="card-head">
+          <h2>一、乔姆斯基范式（Chomsky Normal Form, CNF）定义与转换</h2>
+          <span class="tag">Lecture 6 · Tutorial 6 · ICT1 Q6a</span>
+        </div>
+
+        <p class="muted">
+          <strong>为什么要把 CFG 变成 CNF？</strong><br/>
+          普通 CFG 的规则长得五花八门，推导可能兜圈子（比如 <span class="chip">A → B → A</span>）或者无限生成 <span class="chip">ε</span>，导致我们很难判断“一个 CFG 能不能生成某个串 <span class="chip">w</span>”。<strong>CNF 把所有规则强行统一成二叉树格式</strong>——只要转成 CNF，生成长度为 <span class="chip">n</span> 的非空串<strong>恰好需要 <span class="chip">2n − 1</span> 步</strong>！这就是后面证明 <span class="chip">A_CFG</span> 可判定的核心武器！
+        </p>
+
+        <div class="box-def">
+          <div class="bold c-pri">必背定义：合法的 CNF 规则只允许以下 3 种格式</div>
+          <ol class="small muted">
+            <li><span class="chip">A → BC</span>（右边恰好 <strong>2 个变量</strong>，且 <span class="mono">B, C</span> 都不能是新起点 <span class="mono">S₀</span>）</li>
+            <li><span class="chip">A → a</span>（右边恰好 <strong>1 个终结符</strong>）</li>
+            <li><span class="chip">S₀ → ε</span>（<strong>仅允许起始变量</strong>推出 <span class="mono">ε</span>，且 <span class="mono">S₀</span> 绝不能出现在任何规则的右边）</li>
+          </ol>
+          <div class="small c-err bold">❌ 以下全部违规：A → aB（混杂）、A → BCD（长度≥3）、A → B（单元规则）、A → ε（非起点空规则）、A → ab（两个终结符）！</div>
+        </div>
+
+        <div class="box-sop">
+          <div class="bold c-c2">🧭 任意 CFG → CNF 的 4 步标准流水线（按顺序做，绝不返工！）</div>
+          <ol class="small muted">
+            <li><strong>START</strong>：加新起点 <span class="chip">S₀ → S</span>（确保新起点不出现在任何规则右边）。</li>
+            <li><strong>TERM（删 ε 规则）</strong>：若某非起点变量 <span class="mono">A → ε</span>，删掉它，并把所有含 <span class="mono">A</span> 的规则右边按“保留/删掉 A”补全所有组合。</li>
+            <li><strong>UNIT（删单元规则 A → B）</strong>：删掉 <span class="mono">A → B</span>，把 <span class="mono">B</span> 能推出的所有非单元规则抄给 <span class="mono">A</span>。</li>
+            <li><strong>BIN（拆分长规则 &amp; 隔离终结符）</strong>：
+              <ul>
+                <li>右边长度 ≥ 2 且含终结符 <span class="mono">a</span>（如 <span class="mono">X → ab</span>）⇒ 新增变量 <span class="mono">U_a → a, U_b → b</span>，改为 <span class="mono">X → U_a U_b</span>。</li>
+                <li>右边有 ≥ 3 个变量（如 <span class="mono">S → AXB</span>）⇒ 像串糖葫芦一样两两拆开：<span class="mono">S → A Y</span> 且 <span class="mono">Y → X B</span>！</li>
+              </ul>
+            </li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>二、典型例题精讲（题目外显、答案折叠）与找错自测</h2>
+          <span class="tag">ICT1 Q6a 原型</span>
+        </div>
+
+        <div class="example-card">
+          <div class="bold c-pri">例题 2.1｜找出违规规则并改写为等价 CNF（同构于 ICT1 Q6a）</div>
+          <div class="example-q">
+            Start variable is <span class="chip">S</span>. Consider the grammar:<br/>
+            <div class="mono bold" style="margin:6px 0;">(1) S → AXB, &nbsp; (2) X → ab, &nbsp; (3) A → a, &nbsp; (4) B → b.</div>
+            Identify the two rules that are NOT in CNF. Give an equivalent grammar in CNF, and list all strings generated by the original grammar.
+          </div>
+          <details class="ans-box">
+            <summary>点击展开分步解析与考场英文规范作答</summary>
+            <div class="ans-body">
+              <div><strong>审题切入点</strong>：逐条核对 CNF 定义：(1) 右边 3 个变量（超长！）；(2) 右边 2 个终结符（违规！）；(3)(4) 都是“变量 → 单终结符”，完全合规。只需拆分 (1) 并复用 (3)(4) 的 <span class="mono">A, B</span> 改写 (2)！</div>
+              <div class="en-template">
+                Rules not in CNF: (1) S → AXB (3 variables on RHS) and (2) X → ab (2 terminals on RHS).<br/><br/>
+                Equivalent CNF grammar (introducing fresh variable Y):<br/>
+                &nbsp;&nbsp;S → AY<br/>
+                &nbsp;&nbsp;Y → XB<br/>
+                &nbsp;&nbsp;X → AB &nbsp;&nbsp;(reusing A → a, B → b)<br/>
+                &nbsp;&nbsp;A → a<br/>
+                &nbsp;&nbsp;B → b<br/><br/>
+                Strings generated: { aabb } (only one string).
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <details class="trap-box">
+          <summary>❌ 高频易错：“规则 X → aB 右边只有 2 个符号，所以符合 CNF！”</summary>
+          <div class="trap-body">
+            <div><strong class="c-ok">✅ 纠错：</strong>错！CNF 要求右边长度为 2 时，<strong>两个必须全是变量</strong>！终结符 <span class="mono">a</span> 必须单独抽成 <span class="mono">U_a → a</span>，再写成 <span class="mono">X → U_a B</span>。</div>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: PDA ==================== -->
+    <section id="tab3" class="tab-panel hidden">
+      <div class="card">
+        <div class="card-head">
+          <h2>一、PDA（下推自动机）形式化 6 元组与本质机制</h2>
+          <span class="tag">Lecture 5 · Tutorial 5</span>
+        </div>
+
+        <p class="muted">
+          <strong>一句话本质</strong>：<strong>PDA = NFA + 一个无限深度的栈（Stack，后进先出 LIFO）</strong>！<br/>
+          因为有了栈，遇到 <span class="chip">0ⁿ1ⁿ</span> 时，前半段每读一个 <span class="mono">0</span> 就往栈里压一个 <span class="mono">0</span>，后半段每读一个 <span class="mono">1</span> 就从栈顶弹出一个 <span class="mono">0</span>；最后输入读完且栈刚好空回底符 <span class="chip">Z</span>（或 <span class="chip">$</span>），就完美配对接受！
+        </p>
+
+        <div class="box-def">
+          <div class="bold c-pri">必背形式化定义：一台 PDA 是一个 6 元组 M = (Q, Σ, Γ, q₀, F, δ)</div>
+          <ul class="small muted">
+            <li><span class="chip">Q, Σ, q₀, F</span>：同 NFA（有限状态集、输入字母表、起点、终态集）。</li>
+            <li><span class="chip">Γ</span>：有限的<strong>栈字母表（Stack alphabet）</strong>，通常包含栈底标记 <span class="mono">$</span> 或 <span class="mono">Z</span>。</li>
+            <li><span class="chip">δ : Q × Σ_ε × Γ_ε → P(Q × Γ_ε)</span>：转移函数。图上箭头标作 <span class="chip bold c-pri">a, b → c</span>，严格读作：
+              <strong>“从输入读 <span class="mono">a</span>，从栈顶弹出 <span class="mono">b</span>，再往栈顶压入 <span class="mono">c</span>”</strong>（注意：<span class="mono">a, b, c</span> 都可以是 <span class="mono">ε</span>！）。
+            </li>
+          </ul>
+          <div class="small muted">
+            <strong>核心定理（L12 P18）</strong>：一个语言是 CFL，<strong>当且仅当</strong>存在某台（非确定性）PDA 识别它！<br/>
+            （⚠️ 注意：<strong>确定性 PDA (DPDA) 严格弱于 非确定性 PDA (NPDA)</strong>！例如无分隔符的回文串 <span class="mono">{wwᴿ}</span> 必须靠非确定性“猜中点”，DPDA 识别不了！）
+          </div>
+        </div>
+
+        <div class="box-blind">
+          <div class="bold c-warn">⚠️ 考场读题必看（ICT1 Q5 扣分重灾区）</div>
+          <ul class="small muted">
+            <li>看清题目问的栈高度<strong>含不含栈底符 Z</strong>（ICT1 Q5 明确写了 <em>Exclude Z from every numerical height</em>！）</li>
+            <li>看清栈内容的书写方向：<strong>栈顶在前（top first, Z last）</strong>！压栈是往<strong>左边</strong>加，弹栈是从<strong>左边</strong>删！</li>
+            <li>看清输入位置编号从 <strong>1</strong> 开始还是从 <strong>0</strong> 开始！</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Interactive Lab: PDA Stack Simulator (ICT1 Q5) -->
+      <div class="card">
+        <div class="card-head">
+          <h2>二、交互实验室：PDA 栈追踪步进模拟器（ICT1 Q5 原题）</h2>
+          <span class="tag">交互实验室 #1</span>
+        </div>
+
+        <div class="subcard">
+          <div class="card-head">
+            <div>
+              <div class="bold">🔬 识别 w#wᴿ# 的 PDA 实时压栈 / 弹栈模拟</div>
+              <div class="small muted">规则：遇第一个 <span class="mono">#</span> 前把每个 a/b 压栈；第一个 <span class="mono">#</span> 切换比对阶段（栈不变）；之后每个字符必须与栈顶相等并弹出；第二个 <span class="mono">#</span> 仅当栈只剩 Z 且是末尾时接受。</div>
+            </div>
+            <div class="btn-row">
+              <button data-pda="aabb#bbaa#" class="pda-inp-btn btn active mono" type="button">aabb#bbaa#</button>
+              <button data-pda="ab#ab#a" class="pda-inp-btn btn mono" type="button">ab#ab#a (拒绝)</button>
+            </div>
+          </div>
+
+          <div class="grid-2" style="align-items:start;">
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              <div class="btn-row">
+                <button id="pdaPrev" class="btn" type="button">← 上一步</button>
+                <button id="pdaNext" class="btn btn-primary" type="button">下一步 →</button>
+                <button id="pdaReset" class="btn" type="button">重置</button>
+              </div>
+              <div id="pdaTape" class="btn-row mono"></div>
+              <div id="pdaExplain" class="inner-box small"></div>
+            </div>
+            <div>
+              <div class="small muted bold center" style="margin-bottom:6px;">当前栈状态（顶部在上方）</div>
+              <div id="pdaStackVis" class="stack-box"></div>
+              <div id="pdaStackStr" class="small mono center muted" style="margin-top:6px;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Examples -->
+      <div class="card">
+        <div class="card-head">
+          <h2>三、典型例题精讲（题目外显、答案折叠）与找错自测</h2>
+          <span class="tag">ICT1 Q5 原型</span>
+        </div>
+
+        <div class="example-card">
+          <div class="bold c-pri">例题 3.1｜PDA 栈高序列、栈内容与首次非法位置（同构于 ICT1 Q5）</div>
+          <div class="example-q">
+            Using the <span class="chip">w#wᴿ#</span> PDA described in the Interactive Lab above (exclude <span class="chip">Z</span> from numerical height; write stack top first and <span class="chip">Z</span> last; input positions start at 1):<br/>
+            (a) On main input <span class="chip">aabb#bbaa#</span> (10 symbols), give the maximum stack height and the 10 heights after successive symbols.<br/>
+            (b) After reading the first 6 symbols <span class="chip">aabb#b</span>, write the complete stack.<br/>
+            (c) On rejected input <span class="chip">ab#ab#a</span>, at which input position does it first attempt a forbidden move? Give that position and the complete stack immediately before the move.
+          </div>
+          <details class="ans-box">
+            <summary>点击展开分步解析与考场英文规范作答</summary>
+            <div class="ans-body">
+              <div><strong>审题切入点</strong>：压栈时新符号加在最左边！所以读完 <span class="mono">aabb</span> 后栈是 <span class="mono">bbaaZ</span>（栈顶是 <span class="mono">b</span>）。读 <span class="mono">ab#ab#a</span> 时，前 3 位后栈是 <span class="mono">baZ</span>，第 4 位读到 <span class="mono">a</span> 但栈顶是 <span class="mono">b</span>，当场不匹配报错！</div>
+              <div class="en-template">
+                (a) Maximum stack height: 4.<br/>
+                Heights after positions 1..10: 1, 2, 3, 4, 4, 3, 2, 1, 0, 0.<br/><br/>
+                (b) After "aabb#b": top 'b' is popped from "bbaaZ", leaving complete stack: baaZ.<br/><br/>
+                (c) First forbidden move at position 4 (reading 'a' while stack top is 'b').<br/>
+                Complete stack immediately before position 4: baZ.
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <details class="trap-box">
+          <summary>❌ 高频易错：“所有 CFL 都能被确定性下推自动机（DPDA）识别，就像 NFA 和 DFA 等价一样。”</summary>
+          <div class="trap-body">
+            <div><strong class="c-ok">✅ 纠错：</strong>完全错误！<strong>NFA ≡ DFA</strong>，但 <strong>NPDA 严格强于 DPDA</strong>！例如 <span class="mono">{wwᴿ | w ∈ {0,1}*}</span>（没有中间分隔符 <span class="mono">#</span>）是 CFL，NPDA 可以靠非确定性猜中点，但 DPDA 永远无法确定何时停止压栈开始弹栈。</div>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: CFL PUMPING & CLOSURE ==================== -->
+    <section id="tab4" class="tab-panel hidden">
+      <div class="card">
+        <div class="card-head">
+          <h2>一、CFL Pumping Lemma 与上下文无关语言封闭性</h2>
+          <span class="tag">Lecture 6 · Tutorial 6 · ICT1 Q6b/c</span>
+        </div>
+
+        <p class="muted">
+          <strong>几何直觉</strong>：一个 CFG 只有有限个变量（设共有 <span class="chip">|V|</span> 个）。如果生成的字符串足够长，它的语法树必然非常高——顺着最长路径从根往下走，按鸽巢原理<strong>必然某个变量 <span class="chip">R</span> 重复出现了两次</strong>！于是可以把下面那棵小 <span class="chip">R</span> 子树删掉（<span class="chip">i=0</span>）或者无限往下套娃（<span class="chip">i=2,3…</span>），同时拉长左右两段 <span class="chip">v</span> 和 <span class="chip">y</span>！
+        </p>
+
+        <div class="box-def">
+          <div class="bold c-pri">必背定理：CFL Pumping Lemma（注意与正则版 3 处不同！）</div>
+          <p class="small">If <span class="chip">A</span> is a CFL, then <strong>∃ p ≥ 1</strong> such that <strong>∀ s ∈ A</strong> with <span class="chip">|s| ≥ p</span>, <strong>∃ split s = uvxyz</strong> satisfying:</p>
+          <ol class="small muted">
+            <li><span class="chip">∀ i ≥ 0, uvⁱxyⁱz ∈ A</span>（<strong>同一个拆分</strong>对<strong>所有</strong> <span class="mono">i ≥ 0</span> 成立！<span class="mono">v</span> 和 <span class="mono">y</span> 同步重复）</li>
+            <li><span class="chip">|vy| &gt; 0</span>（<span class="mono">v</span> 和 <span class="mono">y</span> 不能<strong>同时</strong>为空，允许其中一个为空！）</li>
+            <li><span class="chip">|vxy| ≤ p</span>（不是 <span class="mono">|uv| ≤ p</span>！而是<strong>中间窗 <span class="mono">vxy</span> 的总宽度 ≤ p</strong>，它可以在串的任何位置滑动！）</li>
+          </ol>
+        </div>
+
+        <div class="svg-wrap">
+          <svg viewBox="0 0 660 150" style="width:100%; min-width:460px; height:auto; display:block;">
+            <text x="165" y="18" text-anchor="middle" fill="var(--m-muted)" font-size="12" font-weight="600">原语法树（i = 1）</text>
+            <!-- Outer triangle -->
+            <polygon points="165,30 45,130 285,130" fill="none" stroke="var(--m-fg)" stroke-width="1.6" />
+            <!-- Outer R -->
+            <polygon points="165,58 95,130 235,130" fill="none" stroke="var(--m-err)" stroke-width="1.8" />
+            <!-- Inner R -->
+            <polygon points="165,88 135,130 195,130" fill="none" stroke="var(--m-c1)" stroke-width="1.8" />
+            <text x="165" y="54" text-anchor="middle" fill="var(--m-err)" font-size="12" font-weight="700" font-family="monospace">R</text>
+            <text x="165" y="84" text-anchor="middle" fill="var(--m-c1)" font-size="12" font-weight="700" font-family="monospace">R</text>
+            <text x="70" y="144" text-anchor="middle" fill="var(--m-fg)" font-size="13" font-family="monospace">u</text>
+            <text x="115" y="144" text-anchor="middle" fill="var(--m-err)" font-size="13" font-weight="700" font-family="monospace">v</text>
+            <text x="165" y="144" text-anchor="middle" fill="var(--m-c1)" font-size="13" font-family="monospace">x</text>
+            <text x="215" y="144" text-anchor="middle" fill="var(--m-err)" font-size="13" font-weight="700" font-family="monospace">y</text>
+            <text x="260" y="144" text-anchor="middle" fill="var(--m-fg)" font-size="13" font-family="monospace">z</text>
+
+            <!-- Right explanation -->
+            <rect x="340" y="30" width="305" height="105" rx="10" fill="var(--m-subtle)" stroke="var(--m-border)" />
+            <text x="358" y="54" fill="var(--m-primary)" font-size="13" font-weight="700">核心武器：|vxy| ≤ p 意味着什么？</text>
+            <text x="358" y="76" fill="var(--m-fg)" font-size="12">在 s = aᵖbᵖcᵖ 中，每一段长度都是 p：</text>
+            <text x="358" y="96" fill="var(--m-muted)" font-size="12">宽 ≤ p 的窗口 vxy 最多同时碰到 2 种字母</text>
+            <text x="358" y="116" fill="var(--m-err)" font-size="12" font-weight="700">⇒ 绝不可能同时包含 a, b, c 三种字母！</text>
+          </svg>
+        </div>
+
+        <div class="box-blind">
+          <div class="bold c-warn">⚠️ CFL 封闭性（期末对比必考！与正则最大区别）</div>
+          <div class="grid-2 small">
+            <div class="inner-box">
+              <div class="bold c-ok">✓ 封闭（Closed）</div>
+              <div class="muted"><strong>Union (并)、Concatenation (连接)、Kleene Star (星闭包)</strong>。<br/>
+              证明极简：给新起点 <span class="mono">S → S₁ | S₂</span>、<span class="mono">S → S₁S₂</span>、<span class="mono">S → S₁S | ε</span>！<br/>
+              （补充：CFL ∩ Regular 也是 CFL！）</div>
+            </div>
+            <div class="inner-box">
+              <div class="bold c-err">✗ 不封闭（NOT Closed）</div>
+              <div class="muted"><strong>Intersection (交集) &amp; Complement (补集) 均不封闭！</strong><br/>
+              • 交集反例：<span class="mono">{aⁿbⁿcᵐ} ∩ {aᵐbⁿcⁿ} = {aⁿbⁿcⁿ} ∉ CFL</span>。<br/>
+              • 补集反例：若补集封闭，由德摩根律 <span class="mono">A∩B = (Ā ∪ B̄)̄</span> 交集就会封闭，矛盾！</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Examples + Traps -->
+      <div class="card">
+        <div class="card-head">
+          <h2>二、典型例题精讲（题目外显、答案折叠）与找错自测</h2>
+          <span class="tag">ICT1 Q6b/c &amp; Tutorial 6</span>
+        </div>
+
+        <div class="example-card">
+          <div class="bold c-pri">例题 4.1｜CFL Pumping Lemma 标准满分证明：证明 {aⁿbⁿcⁿ | n ≥ 0} 非 CFL</div>
+          <div class="example-q">
+            Use the Pumping Lemma for context-free languages to prove that <span class="chip">L = { aⁿbⁿcⁿ | n ≥ 0 }</span> is not context-free.
+          </div>
+          <details class="ans-box">
+            <summary>点击展开分步解析与考场英文规范作答</summary>
+            <div class="ans-body">
+              <div><strong>审题切入点</strong>：选 <span class="mono">s = aᵖbᵖcᵖ</span>。利用 <span class="mono">|vxy| ≤ p</span>，窗口 <span class="mono">vxy</span> 跨度太短，绝不可能同时摸到 <span class="mono">a</span> 和 <span class="mono">c</span>（因为中间隔着 <span class="mono">p</span> 个 <span class="mono">b</span>），所以 <span class="mono">vy</span> 最多含 2 种字母，泵增 <span class="mono">i = 2</span> 必然打破三者相等！</div>
+              <div class="en-template">
+                1. Assume for contradiction that L is context-free, with pumping length p ≥ 1.<br/>
+                2. Choose s = aᵖbᵖcᵖ ∈ L, which has |s| = 3p ≥ p.<br/>
+                3. Let s = uvxyz be any split with |vxy| ≤ p and |vy| &gt; 0.<br/>
+                4. Since |vxy| ≤ p and a's and c's are separated by p b's, the substring vxy cannot contain both a and c.<br/>
+                &nbsp;&nbsp;&nbsp;Thus vy contains at most two of the three symbols {a, b, c}.<br/>
+                5. Pump up with i = 2: uv²xy²z increases the count of at least one symbol (since |vy| &gt; 0), while leaving at least one of {a, b, c} unchanged.<br/>
+                &nbsp;&nbsp;&nbsp;Hence the numbers of a's, b's, and c's are no longer equal, so uv²xy²z ∉ L. Contradiction!
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <div class="example-card">
+          <div class="bold c-pri">例题 4.2｜证伪：两个 CFL 的交集一定是 CFL 吗？（ICT1 Q6c 原题）</div>
+          <div class="example-q">
+            Prove or disprove: the intersection of two context-free languages is always context-free. You may use the CFLs <span class="chip">K₁ = {aⁿbⁿcᵐ : n, m ≥ 0}</span> and <span class="chip">K₂ = {aᵐbⁿcⁿ : m, n ≥ 0}</span>, and the fact that <span class="chip">{aⁿbⁿcⁿ : n ≥ 0}</span> is not context-free.
+          </div>
+          <details class="ans-box">
+            <summary>点击展开分步解析与考场英文规范作答</summary>
+            <div class="ans-body">
+              <div class="en-template">
+                False (Disproof by counterexample):<br/>
+                Both K₁ = {aⁿbⁿcᵐ : n, m ≥ 0} and K₂ = {aᵐbⁿcⁿ : m, n ≥ 0} are context-free.<br/>
+                However, their intersection is K₁ ∩ K₂ = {aⁿbⁿcⁿ : n ≥ 0}, which is known to be NOT context-free.<br/>
+                Therefore, context-free languages are not closed under intersection.
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <div class="bold c-err">🚨 高频陷阱与找错自测（ICT1 Q6b 原题！）</div>
+          <details class="trap-box">
+            <summary>❌ 找错自测 1（ICT1 Q6b 第 3 步）：“The lemma requires the pumping property for only one string s ∈ H of length at least p.”</summary>
+            <div class="trap-body">
+              <div><strong class="c-ok">✅ 纠错：</strong>大错！量词是<strong>全称量词（for EVERY string）</strong>，不是 only one string！<br/>
+              <strong>正确替换：</strong><span class="chip">The lemma requires the pumping property for every string s ∈ H of length at least p.</span></div>
+            </div>
+          </details>
+          <details class="trap-box">
+            <summary>❌ 找错自测 2（ICT1 Q6b 第 5 步）：“For a string to satisfy the property, a different permitted split may be selected for each repetition count i.”</summary>
+            <div class="trap-body">
+              <div><strong class="c-ok">✅ 纠错：</strong>大错！必须存在<strong>同一个固定拆分</strong>对所有 <span class="mono">i ≥ 0</span> 同时成立，不能换一个 <span class="mono">i</span> 就重新拆一次！<br/>
+              <strong>正确替换：</strong><span class="chip">For a string to satisfy the property, a single permitted split s = uvxyz must work for every repetition count i ≥ 0.</span></div>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // Theme toggle
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.setAttribute('data-theme', (cur ? cur === 'dark' : prefersDark) ? 'light' : 'dark');
+    });
+
+    // Tabs
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const panels = document.querySelectorAll('.tab-panel');
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        tabBtns.forEach(b => b.setAttribute('aria-selected', 'false'));
+        btn.setAttribute('aria-selected', 'true');
+        panels.forEach(p => p.classList.toggle('hidden', p.id !== btn.dataset.tab));
+      });
+    });
+
+    // PDA Simulator (w#w^R#)
+    function buildPdaTrace(str) {
+      const steps = [];
+      let stack = ['Z']; // index 0 is bottom 'Z', last is top
+      let phase = 'push'; // 'push', 'pop', 'done', 'err'
+      steps.push({ pos: 0, stack: [...stack], errPos: -1, status: 'init', msg: '初始状态：栈里只有底符 Z（高度 = 0，不含 Z）。' });
+      for (let i = 0; i < str.length; i++) {
+        const ch = str[i];
+        const pos = i + 1;
+        if (phase === 'push') {
+          if (ch === 'a' || ch === 'b') {
+            stack.push(ch);
+            steps.push({ pos, stack: [...stack], errPos: -1, status: 'ok', msg: `第 ${pos} 位读 '${ch}'（压栈阶段）：将 '${ch}' 压入栈顶。当前高度 = ${stack.length - 1}。` });
+          } else if (ch === '#') {
+            phase = 'pop';
+            steps.push({ pos, stack: [...stack], errPos: -1, status: 'ok', msg: `第 ${pos} 位读第一个 '#'：切换到比对弹栈阶段，栈内容不变。当前高度 = ${stack.length - 1}。` });
+          }
+        } else if (phase === 'pop') {
+          const top = stack[stack.length - 1];
+          if (ch === 'a' || ch === 'b') {
+            if (top === ch) {
+              stack.pop();
+              steps.push({ pos, stack: [...stack], errPos: -1, status: 'ok', msg: `第 ${pos} 位读 '${ch}'：与栈顶 '${top}' 匹配，弹出栈顶！当前高度 = ${stack.length - 1}。` });
+            } else {
+              phase = 'err';
+              steps.push({ pos, stack: [...stack], errPos: pos, status: 'err', msg: `❌ 第 ${pos} 位读 '${ch}'，但栈顶是 '${top}'（不匹配）！首次触发非法转移 ⇒ 立即拒绝！` });
+              break;
+            }
+          } else if (ch === '#') {
+            if (top === 'Z' && i === str.length - 1) {
+              phase = 'done';
+              steps.push({ pos, stack: [...stack], errPos: -1, status: 'acc', msg: `✅ 第 ${pos} 位读第二个 '#'，栈只剩底符 Z 且输入已到末尾 ⇒ 接受 (Accept)！` });
+            } else {
+              phase = 'err';
+              steps.push({ pos, stack: [...stack], errPos: pos, status: 'err', msg: `❌ 第 ${pos} 位读第二个 '#' 时栈未空或未到末尾 ⇒ 拒绝！` });
+              break;
+            }
+          }
+        }
+      }
+      return steps;
+    }
+
+    let pdaInp = 'aabb#bbaa#', pdaTrace = buildPdaTrace(pdaInp), pdaIdx = 0;
+    const pdaBtns = document.querySelectorAll('.pda-inp-btn');
+    const pdaTape = document.getElementById('pdaTape');
+    const pdaExplain = document.getElementById('pdaExplain');
+    const pdaStackVis = document.getElementById('pdaStackVis');
+    const pdaStackStr = document.getElementById('pdaStackStr');
+
+    function renderPda() {
+      const st = pdaTrace[pdaIdx];
+      let tHtml = '<span class="small muted">输入：</span>';
+      for (let i = 0; i < pdaInp.length; i++) {
+        const pos = i + 1;
+        const cls = st.errPos === pos ? 'err' : (pos === st.pos ? 'active' : (pos < st.pos ? 'done' : ''));
+        tHtml += `<span class="tape-cell ${cls}">${pdaInp[i]}</span>`;
+      }
+      pdaTape.innerHTML = tHtml;
+
+      pdaStackVis.innerHTML = st.stack.map((sym, idx) => {
+        const cls = sym === 'Z' ? 'base' : (idx === st.stack.length - 1 ? 'top' : '');
+        return `<div class="stack-item ${cls}">${sym}</div>`;
+      }).join('');
+      const topFirst = [...st.stack].reverse().join('');
+      pdaStackStr.textContent = `栈内容(顶→底): ${topFirst} | 高度(不含Z): ${st.stack.length - 1}`;
+
+      const colorCls = st.status === 'err' ? 'c-err bold' : (st.status === 'acc' ? 'c-ok bold' : '');
+      pdaExplain.innerHTML = `<div class="muted" style="margin-bottom:4px;">步骤 ${pdaIdx} / ${pdaTrace.length - 1}</div><div class="${colorCls}">${st.msg}</div>`;
+    }
+    pdaBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        pdaBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        pdaInp = btn.dataset.pda; pdaTrace = buildPdaTrace(pdaInp); pdaIdx = 0; renderPda();
+      });
+    });
+    document.getElementById('pdaPrev').addEventListener('click', () => { if (pdaIdx > 0) { pdaIdx--; renderPda(); } });
+    document.getElementById('pdaNext').addEventListener('click', () => { if (pdaIdx < pdaTrace.length - 1) { pdaIdx++; renderPda(); } });
+    document.getElementById('pdaReset').addEventListener('click', () => { pdaIdx = 0; renderPda(); });
+    renderPda();
+  </script>
+</body>
+</html>
