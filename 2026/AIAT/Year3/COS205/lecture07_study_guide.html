@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COS205 · Lecture 7 数字滤波器与实现结构（FIR / IIR）</title>
+  <style>
+    body {
+      --bg: var(--background, #f8fafc); --surface: var(--card, #ffffff); --subtle: var(--content, #f1f5f9);
+      --fg: var(--foreground, #0f172a); --muted: var(--muted-foreground, #475569); --line: var(--border, #e2e8f0);
+      --accent: var(--primary, #2563eb); --accent-fg: var(--primary-foreground, #ffffff);
+      --ok: var(--success, #059669); --warn: var(--warning, #d97706); --bad: var(--error, #dc2626);
+      margin: 0; padding: 0; background: var(--bg); color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 14px; line-height: 1.7; -webkit-font-smoothing: antialiased;
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --bg: var(--background, #0b1120); --surface: var(--card, #111827); --subtle: var(--content, #1e293b);
+        --fg: var(--foreground, #f1f5f9); --muted: var(--muted-foreground, #94a3b8); --line: var(--border, #334155);
+        --accent: var(--primary, #60a5fa); --accent-fg: var(--primary-foreground, #0b1120);
+        --ok: var(--success, #34d399); --warn: var(--warning, #fbbf24); --bad: var(--error, #f87171);
+      }
+    }
+    body[data-theme="dark"] { --bg:#0b1120; --surface:#111827; --subtle:#1e293b; --fg:#f1f5f9; --muted:#94a3b8; --line:#334155; --accent:#60a5fa; --accent-fg:#0b1120; --ok:#34d399; --warn:#fbbf24; --bad:#f87171; }
+    body[data-theme="light"] { --bg:#f8fafc; --surface:#ffffff; --subtle:#f1f5f9; --fg:#0f172a; --muted:#475569; --line:#e2e8f0; --accent:#2563eb; --accent-fg:#ffffff; --ok:#059669; --warn:#d97706; --bad:#dc2626; }
+    * { box-sizing: border-box; }
+    .wrap { max-width: 900px; margin: 0 auto; padding: 28px 18px 64px; }
+    .math { font-family: "Times New Roman", "STIX Two Math", Georgia, serif; font-style: italic; font-size: 1.04em; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    header { padding-bottom: 20px; border-bottom: 1px solid var(--line); margin-bottom: 24px; }
+    .top-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .badges { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+    .pill { padding: 3px 10px; border-radius: 999px; font-weight: 600; background: var(--accent); color: var(--accent-fg); }
+    .pill-soft { padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); }
+    .theme-btn { cursor: pointer; padding: 5px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
+    h1 { margin: 0 0 8px; font-size: 24px; line-height: 1.3; }
+    .lead { margin: 0; color: var(--muted); font-size: 14px; }
+    .tab-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 24px; border-bottom: 1px solid var(--line); }
+    .tab-btn { cursor: pointer; white-space: nowrap; padding: 9px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 13px; font-weight: 600; }
+    .tab-btn.active { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .stage { margin-bottom: 30px; }
+    .stage-hd { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; }
+    .stage-num { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: var(--subtle); border: 1px solid var(--line); color: var(--accent); }
+    .stage-hd h2 { margin: 0; font-size: 18px; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; margin-bottom: 14px; }
+    .callout { border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; background: var(--surface); border: 1px solid var(--line); border-left-width: 4px; }
+    .callout-def { border-left-color: var(--accent); }
+    .callout-blind { border-left-color: var(--bad); }
+    .callout-sop { border-left-color: var(--ok); }
+    .callout-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 700px) { .grid-3 { grid-template-columns: 1fr; } }
+    .stat { background: var(--subtle); border: 1px solid var(--line); border-radius: 10px; padding: 11px 14px; }
+    .stat-k { font-size: 12px; color: var(--muted); }
+    .stat-v { font-size: 17px; font-weight: 700; margin-top: 2px; }
+    .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); margin-bottom: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+    th, td { padding: 9px 12px; border-bottom: 1px solid var(--line); }
+    tr:last-child td { border-bottom: none; }
+    th { background: var(--subtle); color: var(--muted); font-weight: 600; font-size: 12px; }
+    .ctrl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--subtle); border: 1px solid var(--line); margin-bottom: 12px; font-size: 12px; }
+    .btn-sm { cursor: pointer; padding: 6px 12px; border-radius: 7px; font-size: 12px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
+    .btn-sm.active { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+    .svg-box { overflow-x: auto; border-radius: 10px; background: var(--subtle); border: 1px solid var(--line); padding: 12px; }
+    .ex-card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-bottom: 14px; }
+    .ex-meta { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 8px; }
+    .ex-tag { font-weight: 700; color: var(--accent); }
+    .ex-q { margin: 0 0 12px; font-size: 14px; }
+    details.sol { background: var(--subtle); border: 1px solid var(--line); border-radius: 9px; padding: 10px 14px; font-size: 13px; }
+    details.sol summary { cursor: pointer; font-weight: 600; color: var(--accent); list-style: none; user-select: none; }
+    details.sol summary::-webkit-details-marker { display: none; }
+    details.sol[open] summary { margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+    .en-box { margin-top: 8px; padding: 8px 10px; border-radius: 6px; background: var(--surface); border: 1px dashed var(--line); font-size: 12px; color: var(--muted); }
+    details.trap { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--warn); border-radius: 9px; padding: 11px 14px; margin-bottom: 10px; font-size: 13px; }
+    details.trap summary { cursor: pointer; font-weight: 600; list-style: none; }
+    details.trap summary::-webkit-details-marker { display: none; }
+    details.trap p { margin: 8px 0 0; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="top-row">
+        <div class="badges"><span class="pill">COS205 · Lecture 7</span><span class="pill-soft">零依赖独立手册 · 1月4日 Final</span></div>
+        <button id="theme-toggle" class="theme-btn" type="button">☀ / 🌙 切换主题</button>
+      </div>
+      <h1>数字滤波器（FIR / IIR）与四大实现结构</h1>
+      <p class="lead">
+        这一讲把 Z 域传递函数 <span class="math">H(z)</span> 真正变成电路/代码里的<strong>加法器、乘法器、单位延迟 <span class="mono">z<sup>&minus;1</sup></span></strong>。只要守住<strong>分母反馈系数取反号</strong>与<strong>并联先做长除</strong>两条铁律，画图题稳拿满分！
+      </p>
+    </header>
+
+    <div class="tab-bar">
+      <button class="tab-btn active" data-tab="t1" type="button">Tab 1｜FIR vs IIR 对比与正负号铁律</button>
+      <button class="tab-btn" data-tab="t2" type="button">Tab 2｜四大结构交互切换实验室（DF-I/II/级联/并联）</button>
+      <button class="tab-btn" data-tab="t3" type="button">Tab 3｜长除法并联分解、读图实战与避坑</button>
+    </div>
+
+    <!-- TAB 1 -->
+    <section id="t1" class="tab-panel active">
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第一段</span><h2>FIR vs IIR 全景对比与本课程符号约定</h2></div>
+        <div class="callout callout-blind">
+          <div class="callout-title" style="color:var(--bad)">公式表盲区 + 本课正负号铁律（必背！）</div>
+          官方公式表<strong>没有给任何第 7 讲内容</strong>！请死守 COS205 课程统一的差分方程与传递函数符号约定：<br/>
+          <span class="mono">y[n] = &Sigma;<sub>k=1..N</sub> a<sub>k</sub> y[n&minus;k] + &Sigma;<sub>k=0..M</sub> b<sub>k</sub> x[n&minus;k] &nbsp;&hArr;&nbsp; H(z) = (&Sigma;<sub>k=0..M</sub> b<sub>k</sub> z<sup>&minus;k</sup>) / (1 &minus; &Sigma;<sub>k=1..N</sub> a<sub>k</sub> z<sup>&minus;k</sup>)</span><br/>
+          <strong>铁律口诀：分子 <span class="mono">b<sub>k</sub></span> 照抄，分母 <span class="mono">z<sup>&minus;k</sup></span> 系数画成反馈支路增益时必须变号！</strong><br/>
+          例：若 <span class="mono">H(z) = 1 / (1 &minus; 0.5z<sup>&minus;1</sup> + 0.25z<sup>&minus;2</sup>)</span>，则 <span class="mono">y[n] = x[n] + 0.5y[n&minus;1] &minus; 0.25y[n&minus;2]</span>，反馈增益为 <strong><span class="mono">+0.5</span></strong> 和 <strong><span class="mono">&minus;0.25</span></strong>！
+        </div>
+
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>对比维度</th><th>FIR 滤波器（Finite Impulse Response）</th><th>IIR 滤波器（Infinite Impulse Response）</th></tr></thead>
+            <tbody>
+              <tr><td><strong>有无输出反馈</strong></td><td>无反馈（非递归，<span class="mono">a<sub>k</sub> = 0</span>）</td><td>有反馈（递归，至少一个 <span class="mono">a<sub>k</sub> &ne; 0</span>）</td></tr>
+              <tr><td><strong>极点位置</strong></td><td>全在原点 <span class="mono">z = 0</span>（全零点系统）</td><td>在复平面上有非零极点</td></tr>
+              <tr><td><strong>BIBO 稳定性</strong></td><td><strong>永远稳定！</strong></td><td>不一定稳定（因果时需全部极点 <span class="mono">|p<sub>i</sub>| &lt; 1</span>）</td></tr>
+              <tr><td><strong>严格线性相位</strong></td><td><strong>很容易实现</strong>（只需系数对称 <span class="mono">h[n] = &plusmn;h[M&minus;n]</span>）</td><td>因果 IIR 无法实现严格线性相位</td></tr>
+              <tr><td><strong>同样陡峭度所需阶数</strong></td><td>高（延迟大、乘法器多）</td><td><strong>低</strong>（用少量反馈即可得到很陡的过渡带）</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第二段</span><h2>滤波器分析 3 步 SOP</h2></div>
+        <div class="callout callout-sop">
+          <div class="callout-title" style="color:var(--ok)">解题 SOP：拿到差分方程或 H(z) 先做什么？</div>
+          1. <strong>整理标准式</strong>：把全部 <span class="mono">y</span> 放左边、全部 <span class="mono">x</span> 放右边，两端做 Z 变换得 <span class="mono">H(z) = Y(z)/X(z)</span>。<br/>
+          2. <strong>判 FIR/IIR 与稳定性</strong>：分母仅为常数 1 &rArr; FIR（必稳定）；分母含 <span class="mono">z<sup>&minus;k</sup></span> &rArr; IIR，解分母求所有极点 <span class="mono">p<sub>i</sub></span>，验证是否全部满足 <span class="mono">|p<sub>i</sub>| &lt; 1</span>。<br/>
+          3. <strong>判线性相位（若为 FIR）</strong>：检查 <span class="mono">h[n]</span> 是否偶对称（<span class="mono">h[n] = h[M&minus;n]</span>）或奇对称（<span class="mono">h[n] = &minus;h[M&minus;n]</span>），若是则具有严格线性相位，群延迟为常数 <span class="mono">M / 2</span>。
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第三段</span><h2>典型例题（题显答藏）</h2></div>
+        <div class="ex-card">
+          <div class="ex-meta"><span class="ex-tag">例题 1.1 · Tutorial 7 Q1/Q2 同构题</span><span class="mono" style="color:var(--muted)">FIR/IIR 与稳定性判定</span></div>
+          <p class="ex-q">
+            判断以下两个因果数字滤波器是 FIR 还是 IIR，求传递函数 <span class="math">H(z)</span>，并判定是否 BIBO 稳定：<br/>
+            (a) <span class="mono">y[n] = 0.25 x[n] + 0.5 x[n&minus;1] + 0.25 x[n&minus;2]</span>；<br/>
+            (b) <span class="mono">y[n] &minus; 0.7 y[n&minus;1] &minus; 0.18 y[n&minus;2] = x[n] + 2 x[n&minus;1]</span>。
+          </p>
+          <details class="sol">
+            <summary>点击展开分步解析与考场英文模板</summary>
+            <p><strong>(a)</strong> <span class="mono">H(z) = 0.25 + 0.5z<sup>&minus;1</sup> + 0.25z<sup>&minus;2</sup></span>。无反馈，为 <strong>FIR 滤波器</strong>，所有极点在 <span class="mono">z = 0</span>，<strong>一定 BIBO 稳定</strong>。且 <span class="mono">h = {0.25, 0.5, 0.25}</span> 满足偶对称 <span class="mono">h[n] = h[2&minus;n]</span>，具有严格线性相位（群延迟 1 样本）。</p>
+            <p><strong>(b)</strong> <span class="mono">H(z) = (1 + 2z<sup>&minus;1</sup>) / (1 &minus; 0.7z<sup>&minus;1</sup> &minus; 0.18z<sup>&minus;2</sup>)</span>。有输出反馈，为 <strong>IIR 滤波器</strong>。<br/>
+            因式分解分母：<span class="mono">1 &minus; 0.7z<sup>&minus;1</sup> &minus; 0.18z<sup>&minus;2</sup> = (1 &minus; 0.9z<sup>&minus;1</sup>)(1 + 0.2z<sup>&minus;1</sup>)</span>，极点为 <span class="mono">p<sub>1</sub> = 0.9, p<sub>2</sub> = &minus;0.2</span>。<br/>
+            因为 <span class="mono">|0.9| &lt; 1</span> 且 <span class="mono">|&minus;0.2| &lt; 1</span>，因果系统的 ROC 为 <span class="mono">|z| &gt; 0.9</span>，包含单位圆，故 <strong>BIBO 稳定</strong>！</p>
+            <div class="en-box"><strong>Exam Template:</strong> (a) Non-recursive (FIR), H(z)=0.25+0.5z<sup>&minus;1</sup>+0.25z<sup>&minus;2</sup>; all poles at z=0, hence always BIBO stable and linear-phase. (b) Recursive (IIR), H(z)=(1+2z<sup>&minus;1</sup>)/[(1&minus;0.9z<sup>&minus;1</sup>)(1+0.2z<sup>&minus;1</sup>)]. Both poles |0.9|&lt;1 and |&minus;0.2|&lt;1 lie inside the unit circle, so the causal system is BIBO stable.</div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2 -->
+    <section id="t2" class="tab-panel">
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第一段</span><h2>四大实现结构的核心区别</h2></div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>结构名称</th><th>数学形式</th><th>延迟单元数</th><th>核心优缺点</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Direct Form I (DF-I)</strong></td><td>先零点 <span class="mono">B(z)</span>，后极点 <span class="mono">1/A(z)</span></td><td><span class="mono">M + N</span>（非典范）</td><td>最直观，但浪费延迟寄存器</td></tr>
+              <tr><td><strong>Direct Form II (DF-II)</strong></td><td>先极点 <span class="mono">1/A(z)</span>，后零点 <span class="mono">B(z)</span></td><td><strong><span class="mono">max(M, N)</span>（典范 Canonical）</strong></td><td>省一半延迟器；但高阶定点量化对系数误差敏感</td></tr>
+              <tr><td><strong>Cascade（级联型）</strong></td><td><span class="mono">H(z) = H<sub>1</sub>(z) &middot; H<sub>2</sub>(z) &hellip;</span></td><td>各节典范之和</td><td><strong>工业界最常用！</strong>极零点独立可控，抗量化误差强</td></tr>
+              <tr><td><strong>Parallel（并联型）</strong></td><td><span class="mono">H(z) = C + H<sub>1</sub>(z) + H<sub>2</sub>(z) &hellip;</span></td><td>各支路之和</td><td>可并行计算、吞吐延迟最低；<strong>分子阶 &ge; 分母阶必先长除</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第二段</span><h2>互动实验室：同一滤波器的 4 种结构实时切换</h2></div>
+        <div class="card">
+          <p style="margin:0 0 10px; font-size:13px;">
+            基准 2 阶 IIR 滤波器：<span class="mono"><strong>H(z) = (1 + 0.5z<sup>&minus;1</sup>) / (1 &minus; 0.25z<sup>&minus;1</sup> &minus; 0.125z<sup>&minus;2</sup>) = (1 + 0.5z<sup>&minus;1</sup>) / [(1 &minus; 0.5z<sup>&minus;1</sup>)(1 + 0.25z<sup>&minus;1</sup>)]</strong></span>
+          </p>
+          <div class="ctrl-row">
+            <button class="btn-sm active" data-st="df1" type="button">Direct Form I</button>
+            <button class="btn-sm" data-st="df2" type="button">Direct Form II (Canonical)</button>
+            <button class="btn-sm" data-st="cas" type="button">Cascade 级联型</button>
+            <button class="btn-sm" data-st="par" type="button">Parallel 并联型</button>
+          </div>
+          <div class="grid-3" style="margin-bottom:12px;">
+            <div class="stat"><div class="stat-k">延迟器 z<sup>&minus;1</sup> 数量</div><div class="stat-v mono" id="hw-del" style="color:var(--accent);">3</div></div>
+            <div class="stat"><div class="stat-k">非单位乘法器数量</div><div class="stat-v mono" id="hw-mul">3</div></div>
+            <div class="stat"><div class="stat-k">结构特征</div><div class="stat-v" id="hw-tag" style="font-size:13px;">非典范（两条延迟链）</div></div>
+          </div>
+          <div class="svg-box" id="struct-svg"></div>
+          <p id="struct-note" style="margin:10px 0 0; font-size:13px; color:var(--muted);"></p>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第三段</span><h2>典型例题（题显答藏）</h2></div>
+        <div class="ex-card">
+          <div class="ex-meta"><span class="ex-tag">例题 2.1 · DF-I vs DF-II 典范结构</span><span class="mono" style="color:var(--muted)">硬件资源对比</span></div>
+          <p class="ex-q">
+            已知 3 阶 IIR 滤波器 <span class="mono">H(z) = (1 + 2z<sup>&minus;1</sup> + 3z<sup>&minus;2</sup>) / (1 &minus; 0.5z<sup>&minus;1</sup> + 0.2z<sup>&minus;2</sup> &minus; 0.1z<sup>&minus;3</sup>)</span>。分别计算 Direct Form I 与 Direct Form II 各自需要多少个单位延迟器 <span class="mono">z<sup>&minus;1</sup></span>？写出 DF-II 的中间变量 <span class="math">w[n]</span> 与输出 <span class="math">y[n]</span> 方程。
+          </p>
+          <details class="sol">
+            <summary>点击展开分步解析与考场英文模板</summary>
+            <p>1. 这里分子阶数 <span class="mono">M = 2</span>，分母阶数 <span class="mono">N = 3</span>。<br/>
+            &bull; <strong>Direct Form I</strong>：<span class="mono">M + N = 2 + 3 = 5</span> 个延迟器。<br/>
+            &bull; <strong>Direct Form II (Canonical)</strong>：<span class="mono">max(M, N) = max(2, 3) = 3</span> 个延迟器（共用一条延迟链）。</p>
+            <p>2. <strong>DF-II 方程（注意分母取反号！）</strong>：<br/>
+            &bull; 左侧反馈部分：<span class="mono">w[n] = x[n] + 0.5 w[n&minus;1] &minus; 0.2 w[n&minus;2] + 0.1 w[n&minus;3]</span><br/>
+            &bull; 右侧前馈部分：<span class="mono">y[n] = w[n] + 2 w[n&minus;1] + 3 w[n&minus;2]</span></p>
+            <div class="en-box"><strong>Exam Template:</strong> DF-I requires M+N = 5 unit delays, whereas the canonical DF-II requires max(M,N) = 3 unit delays. With intermediate state w[n], DF-II is governed by w[n] = x[n] + 0.5w[n&minus;1] &minus; 0.2w[n&minus;2] + 0.1w[n&minus;3] and y[n] = w[n] + 2w[n&minus;1] + 3w[n&minus;2].</div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3 -->
+    <section id="t3" class="tab-panel">
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第一段</span><h2>并联型最大失分点：假分式必须先做多项式长除！</h2></div>
+        <div class="callout callout-sop">
+          <div class="callout-title" style="color:var(--ok)">解题 SOP：把任意 H(z) 化成 Parallel Form（并联型）</div>
+          1. <strong>检查阶数</strong>：比较分子 <span class="mono">z<sup>&minus;1</sup></span> 最高次 <span class="math">M</span> 与分母最高次 <span class="math">N</span>。<br/>
+          2. <strong>若 <span class="math">M &ge; N</span>（假分式）</strong>：<strong>必须先按 <span class="mono">z<sup>&minus;1</sup></span> 降幂做多项式长除</strong>，拆成 <span class="mono">H(z) = C + R(z)/A(z)</span>，使余式 <span class="mono">R(z)</span> 的阶数严格小于 <span class="math">N</span>！<br/>
+          3. <strong>部分分式展开（PFE）</strong>：把真分式 <span class="mono">R(z)/A(z)</span> 展开成 <span class="mono">A<sub>1</sub>/(1&minus;p<sub>1</sub>z<sup>&minus;1</sup>) + A<sub>2</sub>/(1&minus;p<sub>2</sub>z<sup>&minus;1</sup>) + &hellip;</span>。<br/>
+          4. <strong>画图</strong>：把常数 <span class="math">C</span> 画成一条直通增益支路，每个一阶（或二阶共轭）分式画成一条独立并联支路，末尾在加法器汇总！
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第二段</span><h2>高频压轴例题（题显答藏）</h2></div>
+        <div class="ex-card">
+          <div class="ex-meta"><span class="ex-tag">例题 3.1 · Tutorial 7 Q4/Q5 核心压轴题</span><span class="mono" style="color:var(--muted)">先长除再并联</span></div>
+          <p class="ex-q">
+            已知 IIR 滤波器 <span class="mono">H(z) = (1 + 2z<sup>&minus;1</sup> + z<sup>&minus;2</sup>) / (1 &minus; 0.75z<sup>&minus;1</sup> + 0.125z<sup>&minus;2</sup>)</span>：<br/>
+            (a) 将其分解为 <strong>Cascade（级联型）</strong>一阶节的乘积；<br/>
+            (b) 将其分解为 <strong>Parallel（并联型）</strong>一阶节之和（注意分子与分母同阶！）。
+          </p>
+          <details class="sol">
+            <summary>点击展开分步解析与考场英文模板</summary>
+            <p><strong>(a) Cascade 型：</strong>分子 <span class="mono">(1 + z<sup>&minus;1</sup>)&sup2;</span>，分母 <span class="mono">(1 &minus; 0.5z<sup>&minus;1</sup>)(1 &minus; 0.25z<sup>&minus;1</sup>)</span>，故：<br/>
+            <span class="mono">H(z) = [(1 + z<sup>&minus;1</sup>) / (1 &minus; 0.5z<sup>&minus;1</sup>)] &middot; [(1 + z<sup>&minus;1</sup>) / (1 &minus; 0.25z<sup>&minus;1</sup>)]</span>。</p>
+            <p><strong>(b) Parallel 型（关键：M = N = 2，必须先按 <span class="mono">z<sup>&minus;1</sup></span> 降幂长除！）：</strong><br/>
+            设 <span class="mono">u = z<sup>&minus;1</sup></span>，分子 <span class="mono">u&sup2; + 2u + 1</span> 除以分母 <span class="mono">0.125u&sup2; &minus; 0.75u + 1</span>：<br/>
+            &bull; 商为 <span class="mono">C = 1 / 0.125 = <strong>8</strong></span>！<br/>
+            &bull; 余式：<span class="mono">(u&sup2; + 2u + 1) &minus; 8(0.125u&sup2; &minus; 0.75u + 1) = 8u &minus; 7 = &minus;7 + 8z<sup>&minus;1</sup></span>。<br/>
+            &bull; 因此 <span class="mono">H(z) = 8 + (&minus;7 + 8z<sup>&minus;1</sup>) / [(1 &minus; 0.5z<sup>&minus;1</sup>)(1 &minus; 0.25z<sup>&minus;1</sup>)]</span>。<br/>
+            &bull; 对余式做部分分式：<span class="mono">A<sub>1</sub>/(1&minus;0.5u) + A<sub>2</sub>/(1&minus;0.25u)</span>。<br/>
+            &nbsp;&nbsp;令 <span class="mono">u = 2</span>：<span class="mono">A<sub>1</sub> = (&minus;7 + 16) / (1 &minus; 0.5) = 9 / 0.5 = <strong>18</strong></span>。<br/>
+            &nbsp;&nbsp;令 <span class="mono">u = 4</span>：<span class="mono">A<sub>2</sub> = (&minus;7 + 32) / (1 &minus; 2) = 25 / (&minus;1) = <strong>&minus;25</strong></span>。<br/>
+            &bull; <strong>验算（代入 <span class="mono">u = 0</span>）</strong>：<span class="mono">8 + 18 &minus; 25 = 1</span>，与原式 <span class="mono">H(&infin;) = 1/1 = 1</span> 完全一致！<br/>
+            &bull; 最终结果：<strong><span class="mono">H(z) = 8 + 18/(1 &minus; 0.5z<sup>&minus;1</sup>) &minus; 25/(1 &minus; 0.25z<sup>&minus;1</sup>)</span></strong>。</p>
+            <div class="en-box"><strong>Exam Template:</strong> (a) Cascade: H(z) = [(1+z<sup>&minus;1</sup>)/(1&minus;0.5z<sup>&minus;1</sup>)] &middot; [(1+z<sup>&minus;1</sup>)/(1&minus;0.25z<sup>&minus;1</sup>)]. (b) Since numerator and denominator have equal degree in z<sup>&minus;1</sup>, polynomial long division in descending powers of z<sup>&minus;1</sup> yields quotient C = 8 and remainder &minus;7 + 8z<sup>&minus;1</sup>. Partial fraction expansion gives H(z) = 8 + 18/(1&minus;0.5z<sup>&minus;1</sup>) &minus; 25/(1&minus;0.25z<sup>&minus;1</sup>).</div>
+          </details>
+        </div>
+
+        <div class="ex-card">
+          <div class="ex-meta"><span class="ex-tag">例题 3.2 · 看图反推传递函数</span><span class="mono" style="color:var(--muted)">读图题 SOP</span></div>
+          <p class="ex-q">
+            一个 Direct Form II 结构图只有 2 个串联的 <span class="mono">z<sup>&minus;1</sup></span>（中间节点记为 <span class="math">w[n]</span>）。左侧两条反馈支路增益分别为 <span class="mono">+0.4</span>（来自 <span class="mono">w[n&minus;1]</span>）和 <span class="mono">&minus;0.04</span>（来自 <span class="mono">w[n&minus;2]</span>）；右侧前馈支路增益分别为 <span class="mono">2</span>（来自 <span class="mono">w[n]</span>）和 <span class="mono">&minus;1</span>（来自 <span class="mono">w[n&minus;2]</span>）。求 <span class="math">H(z)</span> 及极点。
+          </p>
+          <details class="sol">
+            <summary>点击展开分步解析与考场英文模板</summary>
+            <p>1. 写 <span class="math">w[n]</span>：<span class="mono">w[n] = x[n] + 0.4w[n&minus;1] &minus; 0.04w[n&minus;2] &rArr; W(z)/X(z) = 1 / (1 &minus; 0.4z<sup>&minus;1</sup> + 0.04z<sup>&minus;2</sup>)</span>（移项变号！）。</p>
+            <p>2. 写 <span class="math">y[n]</span>：<span class="mono">y[n] = 2w[n] &minus; w[n&minus;2] &rArr; Y(z)/W(z) = 2 &minus; z<sup>&minus;2</sup></span>。</p>
+            <p>3. 相乘得：<span class="mono">H(z) = (2 &minus; z<sup>&minus;2</sup>) / (1 &minus; 0.4z<sup>&minus;1</sup> + 0.04z<sup>&minus;2</sup>) = (2 &minus; z<sup>&minus;2</sup>) / (1 &minus; 0.2z<sup>&minus;1</sup>)&sup2;</span>。二重极点在 <span class="mono">z = 0.2</span>（在单位圆内，稳定）。</p>
+            <div class="en-box"><strong>Exam Template:</strong> From the DF-II diagram, W(z)/X(z) = 1/(1 &minus; 0.4z<sup>&minus;1</sup> + 0.04z<sup>&minus;2</sup>) and Y(z)/W(z) = 2 &minus; z<sup>&minus;2</sup>. Thus H(z) = (2 &minus; z<sup>&minus;2</sup>)/(1 &minus; 0.2z<sup>&minus;1</sup>)&sup2;, with a double pole at z = 0.2 (stable).</div>
+          </details>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第三段</span><h2>高频陷阱与找错自测</h2></div>
+        <details class="trap">
+          <summary>❌ 陷阱 1：「分母是 1 &minus; 0.5z<sup>&minus;1</sup>，所以画 DF-II 时反馈乘法器上直接写 &minus;0.5。」（点击展开纠错）</summary>
+          <p>✅ <strong>大错特错！</strong> 这是第 7 讲头号扣分点！<span class="mono">(1 &minus; 0.5z<sup>&minus;1</sup>)W(z) = X(z) &rArr; w[n] = x[n] <strong>+ 0.5</strong>w[n&minus;1]</span>，反馈乘法器必须写 <strong>+0.5</strong>！</p>
+        </details>
+        <details class="trap">
+          <summary>❌ 陷阱 2：「做 Parallel 分解时，看到 M = N 直接套 A<sub>1</sub>/(1&minus;p<sub>1</sub>z<sup>&minus;1</sup>) + A<sub>2</sub>/(1&minus;p<sub>2</sub>z<sup>&minus;1</sup>)。」（点击展开纠错）</summary>
+          <p>✅ <strong>错！</strong> 忘了先长除会漏掉直通常数支路 <span class="math">C</span>，而且算出来的 <span class="mono">A<sub>1</sub>, A<sub>2</sub></span> 全错！验证方法：把 <span class="mono">z<sup>&minus;1</sup> = 0</span> 代入原式和展开式，看 <span class="mono">H(&infin;)</span> 是否相等。</p>
+        </details>
+        <details class="trap">
+          <summary>❌ 陷阱 3：「Direct Form I 是典范结构（Canonical Form）。」（点击展开纠错）</summary>
+          <p>✅ <strong>错！</strong> 只有延迟单元数达到最小下界 <span class="mono">max(M, N)</span> 的 <strong>Direct Form II</strong> 才是典范结构；DF-I 用了 <span class="mono">M + N</span> 个延迟器，是非典范的。</p>
+        </details>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const rootBody = document.body;
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      const dark = rootBody.getAttribute('data-theme') === 'dark' || (!rootBody.getAttribute('data-theme') && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      rootBody.setAttribute('data-theme', dark ? 'light' : 'dark');
+    });
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    const structData = {
+      df1: {
+        del: '3 (M+N = 1+2)', mul: '3', tag: '非典范：左侧零点链 + 右侧极点链',
+        note: '先算分子 v[n] = x[n] + 0.5x[n&minus;1]，再算分母 y[n] = v[n] + 0.25y[n&minus;1] + 0.125y[n&minus;2]。注意分母 &minus;0.25 和 &minus;0.125 画到反馈支路变成 +0.25 和 +0.125！',
+        svg: `<svg viewBox="0 0 700 220" style="width:100%;min-width:560px;height:auto;">
+          <defs><marker id="ar1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L8,5 L0,9 Z" fill="currentColor"/></marker></defs>
+          <text x="12" y="45" font-size="13" fill="currentColor" font-family="monospace">x[n]</text>
+          <line x1="48" y1="40" x2="270" y2="40" stroke="currentColor" stroke-width="2" marker-end="url(#ar1)"/>
+          <line x1="120" y1="40" x2="120" y2="95" stroke="currentColor" stroke-width="2"/>
+          <rect x="98" y="95" width="44" height="30" rx="5" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
+          <text x="120" y="115" text-anchor="middle" font-size="12" fill="var(--accent)" font-family="monospace">z⁻¹</text>
+          <line x1="120" y1="125" x2="120" y2="150" stroke="currentColor" stroke-width="2"/>
+          <line x1="120" y1="150" x2="285" y2="150" stroke="#059669" stroke-width="2"/>
+          <line x1="285" y1="150" x2="285" y2="56" stroke="#059669" stroke-width="2" marker-end="url(#ar1)"/>
+          <text x="200" y="143" text-anchor="middle" font-size="12" fill="#059669" font-weight="700">+0.5</text>
+          <circle cx="285" cy="40" r="14" fill="var(--surface)" stroke="currentColor" stroke-width="2"/>
+          <text x="285" y="45" text-anchor="middle" font-size="16" fill="currentColor">+</text>
+          <line x1="299" y1="40" x2="405" y2="40" stroke="currentColor" stroke-width="2" marker-end="url(#ar1)"/>
+          <circle cx="420" cy="40" r="14" fill="var(--surface)" stroke="currentColor" stroke-width="2"/>
+          <text x="420" y="45" text-anchor="middle" font-size="16" fill="currentColor">+</text>
+          <line x1="434" y1="40" x2="645" y2="40" stroke="currentColor" stroke-width="2" marker-end="url(#ar1)"/>
+          <text x="655" y="45" font-size="13" fill="currentColor" font-family="monospace">y[n]</text>
+          <line x1="560" y1="40" x2="560" y2="85" stroke="currentColor" stroke-width="2"/>
+          <rect x="538" y="85" width="44" height="28" rx="5" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
+          <text x="560" y="104" text-anchor="middle" font-size="12" fill="var(--accent)" font-family="monospace">z⁻¹</text>
+          <line x1="560" y1="113" x2="560" y2="155" stroke="currentColor" stroke-width="2"/>
+          <line x1="560" y1="130" x2="420" y2="130" stroke="#dc2626" stroke-width="2"/>
+          <text x="490" y="123" text-anchor="middle" font-size="12" fill="#dc2626" font-weight="700">+0.25</text>
+          <rect x="538" y="155" width="44" height="28" rx="5" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
+          <text x="560" y="174" text-anchor="middle" font-size="12" fill="var(--accent)" font-family="monospace">z⁻¹</text>
+          <line x1="560" y1="183" x2="560" y2="202" stroke="currentColor" stroke-width="2"/>
+          <line x1="560" y1="202" x2="420" y2="202" stroke="#dc2626" stroke-width="2"/>
+          <line x1="420" y1="202" x2="420" y2="56" stroke="#dc2626" stroke-width="2" marker-end="url(#ar1)"/>
+          <text x="490" y="196" text-anchor="middle" font-size="12" fill="#dc2626" font-weight="700">+0.125</text>
+        </svg>`
+      },
+      df2: {
+        del: '2 (max(1,2) = 2)', mul: '3', tag: '典范结构（Canonical）：共用一条延迟链',
+        note: '先极点后零点：左侧反馈生成 w[n] = x[n] + 0.25w[n&minus;1] + 0.125w[n&minus;2]，右侧前馈输出 y[n] = w[n] + 0.5w[n&minus;1]，直接省掉 1 个 z⁻¹！',
+        svg: `<svg viewBox="0 0 700 220" style="width:100%;min-width:560px;height:auto;">
+          <defs><marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L8,5 L0,9 Z" fill="currentColor"/></marker></defs>
+          <text x="20" y="45" font-size="13" fill="currentColor" font-family="monospace">x[n]</text>
+          <line x1="58" y1="40" x2="185" y2="40" stroke="currentColor" stroke-width="2" marker-end="url(#ar2)"/>
+          <circle cx="200" cy="40" r="14" fill="var(--surface)" stroke="currentColor" stroke-width="2"/>
+          <text x="200" y="45" text-anchor="middle" font-size="16" fill="currentColor">+</text>
+          <line x1="214" y1="40" x2="485" y2="40" stroke="currentColor" stroke-width="2" marker-end="url(#ar2)"/>
+          <text x="350" y="30" text-anchor="middle" font-size="12" fill="var(--accent)" font-family="monospace">w[n]</text>
+          <circle cx="500" cy="40" r="14" fill="var(--surface)" stroke="currentColor" stroke-width="2"/>
+          <text x="500" y="45" text-anchor="middle" font-size="16" fill="currentColor">+</text>
+          <line x1="514" y1="40" x2="640" y2="40" stroke="currentColor" stroke-width="2" marker-end="url(#ar2)"/>
+          <text x="650" y="45" font-size="13" fill="currentColor" font-family="monospace">y[n]</text>
+          <line x1="350" y1="40" x2="350" y2="85" stroke="currentColor" stroke-width="2"/>
+          <rect x="328" y="85" width="44" height="28" rx="5" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
+          <text x="350" y="104" text-anchor="middle" font-size="12" fill="var(--accent)" font-family="monospace">z⁻¹</text>
+          <line x1="350" y1="113" x2="350" y2="155" stroke="currentColor" stroke-width="2"/>
+          <rect x="328" y="155" width="44" height="28" rx="5" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
+          <text x="350" y="174" text-anchor="middle" font-size="12" fill="var(--accent)" font-family="monospace">z⁻¹</text>
+          <line x1="350" y1="130" x2="200" y2="130" stroke="#dc2626" stroke-width="2"/>
+          <text x="275" y="123" text-anchor="middle" font-size="12" fill="#dc2626" font-weight="700">+0.25</text>
+          <line x1="350" y1="183" x2="350" y2="202" stroke="currentColor" stroke-width="2"/>
+          <line x1="350" y1="202" x2="200" y2="202" stroke="#dc2626" stroke-width="2"/>
+          <line x1="200" y1="202" x2="200" y2="56" stroke="#dc2626" stroke-width="2" marker-end="url(#ar2)"/>
+          <text x="275" y="196" text-anchor="middle" font-size="12" fill="#dc2626" font-weight="700">+0.125</text>
+          <line x1="350" y1="130" x2="500" y2="130" stroke="#059669" stroke-width="2"/>
+          <line x1="500" y1="130" x2="500" y2="56" stroke="#059669" stroke-width="2" marker-end="url(#ar2)"/>
+          <text x="425" y="123" text-anchor="middle" font-size="12" fill="#059669" font-weight="700">+0.5</text>
+        </svg>`
+      },
+      cas: {
+        del: '2 (1 + 1)', mul: '3', tag: '两节一阶系统串联：H₁(z) · H₂(z)',
+        note: '拆成 H₁(z) = (1 + 0.5z⁻¹)/(1 &minus; 0.5z⁻¹) 串联 H₂(z) = 1/(1 + 0.25z⁻¹)。每个极点独立在一节里，定点量化误差不会互相放大！',
+        svg: `<svg viewBox="0 0 700 160" style="width:100%;min-width:560px;height:auto;">
+          <defs><marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L8,5 L0,9 Z" fill="currentColor"/></marker></defs>
+          <text x="15" y="85" font-size="13" fill="currentColor" font-family="monospace">x[n]</text>
+          <line x1="55" y1="80" x2="115" y2="80" stroke="currentColor" stroke-width="2" marker-end="url(#ar3)"/>
+          <rect x="120" y="34" width="215" height="92" rx="10" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
+          <text x="227" y="64" text-anchor="middle" font-size="13" font-weight="700" fill="var(--accent)">Section 1: H₁(z)</text>
+          <text x="227" y="88" text-anchor="middle" font-size="12" fill="currentColor" font-family="monospace">(1 + 0.5z⁻¹) / (1 − 0.5z⁻¹)</text>
+          <text x="227" y="110" text-anchor="middle" font-size="11" fill="var(--muted)">反馈 +0.5 · 前馈 +0.5 · 1个 z⁻¹</text>
+          <line x1="335" y1="80" x2="395" y2="80" stroke="currentColor" stroke-width="2" marker-end="url(#ar3)"/>
+          <rect x="400" y="34" width="215" height="92" rx="10" fill="var(--surface)" stroke="#059669" stroke-width="2"/>
+          <text x="507" y="64" text-anchor="middle" font-size="13" font-weight="700" fill="#059669">Section 2: H₂(z)</text>
+          <text x="507" y="88" text-anchor="middle" font-size="12" fill="currentColor" font-family="monospace">1 / (1 + 0.25z⁻¹)</text>
+          <text x="507" y="110" text-anchor="middle" font-size="11" fill="var(--muted)">反馈 −0.25 · 1个 z⁻¹</text>
+          <line x1="615" y1="80" x2="655" y2="80" stroke="currentColor" stroke-width="2" marker-end="url(#ar3)"/>
+          <text x="662" y="85" font-size="13" fill="currentColor" font-family="monospace">y[n]</text>
+        </svg>`
+      },
+      par: {
+        del: '2 (1 + 1)', mul: '4', tag: '部分分式并联：H₁(z) + H₂(z)',
+        note: '因 M=1 &lt; N=2（真分式，无需长除），直接部分分式展开得 H(z) = (4/3)/(1 &minus; 0.5z⁻¹) + (&minus;1/3)/(1 + 0.25z⁻¹)，两条支路并行计算后相加！',
+        svg: `<svg viewBox="0 0 700 190" style="width:100%;min-width:560px;height:auto;">
+          <defs><marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L8,5 L0,9 Z" fill="currentColor"/></marker></defs>
+          <text x="15" y="100" font-size="13" fill="currentColor" font-family="monospace">x[n]</text>
+          <line x1="55" y1="95" x2="115" y2="95" stroke="currentColor" stroke-width="2"/>
+          <line x1="115" y1="45" x2="115" y2="145" stroke="currentColor" stroke-width="2"/>
+          <line x1="115" y1="45" x2="180" y2="45" stroke="currentColor" stroke-width="2" marker-end="url(#ar4)"/>
+          <line x1="115" y1="145" x2="180" y2="145" stroke="currentColor" stroke-width="2" marker-end="url(#ar4)"/>
+          <rect x="185" y="16" width="290" height="58" rx="10" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
+          <text x="330" y="42" text-anchor="middle" font-size="13" font-weight="700" fill="var(--accent)" font-family="monospace">(4/3) / (1 − 0.5z⁻¹)</text>
+          <text x="330" y="62" text-anchor="middle" font-size="11" fill="var(--muted)">支路 1：增益 4/3 · 反馈 +0.5</text>
+          <rect x="185" y="116" width="290" height="58" rx="10" fill="var(--surface)" stroke="#059669" stroke-width="2"/>
+          <text x="330" y="142" text-anchor="middle" font-size="13" font-weight="700" fill="#059669" font-family="monospace">(−1/3) / (1 + 0.25z⁻¹)</text>
+          <text x="330" y="162" text-anchor="middle" font-size="11" fill="var(--muted)">支路 2：增益 −1/3 · 反馈 −0.25</text>
+          <line x1="475" y1="45" x2="565" y2="45" stroke="currentColor" stroke-width="2"/>
+          <line x1="565" y1="45" x2="565" y2="79" stroke="currentColor" stroke-width="2" marker-end="url(#ar4)"/>
+          <line x1="475" y1="145" x2="565" y2="145" stroke="currentColor" stroke-width="2"/>
+          <line x1="565" y1="145" x2="565" y2="111" stroke="currentColor" stroke-width="2" marker-end="url(#ar4)"/>
+          <circle cx="565" cy="95" r="15" fill="var(--surface)" stroke="currentColor" stroke-width="2"/>
+          <text x="565" y="100" text-anchor="middle" font-size="16" fill="currentColor">+</text>
+          <line x1="580" y1="95" x2="645" y2="95" stroke="currentColor" stroke-width="2" marker-end="url(#ar4)"/>
+          <text x="652" y="100" font-size="13" fill="currentColor" font-family="monospace">y[n]</text>
+        </svg>`
+      }
+    };
+
+    function renderStruct(key) {
+      const d = structData[key];
+      document.getElementById('hw-del').textContent = d.del;
+      document.getElementById('hw-mul').textContent = d.mul;
+      document.getElementById('hw-tag').textContent = d.tag;
+      document.getElementById('struct-svg').innerHTML = d.svg;
+      document.getElementById('struct-note').innerHTML = d.note;
+    }
+    document.querySelectorAll('[data-st]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-st]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderStruct(btn.dataset.st);
+      });
+    });
+    renderStruct('df1');
+  </script>
+</body>
+</html>

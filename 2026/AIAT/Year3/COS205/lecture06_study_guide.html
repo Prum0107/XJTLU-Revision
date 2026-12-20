@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COS205 · Lecture 6 离散傅里叶变换（DFT）与快速傅里叶变换（FFT）</title>
+  <style>
+    body {
+      --bg: var(--background, #f8fafc); --surface: var(--card, #ffffff); --subtle: var(--content, #f1f5f9);
+      --fg: var(--foreground, #0f172a); --muted: var(--muted-foreground, #475569); --line: var(--border, #e2e8f0);
+      --accent: var(--primary, #2563eb); --accent-fg: var(--primary-foreground, #ffffff);
+      --ok: var(--success, #059669); --warn: var(--warning, #d97706); --bad: var(--error, #dc2626);
+      --c1: var(--chart-1, #2563eb); --c2: var(--chart-2, #059669); --c4: var(--chart-4, #dc2626);
+      margin: 0; padding: 0; background: var(--bg); color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 14px; line-height: 1.7; -webkit-font-smoothing: antialiased;
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --bg: var(--background, #0b1120); --surface: var(--card, #111827); --subtle: var(--content, #1e293b);
+        --fg: var(--foreground, #f1f5f9); --muted: var(--muted-foreground, #94a3b8); --line: var(--border, #334155);
+        --accent: var(--primary, #60a5fa); --accent-fg: var(--primary-foreground, #0b1120);
+        --ok: var(--success, #34d399); --warn: var(--warning, #fbbf24); --bad: var(--error, #f87171);
+      }
+    }
+    body[data-theme="dark"] { --bg:#0b1120; --surface:#111827; --subtle:#1e293b; --fg:#f1f5f9; --muted:#94a3b8; --line:#334155; --accent:#60a5fa; --accent-fg:#0b1120; --ok:#34d399; --warn:#fbbf24; --bad:#f87171; }
+    body[data-theme="light"] { --bg:#f8fafc; --surface:#ffffff; --subtle:#f1f5f9; --fg:#0f172a; --muted:#475569; --line:#e2e8f0; --accent:#2563eb; --accent-fg:#ffffff; --ok:#059669; --warn:#d97706; --bad:#dc2626; }
+    * { box-sizing: border-box; }
+    .wrap { max-width: 900px; margin: 0 auto; padding: 28px 18px 64px; }
+    .math { font-family: "Times New Roman", "STIX Two Math", Georgia, serif; font-style: italic; font-size: 1.04em; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    header { padding-bottom: 20px; border-bottom: 1px solid var(--line); margin-bottom: 24px; }
+    .top-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .badges { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+    .pill { padding: 3px 10px; border-radius: 999px; font-weight: 600; background: var(--accent); color: var(--accent-fg); }
+    .pill-soft { padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); }
+    .theme-btn { cursor: pointer; padding: 5px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
+    h1 { margin: 0 0 8px; font-size: 24px; line-height: 1.3; }
+    .lead { margin: 0; color: var(--muted); font-size: 14px; }
+    .tab-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 24px; border-bottom: 1px solid var(--line); }
+    .tab-btn { cursor: pointer; white-space: nowrap; padding: 9px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 13px; font-weight: 600; }
+    .tab-btn.active { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .stage { margin-bottom: 30px; }
+    .stage-hd { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; }
+    .stage-num { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: var(--subtle); border: 1px solid var(--line); color: var(--accent); }
+    .stage-hd h2 { margin: 0; font-size: 18px; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; margin-bottom: 14px; }
+    .callout { border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; background: var(--surface); border: 1px solid var(--line); border-left-width: 4px; }
+    .callout-def { border-left-color: var(--accent); }
+    .callout-blind { border-left-color: var(--bad); }
+    .callout-sop { border-left-color: var(--ok); }
+    .callout-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 700px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+    .stat { background: var(--subtle); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+    .stat-k { font-size: 12px; color: var(--muted); }
+    .stat-v { font-size: 18px; font-weight: 700; margin-top: 2px; }
+    .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); margin-bottom: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+    th, td { padding: 9px 12px; border-bottom: 1px solid var(--line); }
+    tr:last-child td { border-bottom: none; }
+    th { background: var(--subtle); color: var(--muted); font-weight: 600; font-size: 12px; }
+    .ctrl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: var(--subtle); border: 1px solid var(--line); margin-bottom: 12px; font-size: 12px; }
+    .btn-sm { cursor: pointer; padding: 5px 10px; border-radius: 7px; font-size: 12px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
+    .btn-sm.active { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+    .canvas-box { border-radius: 10px; background: var(--subtle); border: 1px solid var(--line); padding: 12px; }
+    canvas { display: block; width: 100%; }
+    input[type="range"] { accent-color: var(--accent); vertical-align: middle; }
+    .ex-card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-bottom: 14px; }
+    .ex-meta { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 8px; }
+    .ex-tag { font-weight: 700; color: var(--accent); }
+    .ex-q { margin: 0 0 12px; font-size: 14px; }
+    details.sol { background: var(--subtle); border: 1px solid var(--line); border-radius: 9px; padding: 10px 14px; font-size: 13px; }
+    details.sol summary { cursor: pointer; font-weight: 600; color: var(--accent); list-style: none; user-select: none; }
+    details.sol summary::-webkit-details-marker { display: none; }
+    details.sol[open] summary { margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+    .en-box { margin-top: 8px; padding: 8px 10px; border-radius: 6px; background: var(--surface); border: 1px dashed var(--line); font-size: 12px; color: var(--muted); }
+    details.trap { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--warn); border-radius: 9px; padding: 11px 14px; margin-bottom: 10px; font-size: 13px; }
+    details.trap summary { cursor: pointer; font-weight: 600; list-style: none; }
+    details.trap summary::-webkit-details-marker { display: none; }
+    details.trap p { margin: 8px 0 0; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="top-row">
+        <div class="badges"><span class="pill">COS205 · Lecture 6</span><span class="pill-soft">零依赖独立手册 · 1月4日 Final</span></div>
+        <button id="theme-toggle" class="theme-btn" type="button">☀ / 🌙 切换主题</button>
+      </div>
+      <h1>离散傅里叶变换（DFT）与快速傅里叶变换（FFT）</h1>
+      <p class="lead">
+        计算机无法处理连续频率的 DTFT，于是把频域也均匀采样成 <span class="math">N</span> 个点，得到 <strong>DFT</strong>；再用分治与旋转因子对称性，把 <span class="mono">O(N&sup2;)</span> 压到 <span class="mono">O(N log<sub>2</sub> N)</span>，得到 <strong>Radix-2 FFT</strong>。
+      </p>
+    </header>
+
+    <div class="tab-bar">
+      <button class="tab-btn active" data-tab="t1" type="button">Tab 1｜DFT 定义、性质与圆周卷积补零</button>
+      <button class="tab-btn" data-tab="t2" type="button">Tab 2｜有符号物理频率 Bin 映射实验室</button>
+      <button class="tab-btn" data-tab="t3" type="button">Tab 3｜Radix-2 FFT 蝶形、位反转与避坑</button>
+    </div>
+
+    <!-- TAB 1 -->
+    <section id="t1" class="tab-panel active">
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第一段</span><h2>为什么需要 DFT？四大傅里叶变换全景对照</h2></div>
+        <div class="callout callout-def">
+          <div class="callout-title" style="color:var(--accent)">核心直觉：DFT = DTFT 在单位圆上的 N 点均匀采样</div>
+          DTFT 的频谱 <span class="math">X(e<sup>j&Omega;</sup>)</span> 是连续函数，计算机存不下无穷多个频率点。DFT 只在 <span class="math">&Omega;<sub>k</sub> = 2&pi;k / N</span>（<span class="math">k = 0, 1, &hellip;, N&minus;1</span>）处取 <span class="math">N</span> 个样本：<br/>
+          <span class="mono">X[k] = &Sigma;<sub>n=0..N&minus;1</sub> x[n] e<sup>&minus;j 2&pi;kn / N</sup> = &Sigma; x[n] W<sub>N</sub><sup>kn</sup></span>，其中旋转因子（Twiddle Factor）<span class="mono">W<sub>N</sub> = e<sup>&minus;j 2&pi;/N</sup></span>。
+        </div>
+
+        <div class="callout callout-blind">
+          <div class="callout-title" style="color:var(--bad)">公式表盲区（Equation List 没给但必背！）</div>
+          官方公式表只给了 DFT / IDFT 定义式，以下 <strong>4 项全没给</strong>，考场必背：<br/>
+          1. <strong>物理频率分辨率与折叠公式</strong>：<span class="mono">&Delta;f = f<sub>s</sub>/N</span>；当 <span class="mono">k &gt; N/2</span> 时，对应负频率 <span class="mono">f<sub>k</sub> = (k &minus; N)&Delta;f</span>。<br/>
+          2. <strong>圆周卷积等价于线性卷积的补零条件</strong>：<span class="mono">N &ge; L<sub>x</sub> + L<sub>h</sub> &minus; 1</span>。<br/>
+          3. <strong>实信号共轭对称性</strong>：<span class="mono">X[N &minus; k] = X*[k]</span>（幅度偶对称、相位奇对称）。<br/>
+          4. <strong>Radix-2 FFT 复杂度公式</strong>：复数乘法 <span class="mono">(N/2) log<sub>2</sub> N</span>，复数加法 <span class="mono">N log<sub>2</sub> N</span>；对比直接 DFT：乘法 <span class="mono">N&sup2;</span>，加法 <span class="mono">N(N&minus;1)</span>。
+        </div>
+
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>变换</th><th>时域特征</th><th>频域特征</th><th>记忆口诀（时频对偶）</th></tr></thead>
+            <tbody>
+              <tr><td><strong>CTFS</strong></td><td>连续、周期</td><td>离散、非周期</td><td>一域周期 &hArr; 另一域离散</td></tr>
+              <tr><td><strong>CTFT</strong></td><td>连续、非周期</td><td>连续、非周期</td><td>两域均连续非周期</td></tr>
+              <tr><td><strong>DTFT</strong></td><td>离散、非周期</td><td>连续、周期（2&pi;）</td><td>时域离散 &rArr; 频域周期</td></tr>
+              <tr><td><strong>DFT</strong></td><td>离散、有限长（隐含周期 N）</td><td>离散、有限长（隐含周期 N）</td><td><strong>两域都离散且周期 N</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第二段</span><h2>DFT 矩阵计算与线性卷积补零 SOP</h2></div>
+        <div class="callout callout-sop">
+          <div class="callout-title" style="color:var(--ok)">解题 SOP：手算 N=4 DFT 与线性卷积补零</div>
+          1. <strong>手算 4 点 DFT 速记矩阵</strong>：记住 <span class="mono">W<sub>4</sub> = e<sup>&minus;j&pi;/2</sup> = &minus;j</span>，所以 <span class="mono">W<sub>4</sub><sup>0</sup>=1, W<sub>4</sub><sup>1</sup>=&minus;j, W<sub>4</sub><sup>2</sup>=&minus;1, W<sub>4</sub><sup>3</sup>=j</span>。直接用 4&times;4 DFT 矩阵乘以列向量 <span class="math">x</span> 即可，1 分钟搞定。<br/>
+          2. <strong>检验口诀</strong>：<span class="mono">X[0] = &Sigma; x[n]</span>（直流分量 = 所有样本之和）；<span class="mono">X[N/2] = &Sigma; (&minus;1)<sup>n</sup> x[n]</span>（奈奎斯特分量 = 交错加减）。<br/>
+          3. <strong>用 DFT 做线性卷积</strong>：两个长度分别为 <span class="math">L<sub>1</sub>, L<sub>2</sub></span> 的序列，线性卷积长度是 <span class="mono">L<sub>1</sub> + L<sub>2</sub> &minus; 1</span>。必须把两个序列都在末尾补零到 <span class="mono">N &ge; L<sub>1</sub> + L<sub>2</sub> &minus; 1</span>（若用 Radix-2 FFT，则取大于等于它的最小 2 的幂），再算 <span class="mono">IDFT(DFT(x) &middot; DFT(h))</span>。
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第三段</span><h2>典型例题（题显答藏）</h2></div>
+        <div class="ex-card">
+          <div class="ex-meta"><span class="ex-tag">例题 1.1 · Tutorial 6 核心题型</span><span class="mono" style="color:var(--muted)">手算 4 点 DFT</span></div>
+          <p class="ex-q">
+            已知 4 点离散序列 <span class="math">x[n] = {1, 2, 3, 4}</span>（<span class="math">n = 0, 1, 2, 3</span>），求其 4 点 DFT <span class="math">X[k]</span>，并用 Parseval 定理或对称性验证结果。
+          </p>
+          <details class="sol">
+            <summary>点击展开分步解析与考场英文模板</summary>
+            <p><strong>Step 1：列出 <span class="mono">W<sub>4</sub><sup>kn</sup></span></strong>（<span class="mono">W<sub>4</sub> = &minus;j</span>）：</p>
+            <ul>
+              <li><span class="mono">k = 0</span>：<span class="mono">X[0] = 1 + 2 + 3 + 4 = 10</span></li>
+              <li><span class="mono">k = 1</span>：<span class="mono">X[1] = 1(1) + 2(&minus;j) + 3(&minus;1) + 4(j) = &minus;2 + 2j</span></li>
+              <li><span class="mono">k = 2</span>：<span class="mono">X[2] = 1 &minus; 2 + 3 &minus; 4 = &minus;2</span></li>
+              <li><span class="mono">k = 3</span>：因 <span class="math">x[n]</span> 为实序列，由共轭对称性直接得 <span class="mono">X[3] = X*[1] = &minus;2 &minus; 2j</span>（手算：<span class="mono">1 + 2j &minus; 3 &minus; 4j = &minus;2 &minus; 2j</span>，吻合！）。</li>
+            </ul>
+            <p><strong>Step 2：Parseval 验算</strong>：<span class="mono">&Sigma;|x[n]|&sup2; = 1+4+9+16 = 30</span>；<span class="mono">(1/4)&Sigma;|X[k]|&sup2; = (100 + 8 + 4 + 8)/4 = 120/4 = 30</span>，完全正确！</p>
+            <div class="en-box"><strong>Exam Template:</strong> Using W<sub>4</sub> = e<sup>&minus;j&pi;/2</sup> = &minus;j, X[k] = &Sigma;<sub>n=0..3</sub> x[n]W<sub>4</sub><sup>kn</sup> yields X[0]=10, X[1]=&minus;2+2j, X[2]=&minus;2, and X[3]=X*[1]=&minus;2&minus;2j (conjugate symmetry for real x[n]).</div>
+          </details>
+        </div>
+
+        <div class="ex-card">
+          <div class="ex-meta"><span class="ex-tag">例题 1.2 · 圆周卷积与补零</span><span class="mono" style="color:var(--muted)">Zero-Padding</span></div>
+          <p class="ex-q">
+            序列 <span class="math">x[n]</span> 长 50 点，FIR 滤波器 <span class="math">h[n]</span> 长 21 点。若想用 Radix-2 FFT 计算它们的<strong>线性卷积</strong>且不发生时域混叠（time-domain aliasing），最小需要做多少点的 FFT？每个序列各需补多少个零？
+          </p>
+          <details class="sol">
+            <summary>点击展开分步解析与考场英文模板</summary>
+            <p>1. 线性卷积长度：<span class="mono">L = L<sub>x</sub> + L<sub>h</sub> &minus; 1 = 50 + 21 &minus; 1 = 70</span>。</p>
+            <p>2. 若仅用普通 DFT，最小点数为 <span class="mono">N = 70</span>；但题目要求 <strong>Radix-2 FFT</strong>，必须取 <span class="mono">N = 2<sup>m</sup> &ge; 70</span>，最小 2 的幂是 <strong><span class="mono">N = 128</span></strong>（因为 <span class="mono">2<sup>6</sup> = 64 &lt; 70 &lt; 128 = 2<sup>7</sup></span>）。</p>
+            <p>3. 补零数：<span class="math">x[n]</span> 补 <span class="mono">128 &minus; 50 = 78</span> 个零；<span class="math">h[n]</span> 补 <span class="mono">128 &minus; 21 = 107</span> 个零。</p>
+            <div class="en-box"><strong>Exam Template:</strong> The linear convolution has length L = 50 + 21 &minus; 1 = 70. To avoid circular aliasing with a Radix-2 FFT, we choose the smallest power of 2 satisfying N &ge; 70, which is N = 128. Zero-pad x[n] with 78 zeros and h[n] with 107 zeros.</div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2 -->
+    <section id="t2" class="tab-panel">
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第一段</span><h2>DFT 下标 k 怎么换算成物理频率（Hz）？</h2></div>
+        <div class="callout callout-def">
+          <div class="callout-title" style="color:var(--accent)">高频必考：有符号物理频率映射（Signed Frequency Bin Mapping）</div>
+          给定采样率 <span class="math">f<sub>s</sub></span>（Hz）与 DFT 点数 <span class="math">N</span>：<br/>
+          &bull; <strong>频率分辨率（Bin Spacing）</strong>：<span class="mono">&Delta;f = f<sub>s</sub> / N</span>（Hz/bin）。想让频谱更精细（<span class="mono">&Delta;f</span> 更小），在 <span class="math">f<sub>s</sub></span> 固定时必须增大观测时长 <span class="mono">T = N / f<sub>s</sub></span>（即增大 <span class="math">N</span>）。<br/>
+          &bull; <strong>前半段（正频率）</strong>：<span class="mono">0 &le; k &le; N/2 &rArr; f<sub>k</sub> = k &middot; &Delta;f</span>（其中 <span class="mono">k = N/2</span> 正好是奈奎斯特频率 <span class="mono">f<sub>s</sub>/2</span>）。<br/>
+          &bull; <strong>后半段（负频率折叠！）</strong>：<span class="mono">N/2 &lt; k &le; N&minus;1 &rArr; f<sub>k</sub> = (k &minus; N) &middot; &Delta;f</span>。<strong>千万不要直接写 <span class="mono">k&Delta;f</span>！</strong>因为高于 <span class="mono">f<sub>s</sub>/2</span> 的频率其实是负频率向左平移一个周期 <span class="mono">f<sub>s</sub></span> 的镜像！
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第二段</span><h2>数形结合实验室：物理频率 Bin 映射与共轭镜像</h2></div>
+        <div class="card">
+          <div class="ctrl-row">
+            <span>预设场景：</span>
+            <button class="btn-sm active" data-preset="p1" type="button">f<sub>s</sub>=8kHz, N=8</button>
+            <button class="btn-sm" data-preset="p2" type="button">f<sub>s</sub>=1000Hz, N=16</button>
+            <button class="btn-sm" data-preset="p3" type="button">f<sub>s</sub>=4000Hz, N=32</button>
+            <label style="margin-left:auto;">选中 Bin <strong id="k-lbl" class="mono">k = 6</strong>：
+              <input id="k-slider" type="range" min="0" max="7" value="6" />
+            </label>
+          </div>
+          <div class="grid-3" style="margin-bottom:12px;">
+            <div class="stat"><div class="stat-k">频率分辨率 &Delta;f = f<sub>s</sub> / N</div><div class="stat-v mono" id="st-df">1000 Hz</div></div>
+            <div class="stat"><div class="stat-k">当前 Bin 有符号物理频率 f<sub>k</sub></div><div class="stat-v mono" id="st-fk" style="color:var(--bad);">&minus;2000 Hz</div></div>
+            <div class="stat"><div class="stat-k">实信号共轭镜像 Bin (N&minus;k)</div><div class="stat-v mono" id="st-mir">k = 2 (+2000 Hz)</div></div>
+          </div>
+          <div class="canvas-box">
+            <canvas id="dft-canvas" height="210"></canvas>
+          </div>
+          <p id="dft-note" style="margin:10px 0 0; font-size:13px; color:var(--muted);"></p>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第三段</span><h2>典型例题（题显答藏）</h2></div>
+        <div class="ex-card">
+          <div class="ex-meta"><span class="ex-tag">例题 2.1 · Tutorial 6 Q2/Q3 同构题</span><span class="mono" style="color:var(--muted)">频率分辨率与负频率</span></div>
+          <p class="ex-q">
+            对一段采样率 <span class="math">f<sub>s</sub> = 8000 Hz</span> 的实音频信号做 <span class="math">N = 1000</span> 点 DFT：<br/>
+            (a) 频率分辨率 <span class="math">&Delta;f</span> 是多少？<br/>
+            (b) 索引 <span class="math">k = 125</span> 与 <span class="math">k = 875</span> 分别对应什么有符号物理频率（Hz）？它们的幅度谱有什么关系？<br/>
+            (c) 如果需要把频率分辨率提高到 <span class="math">&Delta;f &le; 2 Hz</span>，至少需要采样多少点（求最小 <span class="math">N</span>）？
+          </p>
+          <details class="sol">
+            <summary>点击展开分步解析与考场英文模板</summary>
+            <p><strong>(a)</strong> <span class="mono">&Delta;f = f<sub>s</sub> / N = 8000 / 1000 = 8 Hz</span>。</p>
+            <p><strong>(b)</strong> 奈奎斯特分界点为 <span class="mono">N/2 = 500</span>：<br/>
+            &bull; <span class="mono">k = 125 &le; 500</span>：正频率 <span class="mono">f<sub>125</sub> = 125 &times; 8 = +1000 Hz</span>。<br/>
+            &bull; <span class="mono">k = 875 &gt; 500</span>：负频率 <span class="mono">f<sub>875</sub> = (875 &minus; 1000) &times; 8 = &minus;125 &times; 8 = &minus;1000 Hz</span>。<br/>
+            &bull; 因原信号为实信号且 <span class="mono">875 = 1000 &minus; 125</span>，故 <span class="mono">X[875] = X*[125]</span>，因此幅度相等：<span class="mono">|X[875]| = |X[125]|</span>。</p>
+            <p><strong>(c)</strong> <span class="mono">&Delta;f = 8000 / N &le; 2 &rArr; N &ge; 4000</span> 点（最小观测时长 <span class="mono">T = 4000/8000 = 0.5 s</span>）。</p>
+            <div class="en-box"><strong>Exam Template:</strong> (a) &Delta;f = f<sub>s</sub>/N = 8 Hz. (b) Since k=125 &le; N/2, f<sub>125</sub> = +1000 Hz; since k=875 &gt; N/2, f<sub>875</sub> = (875&minus;1000)&Delta;f = &minus;1000 Hz. By conjugate symmetry of real signals, X[875] = X*[125], so |X[875]| = |X[125]|. (c) N &ge; f<sub>s</sub>/2 = 4000.</div>
+          </details>
+        </div>
+
+        <div class="ex-card">
+          <div class="ex-meta"><span class="ex-tag">例题 2.2 · 补零能否提高真实分辨率？</span><span class="mono" style="color:var(--muted)">概念辨析</span></div>
+          <p class="ex-q">
+            小明只采集了 0.1 秒的信号（<span class="math">f<sub>s</sub> = 1000 Hz</span>，共 100 点），然后他在末尾补了 900 个零做 1000 点 DFT。这样能分辨出 100 Hz 和 102 Hz 两个紧挨着的正弦分量吗？为什么？
+          </p>
+          <details class="sol">
+            <summary>点击展开分步解析与考场英文模板</summary>
+            <p><strong>不能！</strong></p>
+            <p>&bull; <strong>补零（Zero-padding）</strong>只相当于在连续的 DTFT 频谱上做更密集的插值采样（把网格间距 <span class="mono">f<sub>s</sub>/N</span> 变密成 1 Hz），看起来曲线更光滑，但<strong>并没有增加任何新的时域信息</strong>。</p>
+            <p>&bull; 真正的物理分辨能力由<strong>实际非零观测时长</strong> <span class="mono">T = 0.1 s</span> 决定，主瓣宽度约为 <span class="mono">1/T = 10 Hz</span>，远大于 2 Hz，所以 100 Hz 和 102 Hz 的主瓣会糊在一起无法分开。想真正提高分辨率，只能延长实际采集时间 <span class="mono">T</span>。</p>
+            <div class="en-box"><strong>Exam Template:</strong> No. Zero-padding only interpolates the DTFT spectrum at denser frequency bins without increasing the true spectral resolution, which is fundamentally limited by the actual observation duration T = 0.1 s (main-lobe width &approx; 1/T = 10 Hz &gt; 2 Hz).</div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3 -->
+    <section id="t3" class="tab-panel">
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第一段</span><h2>Radix-2 DIT FFT 的本质：奇偶拆分与蝶形运算</h2></div>
+        <div class="callout callout-def">
+          <div class="callout-title" style="color:var(--accent)">为什么 FFT 能把 N&sup2; 降成 N log<sub>2</sub> N？</div>
+          把长度为 <span class="math">N = 2<sup>m</sup></span> 的序列按<strong>偶数项</strong> <span class="mono">x[2r]</span> 和<strong>奇数项</strong> <span class="mono">x[2r+1]</span> 拆成两个 <span class="math">N/2</span> 点 DFT（<span class="mono">G[k]</span> 与 <span class="mono">H[k]</span>），利用旋转因子的<strong>周期性</strong>（<span class="mono">W<sub>N</sub><sup>k+N</sup> = W<sub>N</sub><sup>k</sup></span>）和<strong>反对称性</strong>（<span class="mono">W<sub>N</sub><sup>k+N/2</sup> = &minus;W<sub>N</sub><sup>k</sup></span>），同一对数据只需算一次乘法 <span class="mono">W<sub>N</sub><sup>k</sup> H[k]</span>：<br/>
+          <span class="mono">X[k] = G[k] + W<sub>N</sub><sup>k</sup> H[k]</span>，&nbsp;&nbsp;<span class="mono">X[k + N/2] = G[k] &minus; W<sub>N</sub><sup>k</sup> H[k]</span>（<span class="math">k = 0, &hellip;, N/2&minus;1</span>）。<br/>
+          这就是 <strong>蝶形运算（Butterfly）</strong>！递归 <span class="mono">log<sub>2</sub> N</span> 级，每级 <span class="mono">N/2</span> 个蝶形，总复数乘法仅 <strong><span class="mono">(N/2) log<sub>2</sub> N</span></strong> 次！
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第二段</span><h2>互动实验室：位反转（Bit-Reversal）与复杂度对比</h2></div>
+        <div class="card">
+          <div class="ctrl-row">
+            <span>选择 FFT 点数 N = 2<sup>m</sup>：</span>
+            <button class="btn-sm" data-n="4" type="button">N = 4</button>
+            <button class="btn-sm active" data-n="8" type="button">N = 8</button>
+            <button class="btn-sm" data-n="16" type="button">N = 16</button>
+            <button class="btn-sm" data-n="64" type="button">N = 64</button>
+            <button class="btn-sm" data-n="1024" type="button">N = 1024</button>
+          </div>
+          <div class="grid-3" style="margin-bottom:14px;">
+            <div class="stat"><div class="stat-k">直接 DFT 复数乘法 (N&sup2;)</div><div class="stat-v mono" id="fft-dftm">64</div></div>
+            <div class="stat"><div class="stat-k">Radix-2 FFT 复数乘法 (N/2)log<sub>2</sub>N</div><div class="stat-v mono" id="fft-fftm" style="color:var(--ok);">12</div></div>
+            <div class="stat"><div class="stat-k">乘法加速比 Speedup</div><div class="stat-v mono" id="fft-spd" style="color:var(--accent);">5.33&times;</div></div>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <div style="font-size:12px; font-weight:700; color:var(--muted); margin-bottom:6px;">标准 2 点蝶形运算（Butterfly）图解</div>
+              <svg viewBox="0 0 340 150" style="width:100%; height:auto; background:var(--subtle); border:1px solid var(--line); border-radius:10px;">
+                <line x1="55" y1="40" x2="275" y2="40" stroke="currentColor" stroke-width="2" />
+                <line x1="55" y1="115" x2="275" y2="115" stroke="currentColor" stroke-width="2" />
+                <line x1="125" y1="40" x2="215" y2="115" stroke="#2563eb" stroke-width="2" />
+                <line x1="125" y1="115" x2="215" y2="40" stroke="#059669" stroke-width="2" />
+                <circle cx="125" cy="40" r="4" fill="currentColor" />
+                <circle cx="125" cy="115" r="4" fill="currentColor" />
+                <circle cx="215" cy="40" r="4" fill="#059669" />
+                <circle cx="215" cy="115" r="4" fill="#dc2626" />
+                <text x="12" y="45" font-size="13" fill="currentColor" font-family="monospace">A</text>
+                <text x="12" y="120" font-size="13" fill="currentColor" font-family="monospace">B</text>
+                <text x="72" y="106" font-size="12" fill="#059669" font-weight="700" font-family="monospace">W_N^r</text>
+                <text x="225" y="34" font-size="12" fill="#059669" font-weight="700">+1</text>
+                <text x="225" y="132" font-size="12" fill="#dc2626" font-weight="700">&minus;1</text>
+                <text x="240" y="45" font-size="12" fill="currentColor" font-family="monospace">A + W B</text>
+                <text x="240" y="120" font-size="12" fill="currentColor" font-family="monospace">A &minus; W B</text>
+              </svg>
+            </div>
+            <div>
+              <div style="font-size:12px; font-weight:700; color:var(--muted); margin-bottom:6px;">DIT-FFT 输入位反转重排（Bit-Reversal Order）</div>
+              <div id="bitrev-box" class="tbl-wrap" style="margin-bottom:0; max-height:168px; overflow-y:auto;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第三段</span><h2>典型例题（题显答藏）与高频陷阱找错</h2></div>
+        <div class="ex-card">
+          <div class="ex-meta"><span class="ex-tag">例题 3.1 · Tutorial 6 Q5/Q6 同构题</span><span class="mono" style="color:var(--muted)">FFT 复杂度与位反转</span></div>
+          <p class="ex-q">
+            (a) 写出 8 点 Radix-2 按时间抽取（DIT）FFT 的输入重排顺序；<br/>
+            (b) 对比计算 <span class="math">N = 1024</span> 点 DFT 时，直接 DFT 与 Radix-2 FFT 各自需要的复数乘法次数、复数加法次数，以及乘法加速比。
+          </p>
+          <details class="sol">
+            <summary>点击展开分步解析与考场英文模板</summary>
+            <p><strong>(a) 8 点（3 位二进制）位反转：</strong><br/>
+            <span class="mono">000&rarr;000(0), 001&rarr;100(4), 010&rarr;010(2), 011&rarr;110(6), 100&rarr;001(1), 101&rarr;101(5), 110&rarr;011(3), 111&rarr;111(7)</span>。<br/>
+            输入顺序为：<strong><span class="mono">x[0], x[4], x[2], x[6], x[1], x[5], x[3], x[7]</span></strong>。</p>
+            <p><strong>(b) N = 1024（<span class="mono">log<sub>2</sub> 1024 = 10</span>）复杂度对比：</strong><br/>
+            &bull; 直接 DFT：复数乘法 = <span class="mono">N&sup2; = 1,048,576</span>；复数加法 = <span class="mono">N(N&minus;1) = 1,047,552</span>。<br/>
+            &bull; Radix-2 FFT：复数乘法 = <span class="mono">(N/2) log<sub>2</sub> N = 512 &times; 10 = 5,120</span>；复数加法 = <span class="mono">N log<sub>2</sub> N = 10,240</span>。<br/>
+            &bull; 乘法加速比：<span class="mono">1,048,576 / 5,120 = 204.8&times;</span>（公式直接化简：<span class="mono">2N / log<sub>2</sub> N = 2048 / 10 = 204.8</span>）。</p>
+            <div class="en-box"><strong>Exam Template:</strong> (a) Bit-reversed input order for N=8 DIT-FFT: {x[0], x[4], x[2], x[6], x[1], x[5], x[3], x[7]}. (b) For N=1024, direct DFT requires N&sup2; = 1,048,576 complex multiplications and N(N&minus;1) = 1,047,552 additions; Radix-2 FFT requires (N/2)log<sub>2</sub>N = 5,120 multiplications and N log<sub>2</sub>N = 10,240 additions, achieving a 204.8&times; reduction in multiplications.</div>
+          </details>
+        </div>
+
+        <details class="trap">
+          <summary>❌ 陷阱 1：「DFT 第 k = 7 个点（N=8, f<sub>s</sub>=8kHz）代表物理频率 7 kHz。」（点击展开纠错）</summary>
+          <p>✅ <strong>错！</strong> 7 kHz 超过奈奎斯特频率 4 kHz，按折叠规则 <span class="mono">f<sub>7</sub> = (7 &minus; 8) &times; 1000 = &minus;1 kHz</span>！只有 <span class="mono">0 &le; k &le; N/2</span> 才是正频率。</p>
+        </details>
+        <details class="trap">
+          <summary>❌ 陷阱 2：「FFT 算出来的结果比 DFT 少了一点精度，是一种近似算法。」（点击展开纠错）</summary>
+          <p>✅ <strong>错！</strong> FFT 与 DFT 在数学上<strong>完全等价（exact）</strong>，不是近似！它只是利用旋转因子的周期性与对称性消除了重复计算。</p>
+        </details>
+        <details class="trap">
+          <summary>❌ 陷阱 3：「直接把两个长 4 的序列做 4 点 DFT 相乘再 IDFT，就得到它们的线性卷积。」（点击展开纠错）</summary>
+          <p>✅ <strong>错！</strong> 4 点 DFT 相乘得到的是 <strong>4 点圆周卷积（Circular Convolution）</strong>，会发生时域混叠！必须先各自补零到至少 <span class="mono">4 + 4 &minus; 1 = 7</span> 点（Radix-2 取 8 点）再做 DFT。</p>
+        </details>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const rootBody = document.body;
+    const themeBtn = document.getElementById('theme-toggle');
+    themeBtn.addEventListener('click', () => {
+      const dark = rootBody.getAttribute('data-theme') === 'dark' || (!rootBody.getAttribute('data-theme') && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      rootBody.setAttribute('data-theme', dark ? 'light' : 'dark');
+      drawDftCanvas();
+    });
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+        drawDftCanvas();
+      });
+    });
+
+    // Tab 2: Physical Frequency Bin Mapper
+    const presets = { p1: { fs: 8000, N: 8, k: 6 }, p2: { fs: 1000, N: 16, k: 13 }, p3: { fs: 4000, N: 32, k: 24 } };
+    let cur = { ...presets.p1 };
+    const kSlider = document.getElementById('k-slider');
+    const kLbl = document.getElementById('k-lbl');
+
+    document.querySelectorAll('[data-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-preset]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        cur = { ...presets[btn.dataset.preset] };
+        kSlider.max = cur.N - 1;
+        kSlider.value = cur.k;
+        drawDftCanvas();
+      });
+    });
+    kSlider.addEventListener('input', () => { cur.k = parseInt(kSlider.value, 10); drawDftCanvas(); });
+
+    function drawDftCanvas() {
+      const can = document.getElementById('dft-canvas');
+      if (!can || !can.offsetParent) return;
+      const dpr = window.devicePixelRatio || 1;
+      const W = can.clientWidth || 760, H = 210;
+      can.width = W * dpr; can.height = H * dpr;
+      const ctx = can.getContext('2d');
+      ctx.scale(dpr, dpr);
+      const cs = getComputedStyle(document.body);
+      const fg = cs.getPropertyValue('--fg').trim(), muted = cs.getPropertyValue('--muted').trim();
+      const accent = cs.getPropertyValue('--accent').trim(), bad = cs.getPropertyValue('--bad').trim(), ok = cs.getPropertyValue('--ok').trim(), line = cs.getPropertyValue('--line').trim();
+
+      const { fs, N, k } = cur;
+      const df = fs / N;
+      const fk = k <= N / 2 ? k * df : (k - N) * df;
+      const mir = (N - k) % N;
+      const fmir = mir <= N / 2 ? mir * df : (mir - N) * df;
+
+      kLbl.textContent = `k = ${k}`;
+      document.getElementById('st-df').textContent = `${df} Hz`;
+      const fkEl = document.getElementById('st-fk');
+      fkEl.textContent = `${fk >= 0 ? '+' : ''}${fk} Hz`;
+      fkEl.style.color = k > N / 2 ? bad : ok;
+      document.getElementById('st-mir').textContent = `k = ${mir} (${fmir >= 0 ? '+' : ''}${fmir} Hz)`;
+      document.getElementById('dft-note').innerHTML = k === 0 ? 'k = 0 是直流分量（DC, 0 Hz），实信号的镜像就是它自己。'
+        : (k === N / 2 ? `k = ${N/2} 恰好落在奈奎斯特频率 f<sub>s</sub>/2 = ${fs/2} Hz 上。`
+        : (k > N / 2 ? `因为 k = ${k} &gt; N/2 (${N/2})，落入后半段折叠区，物理频率 = (${k} &minus; ${N}) &times; ${df} = <strong>${fk} Hz</strong>，与 k = ${mir} 互为共轭镜像！`
+        : `k = ${k} &le; N/2 (${N/2})，落入正频率区，物理频率 = ${k} &times; ${df} = <strong>+${fk} Hz</strong>，共轭镜像在 k = ${mir}。`));
+
+      ctx.clearRect(0, 0, W, H);
+      const padL = 42, padR = 24, baseY = 155, topY = 34;
+      ctx.strokeStyle = line; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(padL, baseY); ctx.lineTo(W - padR, baseY); ctx.stroke();
+
+      // Nyquist divider
+      const nyqX = padL + ((N / 2 + 0.5) / N) * (W - padL - padR);
+      ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = muted;
+      ctx.beginPath(); ctx.moveTo(nyqX, topY - 12); ctx.lineTo(nyqX, baseY + 18); ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = muted; ctx.font = '12px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(`正频率区 (0 .. N/2)`, (padL + nyqX) / 2, 20);
+      ctx.fillText(`负频率折叠区 (k > N/2)`, (nyqX + W - padR) / 2, 20);
+
+      const step = (W - padL - padR) / N;
+      for (let i = 0; i < N; i++) {
+        const x = padL + (i + 0.5) * step;
+        const isSel = i === k, isMir = i === mir && mir !== k;
+        const barH = isSel ? 95 : (isMir ? 75 : 35);
+        ctx.strokeStyle = isSel ? (i > N / 2 ? bad : ok) : (isMir ? accent : muted);
+        ctx.lineWidth = isSel ? 4 : (isMir ? 3 : 1.5);
+        ctx.beginPath(); ctx.moveTo(x, baseY); ctx.lineTo(x, baseY - barH); ctx.stroke();
+        ctx.fillStyle = ctx.strokeStyle;
+        ctx.beginPath(); ctx.arc(x, baseY - barH, isSel ? 5 : (isMir ? 4 : 2.5), 0, Math.PI * 2); ctx.fill();
+        if (N <= 16 || i % 2 === 0 || isSel || isMir) {
+          ctx.fillStyle = isSel ? fg : muted;
+          ctx.font = isSel ? 'bold 12px monospace' : '11px monospace';
+          ctx.fillText(String(i), x, baseY + 16);
+        }
+        if (isSel) {
+          ctx.fillStyle = i > N / 2 ? bad : ok;
+          ctx.font = 'bold 12px monospace';
+          ctx.fillText(`${fk >= 0 ? '+' : ''}${fk}Hz`, x, baseY - barH - 10);
+        }
+      }
+    }
+
+    // Tab 3: FFT Bit-reversal & Complexity
+    function updateFft(N) {
+      const m = Math.round(Math.log2(N));
+      const dftM = N * N, fftM = (N / 2) * m;
+      document.getElementById('fft-dftm').textContent = dftM.toLocaleString();
+      document.getElementById('fft-fftm').textContent = fftM.toLocaleString();
+      document.getElementById('fft-spd').textContent = (dftM / fftM).toFixed(2) + '×';
+      const box = document.getElementById('bitrev-box');
+      if (N > 16) {
+        box.innerHTML = `<div style="padding:12px; font-size:12px; color:var(--muted);">N = ${N}（${m} 位二进制）共有 <strong>${m} 级</strong> 蝶形，每级 ${N/2} 个蝶形；复数加法：直接 DFT 需 ${(N*(N-1)).toLocaleString()} 次，Radix-2 FFT 仅需 <strong>${(N*m).toLocaleString()}</strong> 次。</div>`;
+        return;
+      }
+      let rows = '';
+      for (let i = 0; i < N; i++) {
+        const bin = i.toString(2).padStart(m, '0');
+        const revBin = bin.split('').reverse().join('');
+        const rev = parseInt(revBin, 2);
+        rows += `<tr><td class="mono">${i} (${bin})</td><td class="mono">&rarr; ${revBin}</td><td class="mono"><strong>x[${rev}]</strong></td></tr>`;
+      }
+      box.innerHTML = `<table><thead><tr><th>原序号</th><th>位反转</th><th>DIT 输入</th></tr></thead><tbody>${rows}</tbody></table>`;
+    }
+    document.querySelectorAll('[data-n]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-n]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        updateFft(parseInt(btn.dataset.n, 10));
+      });
+    });
+
+    updateFft(8);
+    window.addEventListener('resize', drawDftCanvas);
+  </script>
+</body>
+</html>

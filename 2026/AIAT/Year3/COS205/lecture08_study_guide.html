@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COS205 · Lecture 8 信息度量：熵、互信息与 KL 散度</title>
+  <style>
+    body {
+      --bg: var(--background, #f8fafc); --surface: var(--card, #ffffff); --subtle: var(--content, #f1f5f9);
+      --fg: var(--foreground, #0f172a); --muted: var(--muted-foreground, #475569); --line: var(--border, #e2e8f0);
+      --accent: var(--primary, #2563eb); --accent-fg: var(--primary-foreground, #ffffff);
+      --ok: var(--success, #059669); --warn: var(--warning, #d97706); --bad: var(--error, #dc2626);
+      margin: 0; padding: 0; background: var(--bg); color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 14px; line-height: 1.7; -webkit-font-smoothing: antialiased;
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --bg: var(--background, #0b1120); --surface: var(--card, #111827); --subtle: var(--content, #1e293b);
+        --fg: var(--foreground, #f1f5f9); --muted: var(--muted-foreground, #94a3b8); --line: var(--border, #334155);
+        --accent: var(--primary, #60a5fa); --accent-fg: var(--primary-foreground, #0b1120);
+        --ok: var(--success, #34d399); --warn: var(--warning, #fbbf24); --bad: var(--error, #f87171);
+      }
+    }
+    body[data-theme="dark"] { --bg:#0b1120; --surface:#111827; --subtle:#1e293b; --fg:#f1f5f9; --muted:#94a3b8; --line:#334155; --accent:#60a5fa; --accent-fg:#0b1120; --ok:#34d399; --warn:#fbbf24; --bad:#f87171; }
+    body[data-theme="light"] { --bg:#f8fafc; --surface:#ffffff; --subtle:#f1f5f9; --fg:#0f172a; --muted:#475569; --line:#e2e8f0; --accent:#2563eb; --accent-fg:#ffffff; --ok:#059669; --warn:#d97706; --bad:#dc2626; }
+    * { box-sizing: border-box; }
+    .wrap { max-width: 900px; margin: 0 auto; padding: 28px 18px 64px; }
+    .math { font-family: "Times New Roman", "STIX Two Math", Georgia, serif; font-style: italic; font-size: 1.04em; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    header { padding-bottom: 20px; border-bottom: 1px solid var(--line); margin-bottom: 24px; }
+    .top-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .badges { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+    .pill { padding: 3px 10px; border-radius: 999px; font-weight: 600; background: var(--accent); color: var(--accent-fg); }
+    .pill-soft { padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); }
+    .theme-btn { cursor: pointer; padding: 5px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
+    h1 { margin: 0 0 8px; font-size: 24px; line-height: 1.3; }
+    .lead { margin: 0; color: var(--muted); font-size: 14px; }
+    .tab-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 24px; border-bottom: 1px solid var(--line); }
+    .tab-btn { cursor: pointer; white-space: nowrap; padding: 9px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 13px; font-weight: 600; }
+    .tab-btn.active { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .stage { margin-bottom: 30px; }
+    .stage-hd { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; }
+    .stage-num { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: var(--subtle); border: 1px solid var(--line); color: var(--accent); }
+    .stage-hd h2 { margin: 0; font-size: 18px; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; margin-bottom: 14px; }
+    .callout { border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; background: var(--surface); border: 1px solid var(--line); border-left-width: 4px; }
+    .callout-def { border-left-color: var(--accent); }
+    .callout-blind { border-left-color: var(--bad); }
+    .callout-sop { border-left-color: var(--ok); }
+    .callout-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 700px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+    .stat { background: var(--subtle); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+    .stat-k { font-size: 12px; color: var(--muted); }
+    .stat-v { font-size: 17px; font-weight: 700; margin-top: 2px; }
+    .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); margin-bottom: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+    th, td { padding: 9px 12px; border-bottom: 1px solid var(--line); }
+    tr:last-child td { border-bottom: none; }
+    th { background: var(--subtle); color: var(--muted); font-weight: 600; font-size: 12px; }
+    .ctrl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--subtle); border: 1px solid var(--line); margin-bottom: 12px; font-size: 12px; }
+    .btn-sm { cursor: pointer; padding: 5px 10px; border-radius: 7px; font-size: 12px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
+    .btn-sm.active { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+    .canvas-box { border-radius: 10px; background: var(--subtle); border: 1px solid var(--line); padding: 10px; }
+    canvas { display: block; width: 100%; }
+    input[type="range"] { accent-color: var(--accent); vertical-align: middle; }
+    .ex-card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-bottom: 14px; }
+    .ex-meta { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 8px; }
+    .ex-tag { font-weight: 700; color: var(--accent); }
+    .ex-q { margin: 0 0 12px; font-size: 14px; }
+    details.sol { background: var(--subtle); border: 1px solid var(--line); border-radius: 9px; padding: 10px 14px; font-size: 13px; }
+    details.sol summary { cursor: pointer; font-weight: 600; color: var(--accent); list-style: none; user-select: none; }
+    details.sol summary::-webkit-details-marker { display: none; }
+    details.sol[open] summary { margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+    .en-box { margin-top: 8px; padding: 8px 10px; border-radius: 6px; background: var(--surface); border: 1px dashed var(--line); font-size: 12px; color: var(--muted); }
+    details.trap { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--warn); border-radius: 9px; padding: 11px 14px; margin-bottom: 10px; font-size: 13px; }
+    details.trap summary { cursor: pointer; font-weight: 600; list-style: none; }
+    details.trap summary::-webkit-details-marker { display: none; }
+    details.trap p { margin: 8px 0 0; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="top-row">
+        <div class="badges"><span class="pill">COS205 · Lecture 8</span><span class="pill-soft">零依赖独立手册 · 1月4日 Final</span></div>
+        <button id="theme-toggle" class="theme-btn" type="button">☀ / 🌙 切换主题</button>
+      </div>
+      <h1>信息论基石：自信息、香农熵、互信息与 KL 散度</h1>
+      <p class="lead">
+        进入你最拿手的信息论板块！核心只有一句话：<strong>越意外的事件信息量越大，熵就是平均意外程度（压缩极限）</strong>。唯一要注意：<strong>L8–L11 公式表里一行都没给，全部公式都要牢记！</strong>
+      </p>
+    </header>
+
+    <div class="tab-bar">
+      <button class="tab-btn active" data-tab="t1" type="button">Tab 1｜自信息、香农熵与二元熵曲线实验室</button>
+      <button class="tab-btn" data-tab="t2" type="button">Tab 2｜联合熵、条件熵、互信息与交互韦恩图</button>
+      <button class="tab-btn" data-tab="t3" type="button">Tab 3｜KL 散度不对称性、停时序列与避坑</button>
+    </div>
+
+    <!-- TAB 1 -->
+    <section id="t1" class="tab-panel active">
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第一段</span><h2>核心定义逐字拆解（公式表全盲区！）</h2></div>
+        <div class="callout callout-blind">
+          <div class="callout-title" style="color:var(--bad)">公式表盲区：L8 全套公式必背（Casio FX-82 换底提示）</div>
+          官方公式表 <strong>100% 不包含信息论公式</strong>！且考场只允许用 Casio FX-82/83（无 <span class="mono">log<sub>2</sub></span> 键），务必熟练使用换底公式：<span class="mono"><strong>log<sub>2</sub>(x) = ln(x) / ln(2)</strong></span>。<br/>
+          &bull; <strong>自信息（Self-Information, SIC）</strong>：<span class="mono">I(x) = &minus;log<sub>2</sub> p(x)</span>（bits），小概率事件越令人惊讶，信息量越大。<br/>
+          &bull; <strong>香农熵（Entropy）</strong>：<span class="mono">H(X) = E[I(X)] = &minus;&Sigma; p(x) log<sub>2</sub> p(x)</span>（bits/symbol），约定 <span class="mono">0 log<sub>2</sub> 0 = 0</span>。<br/>
+          &bull; <strong>边界定理</strong>：<span class="mono">0 &le; H(X) &le; log<sub>2</sub> |&chi;|</span>（确定事件取 0，等概率均匀分布取最大值）。<br/>
+          &bull; <strong>信息率（Information Rate）</strong>：<span class="mono">R = r<sub>s</sub> &middot; H(X)</span>（bits/s），其中 <span class="math">r<sub>s</sub></span> 为符号率（symbols/s）。
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第二段</span><h2>数形结合实验室：二元熵函数 H<sub>b</sub>(p)</h2></div>
+        <div class="card">
+          <div class="ctrl-row">
+            <label>调整概率 <strong id="p-lbl" class="mono">p = 0.25</strong>：
+              <input id="p-slider" type="range" min="0" max="1" step="0.01" value="0.25" />
+            </label>
+            <button class="btn-sm" data-p="0.1" type="button">p = 0.1</button>
+            <button class="btn-sm active" data-p="0.25" type="button">p = 0.25</button>
+            <button class="btn-sm" data-p="0.5" type="button">p = 0.5 (最大熵)</button>
+            <button class="btn-sm" data-p="0.9" type="button">p = 0.9</button>
+          </div>
+          <div class="grid-3" style="margin-bottom:12px;">
+            <div class="stat"><div class="stat-k">I(1) = &minus;log<sub>2</sub> p</div><div class="stat-v mono" id="hb-i1">2.000 bits</div></div>
+            <div class="stat"><div class="stat-k">I(0) = &minus;log<sub>2</sub>(1&minus;p)</div><div class="stat-v mono" id="hb-i0">0.415 bits</div></div>
+            <div class="stat"><div class="stat-k">二元熵 H<sub>b</sub>(p)</div><div class="stat-v mono" id="hb-val" style="color:var(--accent);">0.811 bits</div></div>
+          </div>
+          <div class="canvas-box"><canvas id="hb-canvas" height="200"></canvas></div>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第三段</span><h2>典型例题（题显答藏）</h2></div>
+        <div class="ex-card">
+          <div class="ex-meta"><span class="ex-tag">例题 1.1 · Tutorial 8 Q1/Q2 同构题</span><span class="mono" style="color:var(--muted)">熵与信息率</span></div>
+          <p class="ex-q">
+            某离散无记忆信源发射 4 个符号 <span class="mono">{A, B, C, D}</span>，概率分别为 <span class="mono">{1/2, 1/4, 1/8, 1/8}</span>，每秒发射 <span class="mono">r<sub>s</sub> = 1000</span> 个符号。<br/>
+            (a) 求每个符号的自信息量 <span class="math">I(x)</span>；<br/>
+            (b) 求信源熵 <span class="math">H(X)</span>、最大可能熵 <span class="math">H<sub>max</sub></span> 及信息率 <span class="math">R</span>（bits/s）。
+          </p>
+          <details class="sol">
+            <summary>点击展开分步解析与考场英文模板</summary>
+            <p><strong>(a) 自信息：</strong><span class="mono">I(A)=&minus;log<sub>2</sub>(1/2)=1</span> bit，<span class="mono">I(B)=2</span> bits，<span class="mono">I(C)=I(D)=3</span> bits。</p>
+            <p><strong>(b) 熵与信息率：</strong><br/>
+            &bull; <span class="mono">H(X) = (1/2)(1) + (1/4)(2) + (1/8)(3) + (1/8)(3) = 0.5 + 0.5 + 0.375 + 0.375 = <strong>1.75 bits/symbol</strong></span>。<br/>
+            &bull; <span class="mono">H<sub>max</sub> = log<sub>2</sub> 4 = <strong>2 bits/symbol</strong></span>（等概率时达到）。<br/>
+            &bull; <span class="mono">R = r<sub>s</sub> H(X) = 1000 &times; 1.75 = <strong>1750 bits/s</strong></span>。</p>
+            <div class="en-box"><strong>Exam Template:</strong> (a) I(A)=1, I(B)=2, I(C)=I(D)=3 bits. (b) H(X) = &Sigma; p(x)I(x) = 1.75 bits/symbol &le; log<sub>2</sub>(4) = 2 bits/symbol. Information rate R = r<sub>s</sub>H(X) = 1750 bits/s.</div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2 -->
+    <section id="t2" class="tab-panel">
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第一段</span><h2>联合熵、条件熵与互信息的几何直觉</h2></div>
+        <div class="callout callout-def">
+          <div class="callout-title" style="color:var(--accent)">四条黄金恒等式（用韦恩图一眼记住！）</div>
+          &bull; <strong>链式法则（Chain Rule）</strong>：<span class="mono">H(X, Y) = H(X) + H(Y|X) = H(Y) + H(X|Y)</span><br/>
+          &bull; <strong>互信息（Mutual Information）</strong>：<span class="mono">I(X; Y) = H(X) &minus; H(X|Y) = H(Y) &minus; H(Y|X) = H(X) + H(Y) &minus; H(X, Y)</span><br/>
+          &bull; <strong>条件减熵（Conditioning Reduces Entropy）</strong>：<span class="mono">0 &le; H(X|Y) &le; H(X)</span>（知道 <span class="math">Y</span> 永远不会让 <span class="math">X</span> 更不确定；当且仅当 <span class="math">X, Y</span> 独立时取等号）。<br/>
+          &bull; <strong>非负与对称</strong>：<span class="mono">I(X; Y) = I(Y; X) &ge; 0</span>；独立时 <span class="mono">I(X; Y) = 0</span>；一一映射时 <span class="mono">I(X; Y) = H(X) = H(Y)</span>。
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第二段</span><h2>互动实验室：2&times;2 联合分布与信息韦恩图</h2></div>
+        <div class="card">
+          <div class="ctrl-row">
+            <span>切换典型联合分布 P(X, Y)：</span>
+            <button class="btn-sm active" data-jp="ind" type="button">完全独立 Independent</button>
+            <button class="btn-sm" data-jp="det" type="button">完全确定 Y = X</button>
+            <button class="btn-sm" data-jp="noisy" type="button">有噪通信信道</button>
+            <button class="btn-sm" data-jp="asym" type="button">非对称联合表</button>
+          </div>
+          <div class="grid-2">
+            <div>
+              <div id="jp-tbl" class="tbl-wrap"></div>
+              <div class="grid-3">
+                <div class="stat"><div class="stat-k">H(X)</div><div class="stat-v mono" id="v-hx">1.000</div></div>
+                <div class="stat"><div class="stat-k">H(Y)</div><div class="stat-v mono" id="v-hy">1.000</div></div>
+                <div class="stat"><div class="stat-k">H(X,Y)</div><div class="stat-v mono" id="v-hxy">2.000</div></div>
+                <div class="stat"><div class="stat-k">H(X|Y)</div><div class="stat-v mono" id="v-hxgy">1.000</div></div>
+                <div class="stat"><div class="stat-k">H(Y|X)</div><div class="stat-v mono" id="v-hygx">1.000</div></div>
+                <div class="stat"><div class="stat-k">I(X;Y)</div><div class="stat-v mono" id="v-ixy" style="color:var(--ok);">0.000</div></div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:center;background:var(--subtle);border:1px solid var(--line);border-radius:10px;padding:10px;">
+              <svg viewBox="0 0 340 210" style="width:100%;height:auto;">
+                <circle id="venn-l" cx="122" cy="105" r="76" fill="rgba(37,99,235,0.18)" stroke="#2563eb" stroke-width="2.5"/>
+                <circle id="venn-r" cx="218" cy="105" r="76" fill="rgba(5,150,105,0.18)" stroke="#059669" stroke-width="2.5"/>
+                <text x="85" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">H(X|Y)</text>
+                <text id="svg-hxgy" x="85" y="116" text-anchor="middle" font-size="13" font-family="monospace" fill="#2563eb">1.00</text>
+                <text x="170" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">I(X;Y)</text>
+                <text id="svg-ixy" x="170" y="116" text-anchor="middle" font-size="14" font-weight="700" font-family="monospace" fill="#d97706">0.00</text>
+                <text x="255" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">H(Y|X)</text>
+                <text id="svg-hygx" x="255" y="116" text-anchor="middle" font-size="13" font-family="monospace" fill="#059669">1.00</text>
+                <text x="170" y="198" text-anchor="middle" font-size="12" fill="var(--muted)">总并集 = H(X,Y) = H(X|Y) + I(X;Y) + H(Y|X)</text>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第三段</span><h2>典型例题（题显答藏）</h2></div>
+        <div class="ex-card">
+          <div class="ex-meta"><span class="ex-tag">例题 2.1 · Tutorial 8 Q3/Q4 核心必考题</span><span class="mono" style="color:var(--muted)">联合分布表六项全求</span></div>
+          <p class="ex-q">
+            已知联合概率分布 <span class="mono">P(X=0,Y=0)=1/2</span>，<span class="mono">P(X=0,Y=1)=1/4</span>，<span class="mono">P(X=1,Y=0)=0</span>，<span class="mono">P(X=1,Y=1)=1/4</span>。<br/>
+            求 <span class="mono">H(X), H(Y), H(X,Y), H(X|Y), H(Y|X)</span> 以及互信息 <span class="mono">I(X;Y)</span>。
+          </p>
+          <details class="sol">
+            <summary>点击展开分步解析与考场英文模板</summary>
+            <p><strong>Step 1：先算边缘分布</strong><br/>
+            &bull; <span class="mono">P(X=0) = 1/2 + 1/4 = 3/4</span>，<span class="mono">P(X=1) = 1/4</span> &rArr; <span class="mono">H(X) = H<sub>b</sub>(1/4) = &minus;(3/4)log<sub>2</sub>(3/4) &minus; (1/4)log<sub>2</sub>(1/4) &approx; <strong>0.8113 bits</strong></span>。<br/>
+            &bull; <span class="mono">P(Y=0) = 1/2</span>，<span class="mono">P(Y=1) = 1/2</span> &rArr; <span class="mono">H(Y) = H<sub>b</sub>(1/2) = <strong>1.0000 bit</strong></span>。</p>
+            <p><strong>Step 2：算联合熵（把表里所有非零格子直接套公式！）</strong><br/>
+            &bull; <span class="mono">H(X,Y) = &minus;(1/2)log<sub>2</sub>(1/2) &minus; (1/4)log<sub>2</sub>(1/4) &minus; (1/4)log<sub>2</sub>(1/4) = 0.5 + 0.5 + 0.5 = <strong>1.5000 bits</strong></span>。</p>
+            <p><strong>Step 3：用恒等式秒杀其余三项（绝不傻算条件表！）</strong><br/>
+            &bull; <span class="mono">H(X|Y) = H(X,Y) &minus; H(Y) = 1.5 &minus; 1.0 = <strong>0.5000 bits</strong></span>。<br/>
+            &bull; <span class="mono">H(Y|X) = H(X,Y) &minus; H(X) = 1.5 &minus; 0.8113 = <strong>0.6887 bits</strong></span>。<br/>
+            &bull; <span class="mono">I(X;Y) = H(X) + H(Y) &minus; H(X,Y) = 0.8113 + 1.0 &minus; 1.5 = <strong>0.3113 bits</strong></span>。</p>
+            <div class="en-box"><strong>Exam Template:</strong> Marginals: P<sub>X</sub>=(3/4, 1/4) &rArr; H(X)=0.8113 bits; P<sub>Y</sub>=(1/2, 1/2) &rArr; H(Y)=1 bit. Joint entropy H(X,Y)=1.5 bits. Hence H(X|Y)=0.5 bits, H(Y|X)=0.6887 bits, and I(X;Y)=H(X)&minus;H(X|Y)=0.3113 bits.</div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3 -->
+    <section id="t3" class="tab-panel">
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第一段</span><h2>KL 散度（相对熵）与几何停时序列熵</h2></div>
+        <div class="callout callout-def">
+          <div class="callout-title" style="color:var(--accent)">Relative Entropy / KL Divergence（编码失配的额外代价）</div>
+          定义：<span class="mono"><strong>D<sub>KL</sub>(P || Q) = &Sigma;<sub>x</sub> P(x) log<sub>2</sub> [ P(x) / Q(x) ]</strong></span>（单位：bits）。<br/>
+          &bull; <strong>直觉</strong>：真实分布是 <span class="math">P</span>，但你错用按 <span class="math">Q</span> 设计的最优编码，每个符号平均<strong>多花的比特数</strong>就是 <span class="mono">D<sub>KL</sub>(P || Q)</span>！<br/>
+          &bull; <strong>吉布斯不等式（Gibbs' Inequality）</strong>：<span class="mono">D<sub>KL</sub>(P || Q) &ge; 0</span>，等号成立当且仅当 <span class="mono">P = Q</span>。<br/>
+          &bull; <strong>核心考点（不对称！）</strong>：一般 <span class="mono"><strong>D<sub>KL</sub>(P || Q) &ne; D<sub>KL</sub>(Q || P)</strong></span>，所以 KL 散度<strong>不是</strong>严格的数学距离（not a true metric）。<br/>
+          &bull; <strong>与互信息的联系</strong>：<span class="mono">I(X; Y) = D<sub>KL</sub>(P<sub>XY</sub> || P<sub>X</sub> P<sub>Y</sub>)</span>（联合分布偏离独立分布的程度）。
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第二段</span><h2>典型例题（题显答藏）</h2></div>
+        <div class="ex-card">
+          <div class="ex-meta"><span class="ex-tag">例题 3.1 · Tutorial 8 Q5 同构题</span><span class="mono" style="color:var(--muted)">KL 散度不对称计算</span></div>
+          <p class="ex-q">
+            设两个二元分布 <span class="mono">P = (1/2, 1/2)</span> 与 <span class="mono">Q = (1/4, 3/4)</span>。分别计算 <span class="mono">D<sub>KL</sub>(P || Q)</span> 和 <span class="mono">D<sub>KL</sub>(Q || P)</span>，并说明结果体现了什么性质。
+          </p>
+          <details class="sol">
+            <summary>点击展开分步解析与考场英文模板</summary>
+            <p>1. <span class="mono">D<sub>KL</sub>(P || Q) = (1/2) log<sub>2</sub>[(1/2)/(1/4)] + (1/2) log<sub>2</sub>[(1/2)/(3/4)] = (1/2)(1) + (1/2)log<sub>2</sub>(2/3) = 0.5 &minus; 0.2925 = <strong>0.2075 bits</strong></span>。</p>
+            <p>2. <span class="mono">D<sub>KL</sub>(Q || P) = (1/4) log<sub>2</sub>[(1/4)/(1/2)] + (3/4) log<sub>2</sub>[(3/4)/(1/2)] = (1/4)(&minus;1) + (3/4)log<sub>2</sub>(3/2) = &minus;0.25 + 0.4387 = <strong>0.1887 bits</strong></span>。</p>
+            <p>3. 结论：两者均非负，但 <span class="mono">0.2075 &ne; 0.1887</span>，验证了 KL 散度的<strong>非对称性（asymmetry）</strong>，因此它不是严格意义上的距离度量。</p>
+            <div class="en-box"><strong>Exam Template:</strong> D<sub>KL</sub>(P||Q) = 0.2075 bits and D<sub>KL</sub>(Q||P) = 0.1887 bits. Since D<sub>KL</sub>(P||Q) &ne; D<sub>KL</sub>(Q||P), KL divergence is asymmetric and therefore not a true distance metric.</div>
+          </details>
+        </div>
+
+        <div class="ex-card">
+          <div class="ex-meta"><span class="ex-tag">例题 3.2 · Tutorial 8 Q6 经典停时序列</span><span class="mono" style="color:var(--muted)">几何分布熵</span></div>
+          <p class="ex-q">
+            反复抛一枚正面概率为 <span class="math">p</span> 的硬币，直到第一次出现正面为止，记抛掷次数为随机变量 <span class="math">K</span>（<span class="mono">P(K=k) = (1&minus;p)<sup>k&minus;1</sup> p, k=1,2,&hellip;</span>）。写出 <span class="math">H(K)</span> 的闭式公式，并求均匀硬币（<span class="mono">p = 1/2</span>）时的 <span class="math">H(K)</span>。
+          </p>
+          <details class="sol">
+            <summary>点击展开分步解析与考场英文模板</summary>
+            <p><strong>经典结论（必背！）</strong>：几何分布熵为 <strong><span class="mono">H(K) = H<sub>b</sub>(p) / p</span></strong>！<br/>
+            <strong>巧妙推导</strong>：利用自相似性（条件于第 1 次抛的结果）：<span class="mono">H(K) = H<sub>b</sub>(p) + (1&minus;p)H(K)</span>（如果第 1 次反面，剩下过程与原过程同分布！），移项即得 <span class="mono">p H(K) = H<sub>b</sub>(p) &rArr; H(K) = H<sub>b</sub>(p) / p</span>！</p>
+            <p>代入 <span class="mono">p = 1/2</span>：<span class="mono">H(K) = H<sub>b</sub>(1/2) / (1/2) = 1 / 0.5 = <strong>2 bits</strong></span>。</p>
+            <div class="en-box"><strong>Exam Template:</strong> By self-similarity (conditioning on the first toss), H(K) = H<sub>b</sub>(p) + (1&minus;p)H(K), yielding H(K) = H<sub>b</sub>(p)/p. For a fair coin (p=1/2), H(K) = 1/0.5 = 2 bits.</div>
+          </details>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第三段</span><h2>高频陷阱与找错自测</h2></div>
+        <details class="trap">
+          <summary>❌ 陷阱 1：「用 Casio FX-82 算熵时直接按 log 键，忘记除以 ln(2)。」（点击展开纠错）</summary>
+          <p>✅ <strong>必扣分！</strong> 计算器上的 <span class="mono">log</span> 是 <span class="mono">log<sub>10</sub></span>（Hartley），<span class="mono">ln</span> 是 <span class="mono">log<sub>e</sub></span>（nats）。COS205 默认单位是 <strong>bits</strong>（底数为 2），必须按 <span class="mono">ln(p) / ln(2)</span>！</p>
+        </details>
+        <details class="trap">
+          <summary>❌ 陷阱 2：「条件熵 H(X|Y) 永远大于或等于 H(X)。」（点击展开纠错）</summary>
+          <p>✅ <strong>说反了！</strong> 知道更多信息（<span class="math">Y</span>）只会减少不确定度，所以 <span class="mono">H(X|Y) &le; H(X)</span>（Conditioning reduces entropy）。</p>
+        </details>
+        <details class="trap">
+          <summary>❌ 陷阱 3：「算 H(X,Y) 时遇到某格 P(x,y) = 0，写 log(0) 无定义报错。」（点击展开纠错）</summary>
+          <p>✅ <strong>错！</strong> 按极限连续性 <span class="mono">lim<sub>p&rarr;0+</sub> p log<sub>2</sub> p = 0</span>，信息论统一约定 <span class="mono">0 log<sub>2</sub> 0 = 0</span>，直接跳过该项即可。</p>
+        </details>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const rootBody = document.body;
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      const dark = rootBody.getAttribute('data-theme') === 'dark' || (!rootBody.getAttribute('data-theme') && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      rootBody.setAttribute('data-theme', dark ? 'light' : 'dark');
+      drawHb();
+    });
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+        drawHb();
+      });
+    });
+
+    function h2(p) {
+      if (p <= 0 || p >= 1) return 0;
+      return -(p * Math.log2(p) + (1 - p) * Math.log2(1 - p));
+    }
+
+    // Tab 1: Binary Entropy Curve
+    const pSlider = document.getElementById('p-slider');
+    let curP = 0.25;
+    document.querySelectorAll('[data-p]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-p]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        curP = parseFloat(btn.dataset.p);
+        pSlider.value = curP;
+        drawHb();
+      });
+    });
+    pSlider.addEventListener('input', () => { curP = parseFloat(pSlider.value); drawHb(); });
+
+    function drawHb() {
+      const can = document.getElementById('hb-canvas');
+      if (!can || !can.offsetParent) return;
+      const dpr = window.devicePixelRatio || 1;
+      const W = can.clientWidth || 760, H = 200;
+      can.width = W * dpr; can.height = H * dpr;
+      const ctx = can.getContext('2d');
+      ctx.scale(dpr, dpr);
+      const cs = getComputedStyle(document.body);
+      const muted = cs.getPropertyValue('--muted').trim(), accent = cs.getPropertyValue('--accent').trim(), line = cs.getPropertyValue('--line').trim(), bad = cs.getPropertyValue('--bad').trim();
+
+      document.getElementById('p-lbl').textContent = `p = ${curP.toFixed(2)}`;
+      document.getElementById('hb-i1').textContent = curP === 0 ? '∞' : (-Math.log2(curP)).toFixed(3) + ' bits';
+      document.getElementById('hb-i0').textContent = curP === 1 ? '∞' : (-Math.log2(1 - curP)).toFixed(3) + ' bits';
+      const hb = h2(curP);
+      document.getElementById('hb-val').textContent = hb.toFixed(4) + ' bits';
+
+      ctx.clearRect(0, 0, W, H);
+      const padL = 46, padR = 24, padT = 20, padB = 34;
+      const gw = W - padL - padR, gh = H - padT - padB;
+      ctx.strokeStyle = line; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + gh); ctx.lineTo(padL + gw, padT + gh); ctx.stroke();
+
+      ctx.fillStyle = muted; ctx.font = '12px monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText('1.0', padL - 8, padT + 4);
+      ctx.fillText('0.5', padL - 8, padT + gh / 2 + 4);
+      ctx.fillText('0.0', padL - 8, padT + gh + 4);
+      ctx.textAlign = 'center';
+      [0, 0.25, 0.5, 0.75, 1].forEach(v => ctx.fillText(v.toFixed(2), padL + v * gw, padT + gh + 18));
+
+      ctx.strokeStyle = accent; ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      for (let i = 0; i <= 200; i++) {
+        const p = i / 200;
+        const x = padL + p * gw, y = padT + (1 - h2(p)) * gh;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      const px = padL + curP * gw, py = padT + (1 - hb) * gh;
+      ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = bad;
+      ctx.beginPath(); ctx.moveTo(px, padT + gh); ctx.lineTo(px, py); ctx.lineTo(padL, py); ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = bad;
+      ctx.beginPath(); ctx.arc(px, py, 5.5, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Tab 2: 2x2 Joint Distribution & Venn
+    const jpPresets = {
+      ind: [[0.25, 0.25], [0.25, 0.25]],
+      det: [[0.5, 0], [0, 0.5]],
+      noisy: [[0.45, 0.05], [0.05, 0.45]],
+      asym: [[0.5, 0.25], [0, 0.25]]
+    };
+    function ent(arr) { return arr.reduce((s, p) => s + (p > 0 ? -p * Math.log2(p) : 0), 0); }
+    function renderJp(key) {
+      const m = jpPresets[key];
+      const px = [m[0][0] + m[0][1], m[1][0] + m[1][1]];
+      const py = [m[0][0] + m[1][0], m[0][1] + m[1][1]];
+      const hx = ent(px), hy = ent(py), hxy = ent([m[0][0], m[0][1], m[1][0], m[1][1]]);
+      const hxgy = Math.max(0, hxy - hy), hygx = Math.max(0, hxy - hx), ixy = Math.max(0, hx + hy - hxy);
+
+      document.getElementById('jp-tbl').innerHTML = `<table><thead><tr><th>P(X,Y)</th><th>Y = 0</th><th>Y = 1</th><th>P(X)</th></tr></thead><tbody>
+        <tr><td><strong>X = 0</strong></td><td class="mono">${m[0][0]}</td><td class="mono">${m[0][1]}</td><td class="mono">${px[0]}</td></tr>
+        <tr><td><strong>X = 1</strong></td><td class="mono">${m[1][0]}</td><td class="mono">${m[1][1]}</td><td class="mono">${px[1]}</td></tr>
+        <tr><td><strong>P(Y)</strong></td><td class="mono">${py[0]}</td><td class="mono">${py[1]}</td><td class="mono">1.0</td></tr>
+      </tbody></table>`;
+      document.getElementById('v-hx').textContent = hx.toFixed(3);
+      document.getElementById('v-hy').textContent = hy.toFixed(3);
+      document.getElementById('v-hxy').textContent = hxy.toFixed(3);
+      document.getElementById('v-hxgy').textContent = hxgy.toFixed(3);
+      document.getElementById('v-hygx').textContent = hygx.toFixed(3);
+      document.getElementById('v-ixy').textContent = ixy.toFixed(3);
+      document.getElementById('svg-hxgy').textContent = hxgy.toFixed(3);
+      document.getElementById('svg-hygx').textContent = hygx.toFixed(3);
+      document.getElementById('svg-ixy').textContent = ixy.toFixed(3);
+    }
+    document.querySelectorAll('[data-jp]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-jp]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderJp(btn.dataset.jp);
+      });
+    });
+
+    drawHb();
+    renderJp('ind');
+    window.addEventListener('resize', drawHb);
+  </script>
+</body>
+</html>

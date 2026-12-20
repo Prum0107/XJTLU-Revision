@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COS205 · Lecture 4 采样与 DTFT</title>
+  <style>
+    body {
+      --bg: var(--background, #f8fafc); --surface: var(--card, #ffffff); --subtle: var(--content, #f1f5f9);
+      --fg: var(--foreground, #0f172a); --muted: var(--muted-foreground, #475569); --line: var(--border, #e2e8f0);
+      --accent: var(--primary, #2563eb); --accent-fg: var(--primary-foreground, #ffffff);
+      --ok: var(--success, #059669); --warn: var(--warning, #d97706); --bad: var(--error, #dc2626);
+      --c1: var(--chart-1, #2563eb); --c2: var(--chart-2, #059669); --c3: var(--chart-3, #d97706); --c4: var(--chart-4, #dc2626);
+      margin: 0; padding: 0; background: var(--bg); color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 14px; line-height: 1.7; -webkit-font-smoothing: antialiased;
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --bg: var(--background, #0b1120); --surface: var(--card, #111827); --subtle: var(--content, #1e293b);
+        --fg: var(--foreground, #f1f5f9); --muted: var(--muted-foreground, #94a3b8); --line: var(--border, #334155);
+        --accent: var(--primary, #60a5fa); --accent-fg: var(--primary-foreground, #0b1120);
+        --ok: var(--success, #34d399); --warn: var(--warning, #fbbf24); --bad: var(--error, #f87171);
+      }
+    }
+    body[data-theme="dark"] { --bg:#0b1120; --surface:#111827; --subtle:#1e293b; --fg:#f1f5f9; --muted:#94a3b8; --line:#334155; --accent:#60a5fa; --accent-fg:#0b1120; --ok:#34d399; --warn:#fbbf24; --bad:#f87171; }
+    body[data-theme="light"] { --bg:#f8fafc; --surface:#ffffff; --subtle:#f1f5f9; --fg:#0f172a; --muted:#475569; --line:#e2e8f0; --accent:#2563eb; --accent-fg:#ffffff; --ok:#059669; --warn:#d97706; --bad:#dc2626; }
+    * { box-sizing: border-box; }
+    .wrap { max-width: 900px; margin: 0 auto; padding: 28px 18px 64px; }
+    .math { font-family: "Times New Roman", "STIX Two Math", Georgia, serif; font-style: italic; font-size: 1.04em; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    header { padding-bottom: 20px; border-bottom: 1px solid var(--line); margin-bottom: 24px; }
+    .top-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .badges { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+    .pill { padding: 3px 10px; border-radius: 999px; font-weight: 600; background: var(--accent); color: var(--accent-fg); }
+    .pill-soft { padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); }
+    .theme-btn { cursor: pointer; padding: 5px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
+    h1 { margin: 0 0 8px; font-size: 24px; line-height: 1.3; }
+    .lead { margin: 0; color: var(--muted); font-size: 14px; }
+    .tab-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 24px; border-bottom: 1px solid var(--line); }
+    .tab-btn { cursor: pointer; white-space: nowrap; padding: 9px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 13px; font-weight: 600; }
+    .tab-btn.active { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .stage { margin-bottom: 30px; }
+    .stage-hd { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; }
+    .stage-num { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: var(--subtle); border: 1px solid var(--line); color: var(--accent); }
+    .stage-hd h2 { margin: 0; font-size: 18px; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; margin-bottom: 14px; }
+    .callout { border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; background: var(--surface); border: 1px solid var(--line); border-left-width: 4px; }
+    .callout-def { border-left-color: var(--accent); }
+    .callout-blind { border-left-color: var(--bad); }
+    .callout-sop { border-left-color: var(--ok); }
+    .callout-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    @media (max-width: 700px) { .grid-2 { grid-template-columns: 1fr; } }
+    .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); margin-bottom: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+    th, td { padding: 9px 12px; border-bottom: 1px solid var(--line); }
+    tr:last-child td { border-bottom: none; }
+    th { background: var(--subtle); color: var(--muted); font-weight: 600; font-size: 12px; }
+    .ctrl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: var(--subtle); border: 1px solid var(--line); margin-bottom: 10px; font-size: 12px; }
+    .btn-sm { cursor: pointer; padding: 5px 10px; border-radius: 7px; font-size: 12px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
+    .btn-sm.active { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+    .canvas-box { border-radius: 10px; background: var(--subtle); border: 1px solid var(--line); padding: 10px; }
+    canvas { display: block; width: 100%; }
+    input[type="range"] { accent-color: var(--accent); vertical-align: middle; }
+    .ex-card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-bottom: 14px; }
+    .ex-meta { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 8px; }
+    .ex-tag { font-weight: 700; color: var(--accent); }
+    .ex-q { margin: 0 0 12px; font-size: 14px; }
+    details.sol { background: var(--subtle); border: 1px solid var(--line); border-radius: 9px; padding: 10px 14px; font-size: 13px; }
+    details.sol summary { cursor: pointer; font-weight: 600; color: var(--accent); list-style: none; user-select: none; }
+    details.sol summary::-webkit-details-marker { display: none; }
+    details.sol[open] summary { margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+    .en-box { margin-top: 8px; padding: 8px 10px; border-radius: 6px; background: var(--surface); border: 1px dashed var(--line); font-size: 12px; color: var(--muted); }
+    details.trap { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--warn); border-radius: 9px; padding: 11px 14px; margin-bottom: 10px; font-size: 13px; }
+    details.trap summary { cursor: pointer; font-weight: 600; list-style: none; }
+    details.trap summary::-webkit-details-marker { display: none; }
+    details.trap p { margin: 8px 0 0; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="top-row">
+        <div class="badges"><span class="pill">COS205 · Lecture 4</span><span class="pill-soft">零依赖独立手册 · 1月4日 Final</span></div>
+        <button id="theme-toggle" class="theme-btn" type="button">☀ / 🌙 切换主题</button>
+      </div>
+      <h1>采样定理、重建、混叠与 DTFT</h1>
+      <p class="lead">
+        连续世界通往数字世界的桥梁：理解<strong>频谱副本搬移与混叠折叠</strong>、牢记<strong>抗混叠滤波必须在采样前</strong>，并熟练用 DTFT 分析离散 LTI 系统。
+      </p>
+    </header>
+
+    <div class="tab-bar">
+      <button class="tab-btn active" data-tab="t1" type="button">Tab 1｜采样定理、重建与抗混叠</button>
+      <button class="tab-btn" data-tab="t2" type="button">Tab 2｜混叠交互实验室与折叠计算</button>
+      <button class="tab-btn" data-tab="t3" type="button">Tab 3｜DTFT 性质与 LCCDE 稳态响应</button>
+    </div>
+
+    <!-- TAB 1 -->
+    <section id="t1" class="tab-panel active">
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第一段</span><h2>采样在频域干了什么？为什么会混叠？</h2></div>
+        <div class="callout callout-def">
+          <div class="callout-title" style="color:var(--accent)">频谱搬移机制</div>
+          时域乘以周期 <span class="math">T<sub>s</sub>=1/f<sub>s</sub></span> 的冲激串 &hArr; 频域把原频谱 <span class="math">X(f)</span> 以 <strong style="color:var(--accent)">f<sub>s</sub> 为周期无限复制</strong>（并缩放 <span class="math">1/T<sub>s</sub></span>）。<br/>
+          只有满足 <strong>Nyquist 采样定理：<span class="math">f<sub>s</sub> &gt; 2f<sub>max</sub></span>（严格大于！）</strong>，相邻副本才不打架，理想低通滤波器（截止 <span class="math">f<sub>s</sub>/2</span>）才能完美切出原频谱。
+        </div>
+        <div class="callout callout-blind">
+          <div class="callout-title" style="color:var(--bad)">公式表盲区提示</div>
+          物理频率 &harr; 数字频率换算 <strong class="mono">&Omega; = 2&pi; f / f<sub>s</sub></strong>（<span class="math">f = f<sub>s</sub>/2</span> 对应 <span class="math">&Omega; = &pi;</span>）以及折叠公式 <strong class="mono">f<sub>alias</sub> = |f &minus; k f<sub>s</sub>| &le; f<sub>s</sub>/2</strong> 公式表都没给，必须背死！
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第二段</span><h2>抗混叠滤波与重建 SOP</h2></div>
+        <div class="callout callout-sop">
+          <div class="callout-title" style="color:var(--ok)">处理采样大题 4 步 SOP（期中 Q2 通用）</div>
+          <ol style="margin:4px 0 0; padding-left:20px">
+            <li><strong>先全换成 Hz</strong>：把所有 <span class="math">cos(&omega;t)</span> 除以 <span class="math">2&pi;</span> 读出物理频率 <span class="math">f</span>。</li>
+            <li><strong>先过模拟抗混叠低通</strong>（若有）：直接删掉 <span class="math">f &gt; f<sub>c</sub></span> 的分量。</li>
+            <li><strong>判混叠</strong>：看剩余最高频是否满足 <span class="math">f<sub>s</sub> &gt; 2f<sub>max</sub></span>；若不满足，用 <span class="math">|f &minus; k f<sub>s</sub>|</span> 算折叠假频。</li>
+            <li><strong>换算数字频率</strong>：<span class="math">&Omega; = 2&pi; f / f<sub>s</sub></span>，写入离散频谱 <span class="math">X(&Omega;)</span>（周期 <span class="math">2&pi;</span>）。</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第三段</span><h2>期中真题精讲（题显答藏）与找错</h2></div>
+        <div class="ex-card">
+          <div class="ex-meta"><span class="ex-tag">例题 1.1 · 期中真题 Midterm Q2(a)(b)(c)</span><span class="mono" style="color:var(--muted)">16 marks</span></div>
+          <p class="ex-q">
+            <span class="math">x<sub>c</sub>(t) = 2 + 3cos(600&pi;t) + 2cos(1800&pi;t)</span> 经理想低通 <span class="math">f<sub>c</sub> = 700 Hz</span> 后以 <span class="math">f<sub>s</sub> = 1200 Hz</span> 采样。<br/>
+            (a) 列出各分量物理频率；(b) 无低通时无混叠下界及无法唯一恢复的原因；(c) 有低通时求 <span class="math">x<sub>a</sub>(t)</span>、采样后 <span class="math">&Omega;</span> 及是否混叠。
+          </p>
+          <details class="sol">
+            <summary>▸ 点击展开分步解析与考场规范英文作答</summary>
+            <div>
+              <strong>(a)</strong> 除以 2&pi;：<strong>0 Hz (幅2), 300 Hz (幅3), 900 Hz (幅2)</strong>。<br/>
+              <strong>(b)</strong> 严格下界 <span class="math">f<sub>s</sub> &gt; 2&times;900 = <strong>1800 Hz</strong></span>。在 1200 Hz 下，900 Hz 折到 <span class="math">|900&minus;1200|=300 Hz</span>，与原 300 Hz 重叠无法唯一恢复。<br/>
+              <strong>(c)</strong> 700 Hz 切掉 900 Hz &rArr; <span class="math">x<sub>a</sub>(t)=2+3cos(600&pi;t)</span>；采样后 <span class="math">&Omega;=2&pi;(300)/1200 = <strong>&pi;/2</strong></span>；因 1200 &gt; 600，<strong>无混叠</strong>！
+              <div class="en-box"><strong>考场英文模板：</strong>Without the LPF, f_max = 900 Hz, so alias-free sampling requires f_s &gt; 1800 Hz. Since f_s = 1200 Hz &lt; 1800 Hz, spectral replicas overlap (900 Hz aliases onto 300 Hz), making unique recovery impossible. With f_c = 700 Hz, the 900 Hz component is removed, leaving f_max = 300 Hz &lt; f_s/2 = 600 Hz, so no aliasing occurs.</div>
+            </div>
+          </details>
+        </div>
+        <details class="trap">
+          <summary>❌ 找错 1：“f<sub>s</sub> = 2f<sub>max</sub> 就一定无损；采样后加数字陷波器就能救回混叠。”（点击纠错）</summary>
+          <p>✅ <strong>纠错：</strong>① 必须严格大于（<span class="math">sin(2&pi;&middot;1200t)</span> 用 2400 Hz 采样全变成 0）；② 混叠后假频和真频已叠加在一起，数字滤波会把真信号一起删掉，必须在采样前模拟滤波！</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- TAB 2 -->
+    <section id="t2" class="tab-panel">
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">互动实验室</span><h2>时域 + 频域同步看混叠折叠（f<sub>s</sub> = 8000 Hz）</h2></div>
+        <div class="card">
+          <div class="ctrl-row">
+            <button class="btn-sm al-pre" data-f="1500" type="button">安全 1500 Hz</button>
+            <button class="btn-sm al-pre" data-f="4000" type="button">临界 4000 Hz</button>
+            <button class="btn-sm al-pre active" data-f="6000" type="button">Tutorial 例1: 6000 Hz</button>
+            <span style="margin-left:auto">f<sub>0</sub> = <input id="al-f0" type="range" min="500" max="7500" step="100" value="6000" style="width:120px"> <strong id="al-val" class="mono">6000 Hz</strong></span>
+            <span id="al-st" style="padding:2px 8px;border-radius:6px;font-weight:700"></span>
+          </div>
+          <div class="grid-2">
+            <div class="canvas-box"><div style="font-size:12px;color:var(--muted);margin-bottom:4px"><strong>时域：</strong>蓝=真实信号，橙=重建假信号</div><canvas id="al-time" height="195"></canvas></div>
+            <div class="canvas-box"><div style="font-size:12px;color:var(--muted);margin-bottom:4px"><strong>频域：</strong>绿框=[-4k,+4k]重建窗</div><canvas id="al-freq" height="195"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">实战例题</span><h2>Tutorial 4 折叠与重建大题（题显答藏）</h2></div>
+        <div class="ex-card">
+          <div class="ex-meta"><span class="ex-tag">例题 2.1 · Tutorial 4 Example 1 &amp; 2</span><span class="mono" style="color:var(--muted)">混叠折叠</span></div>
+          <p class="ex-q">
+            (a) <span class="math">cos(2&pi;&middot;6000t)</span> 以 8000 Hz 采样并经同速率理想 D/A 重建，求重建信号 <span class="math">z(t)</span>；<br/>
+            (b) 含 300 Hz, 1.2 kHz, 3.5 kHz 的信号以 2 kHz 采样，再用截止频率 900 Hz 的理想 D/A 滤波重建，输出有哪些频率？原信号 Nyquist rate 是多少？
+          </p>
+          <details class="sol">
+            <summary>▸ 点击展开分步解析与答案</summary>
+            <div>
+              <strong>(a)</strong> <span class="math">|6000&minus;8000| = 2000 Hz</span> &rArr; <strong class="mono" style="color:var(--ok)">z(t) = cos(2&pi;&middot;2000t)</strong>。<br/>
+              <strong>(b)</strong> 折叠到 [0, 1000 Hz]：300 Hz &rarr; 300 Hz；1200 Hz &rarr; |1200&minus;2000| = <strong>800 Hz</strong>；3500 Hz &rarr; |3500&minus;4000| = <strong>500 Hz</strong>。全部 &le; 900 Hz，所以输出含 <strong>300, 500, 800 Hz</strong>；Nyquist rate = 2&times;3.5 = <strong>7 kHz</strong>。
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3 -->
+    <section id="t3" class="tab-panel">
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第一段</span><h2>DTFT 定义、2&pi; 周期性与必背性质</h2></div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>要点</th><th>公式</th><th>关键说明</th></tr></thead>
+            <tbody>
+              <tr><td><strong>定义与存在条件</strong></td><td class="mono">X(e<sup>j&Omega;</sup>)=&Sigma; x[n]e<sup>&minus;j&Omega;n</sup>（需 &Sigma;|x[n]|&lt;&infin;）</td><td>永远以 <strong>2&pi;</strong> 为周期；主周期 [&minus;&pi;, &pi;]</td></tr>
+              <tr><td><strong>时移 / 频移</strong></td><td class="mono">x[n&minus;k] &harr; e<sup>&minus;j&Omega;k</sup>X | e<sup>j&Omega;<sub>0</sub>n</sup>x[n] &harr; X(&Omega;&minus;&Omega;<sub>0</sub>)</td><td>差分方程两边直接替换 n&minus;k &rarr; e<sup>&minus;j&Omega;k</sup></td></tr>
+              <tr><td><strong>卷积定理</strong></td><td class="mono">y[n]=x[n]*h[n] &harr; Y(e<sup>j&Omega;</sup>)=H(e<sup>j&Omega;</sup>)X(e<sup>j&Omega;</sup>)</td><td>稳态余弦：幅乘 |H|，相加 &ang;H</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第二段</span><h2>Tutorial 4 DTFT 典型大题（题显答藏）</h2></div>
+        <div class="ex-card">
+          <div class="ex-meta"><span class="ex-tag">例题 3.1 · Tutorial 4 Example 4 #2 &amp; Quiz</span><span class="mono" style="color:var(--muted)">LCCDE &rarr; 频响 &rarr; 稳态输出</span></div>
+          <p class="ex-q">
+            (a) 因果系统 <span class="math">y[n] &minus; (3/4)y[n&minus;1] + (1/8)y[n&minus;2] = 2x[n]</span>，求 <span class="math">H(e<sup>j&Omega;</sup>)</span> 和 <span class="math">h[n]</span>；<br/>
+            (b) 因果稳定系统 <span class="math">y[n] &minus; 0.5y[n&minus;1] = 0.5x[n]</span>，输入 <span class="math">x[n] = 2 + 3cos(&pi;n/2)</span>，求稳态输出 <span class="math">y[n]</span>。
+          </p>
+          <details class="sol">
+            <summary>▸ 点击展开分步解析与答案</summary>
+            <div>
+              <strong>(a)</strong> <span class="mono">H = 2/[(1&minus;0.5e<sup>&minus;j&Omega;</sup>)(1&minus;0.25e<sup>&minus;j&Omega;</sup>)] = 4/(1&minus;0.5e<sup>&minus;j&Omega;</sup>) &minus; 2/(1&minus;0.25e<sup>&minus;j&Omega;</sup>)</span> &rArr; <strong class="mono" style="color:var(--ok)">h[n] = [4(1/2)<sup>n</sup> &minus; 2(1/4)<sup>n</sup>]u[n]</strong>。<br/>
+              <strong>(b)</strong> <span class="mono">H(1)=1</span>；<span class="mono">H(e<sup>j&pi;/2</sup>)=0.5/(1+0.5j)</span>（模 <span class="math">1/&radic;5</span>，角 <span class="math">&minus;arctan(0.5)</span>）&rArr; <strong class="mono" style="color:var(--ok)">y[n] = 2 + (3/&radic;5)cos(&pi;n/2 &minus; arctan(0.5))</strong>。
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      const cur = document.body.getAttribute('data-theme');
+      const isDark = cur === 'dark' || (!cur && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.body.setAttribute('data-theme', isDark ? 'light' : 'dark');
+      drawAl();
+    });
+    function getColors() {
+      const s = getComputedStyle(document.body);
+      const g = (k, fb) => (s.getPropertyValue(k) || '').trim() || fb;
+      return { muted: g('--muted','#475569'), accent: g('--accent','#2563eb'), ok: g('--ok','#059669'), warn: g('--warn','#d97706'), bad: g('--bad','#dc2626'), c1: g('--c1','#2563eb'), c3: g('--c3','#d97706'), c4: g('--c4','#dc2626') };
+    }
+    function prepCanvas(canvas, cssH) {
+      const dpr = window.devicePixelRatio || 1, w = Math.max(260, Math.floor(canvas.getBoundingClientRect().width));
+      canvas.width = w * dpr; canvas.height = cssH * dpr; canvas.style.height = cssH + 'px';
+      const ctx = canvas.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h: cssH };
+    }
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active'); document.getElementById(btn.dataset.tab).classList.add('active'); drawAl();
+      });
+    });
+
+    const fs = 8000; let f0 = 6000;
+    function drawAl() {
+      const tC = document.getElementById('al-time'), fC = document.getElementById('al-freq');
+      if (!tC || !tC.offsetParent) return;
+      const C = getColors(), fAl = Math.abs(f0 - Math.round(f0 / fs) * fs), aliased = f0 > fs / 2;
+      document.getElementById('al-val').textContent = f0 + ' Hz';
+      const st = document.getElementById('al-st');
+      st.textContent = aliased ? `混叠 → ${fAl} Hz` : (f0 === fs / 2 ? '临界 Nyquist' : `无混叠 ${f0} Hz`);
+      st.style.background = aliased ? 'var(--bad)' : (f0 === fs / 2 ? 'var(--warn)' : 'var(--ok)');
+      st.style.color = '#fff';
+
+      {
+        const { ctx, w, h } = prepCanvas(tC, 195), pL = 20, pR = 12, pT = 14, pB = 20, Tmax = 8 / fs;
+        const toX = t => pL + (t / Tmax) * (w - pL - pR), toY = v => pT + ((1.3 - v) / 2.6) * (h - pT - pB);
+        ctx.clearRect(0, 0, w, h); ctx.strokeStyle = C.muted; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(pL, toY(0)); ctx.lineTo(w - pR, toY(0)); ctx.stroke();
+        ctx.strokeStyle = C.c1; ctx.lineWidth = 1.6; ctx.beginPath();
+        for (let i = 0; i <= 360; i++) { const t = (i / 360) * Tmax; if (i === 0) ctx.moveTo(toX(t), toY(Math.cos(2 * Math.PI * f0 * t))); else ctx.lineTo(toX(t), toY(Math.cos(2 * Math.PI * f0 * t))); }
+        ctx.stroke();
+        ctx.strokeStyle = aliased ? C.c3 : C.ok; ctx.lineWidth = 2.5; ctx.beginPath();
+        for (let i = 0; i <= 360; i++) { const t = (i / 360) * Tmax; if (i === 0) ctx.moveTo(toX(t), toY(Math.cos(2 * Math.PI * fAl * t))); else ctx.lineTo(toX(t), toY(Math.cos(2 * Math.PI * fAl * t))); }
+        ctx.stroke();
+        for (let n = 0; n <= 8; n++) { const t = n / fs; ctx.fillStyle = C.c4; ctx.beginPath(); ctx.arc(toX(t), toY(Math.cos(2 * Math.PI * f0 * t)), 4, 0, Math.PI * 2); ctx.fill(); }
+      }
+      {
+        const { ctx, w, h } = prepCanvas(fC, 195), pL = 16, pR = 16, pT = 20, pB = 26, fMin = -10000, fMax = 10000;
+        const toX = f => pL + ((f - fMin) / (fMax - fMin)) * (w - pL - pR), y0 = h - pB;
+        ctx.clearRect(0, 0, w, h);
+        ctx.save(); ctx.fillStyle = C.ok; ctx.globalAlpha = 0.12; ctx.fillRect(toX(-4000), pT, toX(4000) - toX(-4000), y0 - pT);
+        ctx.globalAlpha = 1; ctx.strokeStyle = C.ok; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.5; ctx.strokeRect(toX(-4000), pT, toX(4000) - toX(-4000), y0 - pT); ctx.restore();
+        ctx.strokeStyle = C.muted; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(pL, y0); ctx.lineTo(w - pR, y0); ctx.stroke();
+        ctx.fillStyle = C.muted; ctx.font = '12px monospace'; ctx.textAlign = 'center';
+        [-8000, -4000, 0, 4000, 8000].forEach(ff => ctx.fillText((ff / 1000) + 'k', toX(ff), h - 6));
+        for (let k = -2; k <= 2; k++) {
+          [k * fs + f0, k * fs - f0].forEach(freq => {
+            if (freq < fMin || freq > fMax) return;
+            const inW = Math.abs(freq) <= 4000;
+            ctx.strokeStyle = inW ? (aliased ? C.c3 : C.ok) : (k === 0 ? C.c1 : C.muted);
+            ctx.lineWidth = inW || k === 0 ? 2.4 : 1.3;
+            ctx.beginPath(); ctx.moveTo(toX(freq), y0); ctx.lineTo(toX(freq), pT + 26); ctx.stroke();
+            ctx.fillStyle = ctx.strokeStyle; ctx.beginPath(); ctx.arc(toX(freq), pT + 26, 3.8, 0, Math.PI * 2); ctx.fill();
+            if (inW) { ctx.font = 'bold 12px monospace'; ctx.fillText((freq / 1000).toFixed(1) + 'k', toX(freq), pT + 14); }
+          });
+        }
+      }
+    }
+    document.getElementById('al-f0').addEventListener('input', e => { f0 = Number(e.target.value); drawAl(); });
+    document.querySelectorAll('.al-pre').forEach(b => b.addEventListener('click', () => {
+      f0 = Number(b.dataset.f); document.getElementById('al-f0').value = f0;
+      document.querySelectorAll('.al-pre').forEach(x => x.classList.toggle('active', x === b));
+      drawAl();
+    }));
+    drawAl(); window.addEventListener('resize', drawAl); window.addEventListener('themechange', drawAl);
+  </script>
+</body>
+</html>

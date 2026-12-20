@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COS205 · Lecture 5 Z 变换与系统分析</title>
+  <style>
+    body {
+      --bg: var(--background, #f8fafc); --surface: var(--card, #ffffff); --subtle: var(--content, #f1f5f9);
+      --fg: var(--foreground, #0f172a); --muted: var(--muted-foreground, #475569); --line: var(--border, #e2e8f0);
+      --accent: var(--primary, #2563eb); --accent-fg: var(--primary-foreground, #ffffff);
+      --ok: var(--success, #059669); --warn: var(--warning, #d97706); --bad: var(--error, #dc2626);
+      --c1: var(--chart-1, #2563eb); --c4: var(--chart-4, #dc2626);
+      margin: 0; padding: 0; background: var(--bg); color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 14px; line-height: 1.7; -webkit-font-smoothing: antialiased;
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --bg: var(--background, #0b1120); --surface: var(--card, #111827); --subtle: var(--content, #1e293b);
+        --fg: var(--foreground, #f1f5f9); --muted: var(--muted-foreground, #94a3b8); --line: var(--border, #334155);
+        --accent: var(--primary, #60a5fa); --accent-fg: var(--primary-foreground, #0b1120);
+        --ok: var(--success, #34d399); --warn: var(--warning, #fbbf24); --bad: var(--error, #f87171);
+      }
+    }
+    body[data-theme="dark"] { --bg:#0b1120; --surface:#111827; --subtle:#1e293b; --fg:#f1f5f9; --muted:#94a3b8; --line:#334155; --accent:#60a5fa; --accent-fg:#0b1120; --ok:#34d399; --warn:#fbbf24; --bad:#f87171; }
+    body[data-theme="light"] { --bg:#f8fafc; --surface:#ffffff; --subtle:#f1f5f9; --fg:#0f172a; --muted:#475569; --line:#e2e8f0; --accent:#2563eb; --accent-fg:#ffffff; --ok:#059669; --warn:#d97706; --bad:#dc2626; }
+    * { box-sizing: border-box; }
+    .wrap { max-width: 900px; margin: 0 auto; padding: 28px 18px 64px; }
+    .math { font-family: "Times New Roman", "STIX Two Math", Georgia, serif; font-style: italic; font-size: 1.04em; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    header { padding-bottom: 20px; border-bottom: 1px solid var(--line); margin-bottom: 24px; }
+    .top-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .badges { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+    .pill { padding: 3px 10px; border-radius: 999px; font-weight: 600; background: var(--accent); color: var(--accent-fg); }
+    .pill-soft { padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); }
+    .theme-btn { cursor: pointer; padding: 5px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
+    h1 { margin: 0 0 8px; font-size: 24px; line-height: 1.3; }
+    .lead { margin: 0; color: var(--muted); font-size: 14px; }
+    .tab-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 24px; border-bottom: 1px solid var(--line); }
+    .tab-btn { cursor: pointer; white-space: nowrap; padding: 9px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 13px; font-weight: 600; }
+    .tab-btn.active { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .stage { margin-bottom: 30px; }
+    .stage-hd { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; }
+    .stage-num { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: var(--subtle); border: 1px solid var(--line); color: var(--accent); }
+    .stage-hd h2 { margin: 0; font-size: 18px; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; margin-bottom: 14px; }
+    .callout { border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; background: var(--surface); border: 1px solid var(--line); border-left-width: 4px; }
+    .callout-def { border-left-color: var(--accent); }
+    .callout-blind { border-left-color: var(--bad); }
+    .callout-sop { border-left-color: var(--ok); }
+    .callout-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    @media (max-width: 700px) { .grid-2 { grid-template-columns: 1fr; } }
+    .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); margin-bottom: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+    th, td { padding: 9px 12px; border-bottom: 1px solid var(--line); }
+    tr:last-child td { border-bottom: none; }
+    th { background: var(--subtle); color: var(--muted); font-weight: 600; font-size: 12px; }
+    .ctrl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--subtle); border: 1px solid var(--line); margin-bottom: 10px; font-size: 12px; }
+    .btn-sm { cursor: pointer; padding: 5px 10px; border-radius: 7px; font-size: 12px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
+    .btn-sm.active { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+    .canvas-box { border-radius: 10px; background: var(--subtle); border: 1px solid var(--line); padding: 10px; }
+    canvas { display: block; width: 100%; }
+    input[type="range"] { accent-color: var(--accent); vertical-align: middle; }
+    .ex-card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-bottom: 14px; }
+    .ex-meta { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 8px; }
+    .ex-tag { font-weight: 700; color: var(--accent); }
+    .ex-q { margin: 0 0 12px; font-size: 14px; }
+    details.sol { background: var(--subtle); border: 1px solid var(--line); border-radius: 9px; padding: 10px 14px; font-size: 13px; }
+    details.sol summary { cursor: pointer; font-weight: 600; color: var(--accent); list-style: none; user-select: none; }
+    details.sol summary::-webkit-details-marker { display: none; }
+    details.sol[open] summary { margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+    .en-box { margin-top: 8px; padding: 8px 10px; border-radius: 6px; background: var(--surface); border: 1px dashed var(--line); font-size: 12px; color: var(--muted); }
+    details.trap { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--warn); border-radius: 9px; padding: 11px 14px; margin-bottom: 10px; font-size: 13px; }
+    details.trap summary { cursor: pointer; font-weight: 600; list-style: none; }
+    details.trap summary::-webkit-details-marker { display: none; }
+    details.trap p { margin: 8px 0 0; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="top-row">
+        <div class="badges"><span class="pill">COS205 · Lecture 5</span><span class="pill-soft">零依赖独立手册 · 1月4日 Final</span></div>
+        <button id="theme-toggle" class="theme-btn" type="button">☀ / 🌙 切换主题</button>
+      </div>
+      <h1>Z 变换、收敛域（ROC）与极零点分析</h1>
+      <p class="lead">
+        把单位圆 <span class="math">e<sup>j&Omega;</sup></span> 推广到整个复平面 <span class="math">z = r e<sup>j&Omega;</sup></span>。<strong>极点画在哪、ROC 选在哪，直接决定因果性、稳定性和低通/高通特性！</strong>
+      </p>
+    </header>
+
+    <div class="tab-bar">
+      <button class="tab-btn active" data-tab="t1" type="button">Tab 1｜Z 变换定义与 ROC 六大铁律</button>
+      <button class="tab-btn" data-tab="t2" type="button">Tab 2｜极零点与幅度响应交互实验室</button>
+      <button class="tab-btn" data-tab="t3" type="button">Tab 3｜部分分式逆变换与极零点对消</button>
+    </div>
+
+    <!-- TAB 1 -->
+    <section id="t1" class="tab-panel active">
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第一段</span><h2>为什么引入 Z 变换？ROC 六大铁律</h2></div>
+        <div class="callout callout-def">
+          <div class="callout-title" style="color:var(--accent)">从 DTFT 到 Z 变换</div>
+          像 <span class="math">2<sup>n</sup>u[n]</span> 这样发散的序列没有 DTFT，乘一个衰减因子 <span class="math">r<sup>&minus;n</sup></span> 就能收敛——这就是 Z 变换 <span class="mono">X(z) = &Sigma; x[n]z<sup>&minus;n</sup></span>。在单位圆 <span class="math">|z|=1</span> 上求值就退回 DTFT，因此 <strong>DTFT 存在 &hArr; ROC 包含单位圆！</strong>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>序列/系统类型</th><th>ROC 形状</th><th>例子</th></tr></thead>
+            <tbody>
+              <tr><td><strong>有限长序列</strong></td><td>整个 Z 平面（含正幂抠 &infin;，含负幂抠 0）</td><td class="mono">&delta;[n+2]+2&delta;[n&minus;1] &rArr; 0&lt;|z|&lt;&infin;</td></tr>
+              <tr><td><strong>右边 / 因果系统</strong></td><td>最外层极点之外：<span class="mono">|z| &gt; r<sub>max</sub></span></td><td class="mono">a<sup>n</sup>u[n] &rArr; |z| &gt; |a|</td></tr>
+              <tr><td><strong>左边序列</strong></td><td>最内层极点之内：<span class="mono">|z| &lt; r<sub>min</sub></span></td><td class="mono">&minus;a<sup>n</sup>u[&minus;n&minus;1] &rArr; |z| &lt; |a|</td></tr>
+              <tr><td><strong>双边序列</strong></td><td>夹在极点间的圆环：<span class="mono">r<sub>1</sub> &lt; |z| &lt; r<sub>2</sub></span></td><td class="mono">0.8 &lt; |z| &lt; 1.2（稳定但非因果！）</td></tr>
+              <tr><td><strong>BIBO 稳定</strong></td><td><strong>ROC 必须包含单位圆 |z| = 1</strong></td><td>因果且稳定 &hArr; 全部极点 |p<sub>i</sub>| &lt; 1</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第二段</span><h2>典型例题（题显答藏）与找错</h2></div>
+        <div class="ex-card">
+          <div class="ex-meta"><span class="ex-tag">例题 1.1 · Tutorial 5 Quiz 1 &amp; 2</span><span class="mono" style="color:var(--muted)">ROC 全判</span></div>
+          <p class="ex-q">
+            (a) 求有限序列 <span class="math">x[n] = {3.7, 1.3, <u>&minus;1.5</u>, 3.4, 5.2}</span>（下划线为 n=0）的 Z 变换和 ROC；<br/>
+            (b) 写出 <span class="math">X(z) = 1/[(1&minus;(1/3)z<sup>&minus;1</sup>)(1&minus;2z<sup>&minus;1</sup>)]</span> 的全部 3 种可能 ROC，哪一种稳定？
+          </p>
+          <details class="sol">
+            <summary>▸ 点击展开分步解析与答案</summary>
+            <div>
+              <strong>(a)</strong> <span class="mono">3.7z<sup>2</sup>+1.3z&minus;1.5+3.4z<sup>&minus;1</sup>+5.2z<sup>&minus;2</sup></span>，同时含正负幂 &rArr; <strong>0 &lt; |z| &lt; &infin;</strong>。<br/>
+              <strong>(b)</strong> 极点 1/3 和 2：|z|&lt;1/3（左）；<strong style="color:var(--ok)">1/3 &lt; |z| &lt; 2（含单位圆 &rArr; 唯一稳定！）</strong>；|z|&gt;2（因果不稳定）。
+            </div>
+          </details>
+        </div>
+        <details class="trap">
+          <summary>❌ 找错 1：“有极点在单位圆外，系统就不可能稳定。”（点击纠错）</summary>
+          <p>✅ <strong>纠错：</strong>不要求因果时，选包含单位圆的<strong>圆环或内部 ROC</strong> 即可稳定（只是非因果双边）。</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- TAB 2 -->
+    <section id="t2" class="tab-panel">
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">互动实验室</span><h2>极点位置 &harr; 因果/稳定 &harr; 低通/高通频响实时联动</h2></div>
+        <div class="card">
+          <div class="ctrl-row">
+            <button class="btn-sm pz-pre active" data-p="0.5" type="button">期中 Q2: p=+0.5</button>
+            <button class="btn-sm pz-pre" data-p="0.85" type="button">强低通 +0.85</button>
+            <button class="btn-sm pz-pre" data-p="-0.75" type="button">高通 &minus;0.75</button>
+            <button class="btn-sm pz-pre" data-p="1.2" type="button">出圈不稳定 +1.2</button>
+            <span style="margin-left:auto">p = <input id="pz-p" type="range" min="-1.3" max="1.3" step="0.05" value="0.5" style="width:120px"> <strong id="pz-val" class="mono">+0.50</strong></span>
+          </div>
+          <div id="pz-badges" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;font-size:12px"></div>
+          <div class="grid-2">
+            <div class="canvas-box"><div style="font-size:12px;color:var(--muted);margin-bottom:4px"><strong>Z 平面：</strong>虚线=单位圆，阴影=因果 ROC</div><canvas id="pz-plane" height="225"></canvas></div>
+            <div class="canvas-box"><div style="font-size:12px;color:var(--muted);margin-bottom:4px"><strong>幅度响应 |H(e<sup>j&Omega;</sup>)|：</strong>0(低频) &rarr; &pi;(高频)</div><canvas id="pz-mag" height="225"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">期中真题</span><h2>由极零点判滤波器类型（题显答藏）</h2></div>
+        <div class="ex-card">
+          <div class="ex-meta"><span class="ex-tag">例题 2.1 · 期中真题 Midterm Q2(d)(e)</span><span class="mono" style="color:var(--muted)">11 marks</span></div>
+          <p class="ex-q">
+            因果系统 <span class="math">y[n] &minus; 0.5y[n&minus;1] = 0.5x[n]</span>。求 <span class="math">H(z)</span>、极零点、因果 ROC，并直接根据极零点位置判断其滤波器类型。
+          </p>
+          <details class="sol">
+            <summary>▸ 点击展开分步解析与考场规范英文作答</summary>
+            <div>
+              <span class="mono">H(z) = 0.5/(1&minus;0.5z<sup>&minus;1</sup>) = 0.5z/(z&minus;0.5)</span>；零点 z=0，极点 z=0.5，因果 ROC |z|&gt;0.5（稳定）。
+              <div class="en-box"><strong>考场英文模板：</strong>The pole at z = 0.5 lies close to z = +1 (&Omega; = 0, low frequency) and far from z = &minus;1 (&Omega; = &pi;, high frequency), while the zero at the origin is equidistant from all points on the unit circle. Therefore, |H(e<sup>j&Omega;</sup>)| is large at low frequencies and small at high frequencies, indicating a low-pass filter.</div>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3 -->
+    <section id="t3" class="tab-panel">
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第一段</span><h2>部分分式逆 Z 变换 SOP（绝不漏左边负号！）</h2></div>
+        <div class="callout callout-sop">
+          <div class="callout-title" style="color:var(--ok)">逆 Z 变换 3 步 SOP</div>
+          <strong>① 展开成 <span class="math">&Sigma; A<sub>i</sub> / (1 &minus; p<sub>i</sub>z<sup>&minus;1</sup>)</span></strong>（常用把 <span class="math">X(z)/z</span> 展开再乘回 <span class="math">z</span>）；
+          <strong>② 逐个极点看 ROC 在内还是在外</strong>：ROC 在极点<strong>外侧</strong> (<span class="math">|z|&gt;|p<sub>i</sub>|</span>) &rarr; 右边 <span class="math">A<sub>i</sub> p<sub>i</sub><sup>n</sup>u[n]</span>；ROC 在极点<strong>内侧</strong> (<span class="math">|z|&lt;|p<sub>i</sub>|</span>) &rarr; 左边 <strong><span class="math">&minus;A<sub>i</sub> p<sub>i</sub><sup>n</sup>u[&minus;n&minus;1]</span></strong>！
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第二段</span><h2>Tutorial 5 核心大题精讲（题显答藏）</h2></div>
+        <div class="ex-card">
+          <div class="ex-meta"><span class="ex-tag">例题 3.1 · Tutorial 5 Quiz 4（圆环 ROC 双边逆变换）</span><span class="mono" style="color:var(--muted)">高频必考</span></div>
+          <p class="ex-q">求 <span class="math">X(z) = z / (z<sup>2</sup> &minus; 3z + 2)</span> 在 <span class="math">ROC: 1 &lt; |z| &lt; 2</span> 下的时域序列 <span class="math">x[n]</span>。</p>
+          <details class="sol">
+            <summary>▸ 点击展开分步解析与答案</summary>
+            <div class="mono">
+              X(z)/z = 1/((z&minus;1)(z&minus;2)) = &minus;1/(z&minus;1) + 1/(z&minus;2) &rArr; X(z) = &minus;1/(1&minus;z<sup>&minus;1</sup>) + 1/(1&minus;2z<sup>&minus;1</sup>)<br/>
+              极点 1 在内侧 (|z|&gt;1) &rArr; &minus;u[n]；极点 2 在外侧 (|z|&lt;2) &rArr; &minus;2<sup>n</sup>u[&minus;n&minus;1]<br/>
+              <strong style="color:var(--ok)">答案：x[n] = &minus;u[n] &minus; 2<sup>n</sup>u[&minus;n&minus;1]</strong>
+            </div>
+          </details>
+        </div>
+
+        <div class="ex-card">
+          <div class="ex-meta"><span class="ex-tag">例题 3.2 · Tutorial 5 Quiz 5 &amp; Additional Q（稳定非因果 + 极零点对消）</span><span class="mono" style="color:var(--muted)">综合压轴</span></div>
+          <p class="ex-q">
+            (a) <strong>稳定</strong>系统 <span class="math">H(z) = z / [(z&minus;0.8)(z+1.2)]</span>，求 ROC、h[n] 及输入 <span class="math">1+cos(&pi;n)</span> 的输出；<br/>
+            (b) 级联 <span class="math">h<sub>1</sub>[n]=(0.5)<sup>n</sup>u[n]</span> 与 <span class="math">h<sub>2</sub>[n]=&delta;[n]&minus;0.5&delta;[n&minus;1]</span>，为何总 ROC 比原 ROC 交集更大？
+          </p>
+          <details class="sol">
+            <summary>▸ 点击展开分步解析与答案</summary>
+            <div>
+              <strong>(a)</strong> 稳定 &rArr; ROC <span class="math">0.8 &lt; |z| &lt; 1.2</span>；<span class="mono">h[n] = 0.5(0.8)<sup>n</sup>u[n] + 0.5(&minus;1.2)<sup>n</sup>u[&minus;n&minus;1]</span>；<span class="mono">H(1)=25/11, H(&minus;1)=25/9 &rArr; y[n] = 25/11 + (25/9)cos(&pi;n)</span>。<br/>
+              <strong>(b)</strong> <span class="math">H(z) = [1/(1&minus;0.5z<sup>&minus;1</sup>)] &middot; (1&minus;0.5z<sup>&minus;1</sup>) = <strong>1</strong></span>，极点 z=0.5 被零点抵消，ROC 扩张到整个 Z 平面！
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      const cur = document.body.getAttribute('data-theme');
+      const isDark = cur === 'dark' || (!cur && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.body.setAttribute('data-theme', isDark ? 'light' : 'dark');
+      drawPZ();
+    });
+    function getColors() {
+      const s = getComputedStyle(document.body);
+      const g = (k, fb) => (s.getPropertyValue(k) || '').trim() || fb;
+      return { fg: g('--fg','#0f172a'), muted: g('--muted','#475569'), accent: g('--accent','#2563eb'), ok: g('--ok','#059669'), bad: g('--bad','#dc2626'), c1: g('--c1','#2563eb'), c4: g('--c4','#dc2626') };
+    }
+    function prepCanvas(canvas, cssH) {
+      const dpr = window.devicePixelRatio || 1, w = Math.max(260, Math.floor(canvas.getBoundingClientRect().width));
+      canvas.width = w * dpr; canvas.height = cssH * dpr; canvas.style.height = cssH + 'px';
+      const ctx = canvas.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h: cssH };
+    }
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active'); document.getElementById(btn.dataset.tab).classList.add('active'); drawPZ();
+      });
+    });
+
+    let pole = 0.5;
+    function drawPZ() {
+      const pC = document.getElementById('pz-plane'), mC = document.getElementById('pz-mag');
+      if (!pC || !pC.offsetParent) return;
+      const C = getColors(), absP = Math.abs(pole), stable = absP < 1;
+      document.getElementById('pz-val').textContent = (pole >= 0 ? '+' : '') + pole.toFixed(2);
+      const tStr = pole > 0.05 ? '低通 LPF' : (pole < -0.05 ? '高通 HPF' : '全通');
+      document.getElementById('pz-badges').innerHTML = `
+        <span style="padding:2px 8px;border-radius:6px;background:var(--accent);color:var(--accent-fg);font-weight:700">Causal |z|&gt;${absP.toFixed(2)}</span>
+        <span style="padding:2px 8px;border-radius:6px;background:${stable?'var(--ok)':'var(--bad)'};color:#fff;font-weight:700">${stable?'BIBO 稳定 · DTFT存在':'不稳定 · 无DTFT'}</span>
+        ${stable ? `<span style="padding:2px 8px;border-radius:6px;border:1px solid var(--line);background:var(--surface);font-weight:700">${tStr}</span>` : ''}
+      `;
+      {
+        const { ctx, w, h } = prepCanvas(pC, 225), cx = w / 2, cy = h / 2, R = Math.min(w, h) * 0.31;
+        ctx.clearRect(0, 0, w, h);
+        ctx.save(); ctx.fillStyle = stable ? C.ok : C.bad; ctx.globalAlpha = 0.12; ctx.fillRect(0, 0, w, h);
+        ctx.globalCompositeOperation = 'destination-out'; ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(cx, cy, absP * R, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+        ctx.strokeStyle = stable ? C.ok : C.bad; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx, cy, absP * R, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+        ctx.strokeStyle = C.muted; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(14, cy); ctx.lineTo(w - 14, cy); ctx.moveTo(cx, 12); ctx.lineTo(cx, h - 12); ctx.stroke();
+        ctx.strokeStyle = C.fg; ctx.lineWidth = 1.8; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = C.muted; ctx.font = '12px monospace'; ctx.textAlign = 'left'; ctx.fillText('+1(0)', cx + R + 4, cy - 4); ctx.textAlign = 'right'; ctx.fillText('-1(π)', cx - R - 4, cy - 4);
+        ctx.strokeStyle = C.c1; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(cx, cy, 4.5, 0, Math.PI * 2); ctx.stroke();
+        const px = cx + pole * R; ctx.strokeStyle = C.c4; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(px - 5, cy - 5); ctx.lineTo(px + 5, cy + 5); ctx.moveTo(px - 5, cy + 5); ctx.lineTo(px + 5, cy - 5); ctx.stroke();
+      }
+      {
+        const { ctx, w, h } = prepCanvas(mC, 225), pL = 34, pR = 14, pT = 18, pB = 26;
+        const toX = om => pL + (om / Math.PI) * (w - pL - pR), toY = v => pT + ((1.2 - v) / 1.25) * (h - pT - pB);
+        ctx.clearRect(0, 0, w, h);
+        ctx.strokeStyle = C.muted; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(pL, toY(0)); ctx.lineTo(w - pR, toY(0)); ctx.moveTo(pL, pT); ctx.lineTo(pL, toY(0)); ctx.stroke();
+        ctx.fillStyle = C.muted; ctx.font = '12px monospace'; ctx.textAlign = 'center';
+        ctx.fillText('0', toX(0) + 6, h - 6); ctx.fillText('π/2', toX(Math.PI / 2), h - 6); ctx.fillText('π', toX(Math.PI) - 6, h - 6);
+        if (!stable) { ctx.fillStyle = C.bad; ctx.font = 'bold 13px sans-serif'; ctx.fillText('极点出圈，系统不稳定！', w / 2, h / 2); return; }
+        const gain = 1 - absP; ctx.strokeStyle = C.accent; ctx.lineWidth = 2.8; ctx.beginPath();
+        for (let i = 0; i <= 200; i++) {
+          const om = (i / 200) * Math.PI, re = 1 - pole * Math.cos(om), im = pole * Math.sin(om);
+          const mag = gain / Math.sqrt(re * re + im * im);
+          if (i === 0) ctx.moveTo(toX(om), toY(mag)); else ctx.lineTo(toX(om), toY(mag));
+        }
+        ctx.stroke();
+      }
+    }
+    document.getElementById('pz-p').addEventListener('input', e => { pole = Number(e.target.value); drawPZ(); });
+    document.querySelectorAll('.pz-pre').forEach(b => b.addEventListener('click', () => {
+      pole = Number(b.dataset.p); document.getElementById('pz-p').value = pole;
+      document.querySelectorAll('.pz-pre').forEach(x => x.classList.toggle('active', x === b));
+      drawPZ();
+    }));
+    drawPZ(); window.addEventListener('resize', drawPZ); window.addEventListener('themechange', drawPZ);
+  </script>
+</body>
+</html>

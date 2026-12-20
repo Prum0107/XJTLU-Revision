@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COS205 · Lecture 3 连续时间傅里叶分析</title>
+  <style>
+    body {
+      --bg: var(--background, #f8fafc); --surface: var(--card, #ffffff); --subtle: var(--content, #f1f5f9);
+      --fg: var(--foreground, #0f172a); --muted: var(--muted-foreground, #475569); --line: var(--border, #e2e8f0);
+      --accent: var(--primary, #2563eb); --accent-fg: var(--primary-foreground, #ffffff);
+      --ok: var(--success, #059669); --warn: var(--warning, #d97706); --bad: var(--error, #dc2626);
+      --c1: var(--chart-1, #2563eb); --c2: var(--chart-2, #059669); --c3: var(--chart-3, #d97706);
+      margin: 0; padding: 0; background: var(--bg); color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 14px; line-height: 1.7; -webkit-font-smoothing: antialiased;
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --bg: var(--background, #0b1120); --surface: var(--card, #111827); --subtle: var(--content, #1e293b);
+        --fg: var(--foreground, #f1f5f9); --muted: var(--muted-foreground, #94a3b8); --line: var(--border, #334155);
+        --accent: var(--primary, #60a5fa); --accent-fg: var(--primary-foreground, #0b1120);
+        --ok: var(--success, #34d399); --warn: var(--warning, #fbbf24); --bad: var(--error, #f87171);
+      }
+    }
+    body[data-theme="dark"] { --bg:#0b1120; --surface:#111827; --subtle:#1e293b; --fg:#f1f5f9; --muted:#94a3b8; --line:#334155; --accent:#60a5fa; --accent-fg:#0b1120; --ok:#34d399; --warn:#fbbf24; --bad:#f87171; }
+    body[data-theme="light"] { --bg:#f8fafc; --surface:#ffffff; --subtle:#f1f5f9; --fg:#0f172a; --muted:#475569; --line:#e2e8f0; --accent:#2563eb; --accent-fg:#ffffff; --ok:#059669; --warn:#d97706; --bad:#dc2626; }
+    * { box-sizing: border-box; }
+    .wrap { max-width: 900px; margin: 0 auto; padding: 28px 18px 64px; }
+    .math { font-family: "Times New Roman", "STIX Two Math", Georgia, serif; font-style: italic; font-size: 1.04em; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    header { padding-bottom: 20px; border-bottom: 1px solid var(--line); margin-bottom: 24px; }
+    .top-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .badges { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+    .pill { padding: 3px 10px; border-radius: 999px; font-weight: 600; background: var(--accent); color: var(--accent-fg); }
+    .pill-soft { padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); }
+    .theme-btn { cursor: pointer; padding: 5px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
+    h1 { margin: 0 0 8px; font-size: 24px; line-height: 1.3; }
+    .lead { margin: 0; color: var(--muted); font-size: 14px; }
+    .tab-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 24px; border-bottom: 1px solid var(--line); }
+    .tab-btn { cursor: pointer; white-space: nowrap; padding: 9px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 13px; font-weight: 600; }
+    .tab-btn.active { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .stage { margin-bottom: 30px; }
+    .stage-hd { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; }
+    .stage-num { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: var(--subtle); border: 1px solid var(--line); color: var(--accent); }
+    .stage-hd h2 { margin: 0; font-size: 18px; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; margin-bottom: 14px; }
+    .callout { border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; background: var(--surface); border: 1px solid var(--line); border-left-width: 4px; }
+    .callout-def { border-left-color: var(--accent); }
+    .callout-blind { border-left-color: var(--bad); }
+    .callout-sop { border-left-color: var(--ok); }
+    .callout-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    @media (max-width: 700px) { .grid-2 { grid-template-columns: 1fr; } }
+    .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); margin-bottom: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+    th, td { padding: 9px 12px; border-bottom: 1px solid var(--line); }
+    tr:last-child td { border-bottom: none; }
+    th { background: var(--subtle); color: var(--muted); font-weight: 600; font-size: 12px; }
+    .ctrl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: var(--subtle); border: 1px solid var(--line); margin-bottom: 10px; font-size: 12px; }
+    .canvas-box { border-radius: 10px; background: var(--subtle); border: 1px solid var(--line); padding: 10px; }
+    canvas { display: block; width: 100%; }
+    input[type="range"] { accent-color: var(--accent); vertical-align: middle; }
+    .ex-card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-bottom: 14px; }
+    .ex-meta { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 8px; }
+    .ex-tag { font-weight: 700; color: var(--accent); }
+    .ex-q { margin: 0 0 12px; font-size: 14px; }
+    details.sol { background: var(--subtle); border: 1px solid var(--line); border-radius: 9px; padding: 10px 14px; font-size: 13px; }
+    details.sol summary { cursor: pointer; font-weight: 600; color: var(--accent); list-style: none; user-select: none; }
+    details.sol summary::-webkit-details-marker { display: none; }
+    details.sol[open] summary { margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+    .en-box { margin-top: 8px; padding: 8px 10px; border-radius: 6px; background: var(--surface); border: 1px dashed var(--line); font-size: 12px; color: var(--muted); }
+    details.trap { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--warn); border-radius: 9px; padding: 11px 14px; margin-bottom: 10px; font-size: 13px; }
+    details.trap summary { cursor: pointer; font-weight: 600; list-style: none; }
+    details.trap summary::-webkit-details-marker { display: none; }
+    details.trap p { margin: 8px 0 0; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="top-row">
+        <div class="badges"><span class="pill">COS205 · Lecture 3</span><span class="pill-soft">零依赖独立手册 · 1月4日 Final</span></div>
+        <button id="theme-toggle" class="theme-btn" type="button">☀ / 🌙 切换主题</button>
+      </div>
+      <h1>连续时间傅里叶分析（CTFS &amp; CTFT）</h1>
+      <p class="lead">
+        打开频域大门：把信号分解为复指数 <span class="math">e<sup>j&omega;t</sup></span>，利用 LTI 系统的<strong>特征函数性质</strong>，把时域卷积彻底变成频域乘法 <span class="math">Y(&omega;)=X(&omega;)H(&omega;)</span>。
+      </p>
+    </header>
+
+    <div class="tab-bar">
+      <button class="tab-btn active" data-tab="t1" type="button">Tab 1｜特征函数与 CTFS（周期信号）</button>
+      <button class="tab-btn" data-tab="t2" type="button">Tab 2｜CTFT 性质与时频双实验室</button>
+      <button class="tab-btn" data-tab="t3" type="button">Tab 3｜LTI 频域滤波与期中连环题</button>
+    </div>
+
+    <!-- TAB 1 -->
+    <section id="t1" class="tab-panel active">
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第一段</span><h2>背景动机：为什么选 e<sup>j&omega;t</sup>？什么是 CTFS？</h2></div>
+        <div class="callout callout-def">
+          <div class="callout-title" style="color:var(--accent)">LTI 特征函数性质（Eigenfunction）</div>
+          输入复指数 <span class="math">x(t) = e<sup>j&omega;t</sup></span>，代入卷积得 <span class="mono">y(t) = &int; h(&tau;)e<sup>j&omega;(t&minus;&tau;)</sup>d&tau; = <strong>H(j&omega;) &middot; e<sup>j&omega;t</sup></strong></span>！<br/>
+          频率 <span class="math">&omega;</span> <strong>绝对不变</strong>，系统只乘了一个复数特征值 <span class="math">H(j&omega;)</span>（频率响应）。对实余弦 <span class="math">A cos(&omega;<sub>0</sub>t+&phi;)</span>，输出永远是 <strong style="color:var(--ok)">A|H(j&omega;<sub>0</sub>)| cos(&omega;<sub>0</sub>t + &phi; + &ang;H(j&omega;<sub>0</sub>))</strong>。
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>CTFS 核心要素（公式表已给定义）</th><th>数学公式</th><th>考试实战要点</th></tr></thead>
+            <tbody>
+              <tr><td><strong>综合 / 分析方程</strong></td><td class="mono">x(t)=&Sigma; a<sub>k</sub>e<sup>jk&omega;<sub>0</sub>t</sup> | a<sub>k</sub>=(1/T<sub>0</sub>)&int;<sub>T<sub>0</sub></sub> x(t)e<sup>&minus;jk&omega;<sub>0</sub>t</sup>dt</td><td>基频 <span class="math">&omega;<sub>0</sub> = 2&pi;/T<sub>0</sub> = 2&pi;f<sub>0</sub></span></td></tr>
+              <tr><td><strong>组合信号基频</strong></td><td class="mono">f<sub>0</sub> = GCD(f<sub>1</sub>, f<sub>2</sub>, &hellip;)</td><td>200 Hz + 600 Hz &rArr; 基频 200 Hz，600 Hz 是 3 次谐波</td></tr>
+              <tr><td><strong>单脉冲延拓捷径</strong></td><td class="mono">a<sub>k</sub> = (1/T<sub>0</sub>) X<sub>1</sub>(k&omega;<sub>0</sub>)</td><td>期中 Q1(e) 秒杀公式：直接采样单脉冲 CTFT！</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第二段</span><h2>方波谐波叠加实验室 + 欧拉法免积分 SOP</h2></div>
+        <div class="callout callout-sop">
+          <div class="callout-title" style="color:var(--ok)">免积分求 CTFS 系数 3 步 SOP</div>
+          看到 <span class="math">1 + sin(&omega;<sub>0</sub>t) + 2cos(&omega;<sub>0</sub>t) + e<sup>j(2&omega;<sub>0</sub>t+&pi;/4)</sup></span>：<strong>① 全用欧拉公式拆成 <span class="math">e<sup>jk&omega;<sub>0</sub>t</sup></span>；② 合并同阶 <span class="math">k</span>；③ 直接读出系数 <span class="math">a<sub>k</sub></span>！</strong>
+        </div>
+        <div class="card">
+          <div class="ctrl-row">
+            <strong>实验室 A（方波谐波合成）：</strong>
+            <span>拖动最大谐波 <span class="math">K</span> <input id="fs-k" type="range" min="1" max="25" step="2" value="5" style="width:140px"> <strong id="fs-k-val" class="mono" style="color:var(--accent)">K = 5</strong></span>
+            <span style="color:var(--muted)">高频谐波越少，跳变沿越圆滑！</span>
+          </div>
+          <div class="canvas-box"><canvas id="fs-canvas" height="195"></canvas></div>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第三段</span><h2>典型例题精讲（题显答藏）与找错</h2></div>
+        <div class="ex-card">
+          <div class="ex-meta"><span class="ex-tag">例题 1.1 · Tutorial 3 PPT-Quiz 1 &amp; 2</span><span class="mono" style="color:var(--muted)">特征值 + 免积分 CTFS</span></div>
+          <p class="ex-q">
+            (a) LTI 系统 <span class="math">y(t) = x(t&minus;3)</span>，输入 <span class="math">x(t) = e<sup>j2t</sup></span>，求特征函数与特征值；<br/>
+            (b) <strong>不作积分</strong>求 <span class="math">x(t) = 1 + sin(&omega;<sub>0</sub>t) + 2cos(&omega;<sub>0</sub>t) + e<sup>j(2&omega;<sub>0</sub>t+&pi;/4)</sup></span> 的所有非零 CTFS 系数 <span class="math">a<sub>k</sub></span>。
+          </p>
+          <details class="sol">
+            <summary>▸ 点击展开分步解析与考场规范作答</summary>
+            <div>
+              <strong>(a)</strong> <span class="math">y(t) = e<sup>j2(t&minus;3)</sup> = e<sup>&minus;j6</sup> e<sup>j2t</sup></span> &rArr; 特征函数 <span class="math">e<sup>j2t</sup></span>，特征值 <strong><span class="math">e<sup>&minus;j6</sup></span></strong>。<br/>
+              <strong>(b)</strong> 欧拉展开得 <span class="mono">a<sub>0</sub>=1, a<sub>1</sub>=1&minus;j/2, a<sub>&minus;1</sub>=1+j/2, a<sub>2</sub>=e<sup>j&pi;/4</sup></span>（注意 <span class="math">a<sub>&minus;2</sub>=0</span>，因含复指数项是复信号！）。
+            </div>
+          </details>
+        </div>
+        <details class="trap">
+          <summary>❌ 找错 1：“所有周期信号的 CTFS 系数一定满足共轭对称 a<sub>&minus;k</sub> = a<sub>k</sub><sup>*</sup>。”（点击纠错）</summary>
+          <p>✅ <strong>纠错：</strong>只有<strong>实信号</strong>才满足！若信号本身是复的（如单独含 <span class="math">e<sup>j2&omega;<sub>0</sub>t</sup></span>），不能套共轭对称。</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- TAB 2 -->
+    <section id="t2" class="tab-panel">
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第一段</span><h2>CTFT 定义与公式表没给的 7 大必背性质</h2></div>
+        <div class="callout callout-blind">
+          <div class="callout-title" style="color:var(--bad)">公式表盲区提示</div>
+          官方公式表只给了 CTFT 常用变换对，<strong>下面 7 条变换性质一个都没给，必须背熟！</strong>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>性质</th><th>时域</th><th>频域</th><th>直觉</th></tr></thead>
+            <tbody>
+              <tr><td><strong>时移</strong></td><td class="math">x(t&minus;t<sub>0</sub>)</td><td class="mono" style="color:var(--accent)">e<sup>&minus;j&omega;t<sub>0</sub></sup> X(&omega;)</td><td>只改相位，幅度谱不变</td></tr>
+              <tr><td><strong>频移</strong></td><td class="math">e<sup>j&omega;<sub>0</sub>t</sup> x(t)</td><td class="mono" style="color:var(--accent)">X(&omega;&minus;&omega;<sub>0</sub>)</td><td>频谱搬移到 &omega;<sub>0</sub></td></tr>
+              <tr><td><strong>缩放</strong></td><td class="math">x(a t)</td><td class="mono" style="color:var(--accent)">(1/|a|) X(&omega;/a)</td><td>时域窄 &hArr; 频域宽</td></tr>
+              <tr><td><strong>微分</strong></td><td class="math">dx(t)/dt</td><td class="mono" style="color:var(--accent)">j&omega; X(&omega;)</td><td>求导乘 j&omega;，放大高频</td></tr>
+              <tr><td><strong>卷积定理</strong></td><td class="math">x(t)*h(t)</td><td class="mono" style="color:var(--ok);font-weight:700">X(&omega;) H(&omega;)</td><td>时域卷积 = 频域相乘</td></tr>
+              <tr><td><strong>共轭对称</strong></td><td>实值 x(t)</td><td class="mono">X(&minus;&omega;) = X<sup>*</sup>(&omega;)</td><td>幅偶相奇</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第二段</span><h2>矩形 &harr; Sinc 时频宽窄反比交互实验室</h2></div>
+        <div class="card">
+          <div class="ctrl-row">
+            <strong>实验室 B（时间-带宽反比）：</strong>
+            <span>脉冲半宽 <span class="math">T<sub>1</sub></span> <input id="ft-t1" type="range" min="0.4" max="2.4" step="0.2" value="1.0" style="width:140px"> <strong id="ft-t1-val" class="mono" style="color:var(--ok)">T₁ = 1.0</strong></span>
+            <span style="color:var(--muted)">观察主瓣零点 <span class="math">&plusmn;&pi;/T<sub>1</sub></span> 反比移动</span>
+          </div>
+          <div class="canvas-box"><canvas id="ft-canvas" height="195"></canvas></div>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第三段</span><h2>典型例题精讲（题显答藏）与找错</h2></div>
+        <div class="ex-card">
+          <div class="ex-meta"><span class="ex-tag">例题 2.1 · Tutorial 3 PPT-Quiz 3 &amp; 4（组合性质求 CTFT）</span><span class="mono" style="color:var(--muted)">查表+性质</span></div>
+          <p class="ex-q">
+            求以下四个信号的 CTFT：<br/>
+            (1) <span class="math">e<sup>&minus;a|t|</sup> (a&gt;0)</span> &nbsp;|&nbsp; (2) <span class="math">e<sup>&minus;2(t&minus;1)</sup>u(t&minus;1)</span> &nbsp;|&nbsp; (3) <span class="math">d/dt [u(&minus;2&minus;t)+u(t&minus;2)]</span> &nbsp;|&nbsp; (4) <span class="math">sin(2&pi;t+&pi;/4)</span>
+          </p>
+          <details class="sol">
+            <summary>▸ 点击展开分步解析与答案</summary>
+            <div class="mono">
+              (1) 拆成 e<sup>&minus;at</sup>u(t)+e<sup>at</sup>u(&minus;t) &rArr; 1/(a+j&omega;) + 1/(a&minus;j&omega;) = <strong>2a/(a<sup>2</sup>+&omega;<sup>2</sup>)</strong><br/>
+              (2) e<sup>&minus;2t</sup>u(t) 右移 1 &rArr; <strong>e<sup>&minus;j&omega;</sup> / (2+j&omega;)</strong><br/>
+              (3) 先求导得 &minus;&delta;(t+2)+&delta;(t&minus;2) &rArr; &minus;e<sup>j2&omega;</sup>+e<sup>&minus;j2&omega;</sup> = <strong>&minus;2j sin(2&omega;)</strong><br/>
+              (4) 欧拉展开 &rArr; <strong>(&pi;/j)[e<sup>j&pi;/4</sup>&delta;(&omega;&minus;2&pi;) &minus; e<sup>&minus;j&pi;/4</sup>&delta;(&omega;+2&pi;)]</strong>
+            </div>
+          </details>
+        </div>
+        <details class="trap">
+          <summary>❌ 找错 2：“cos(600&pi;t) 的频率是 600 Hz；2cos(4&pi;t&minus;&pi;/3) 的正负冲激相位都是 &minus;&pi;/3。”（点击纠错）</summary>
+          <p>✅ <strong>纠错：</strong>两连坑！① 600&pi; 是角频率 &omega;，物理频率 <span class="math">f = 600&pi;/(2&pi;) = <strong>300 Hz</strong></span>；② 正负频率冲激相位<strong>互为共轭</strong>，+4&pi; 处是 <span class="math">&minus;&pi;/3</span>，&minus;4&pi; 处是 <span class="math">+&pi;/3</span>！</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- TAB 3 -->
+    <section id="t3" class="tab-panel">
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第一段</span><h2>LTI 频域滤波机制与物理直觉</h2></div>
+        <div class="callout callout-def">
+          <div class="callout-title" style="color:var(--accent)">频域滤波三句话</div>
+          1) <strong>绝不产生新频率</strong>（输入有 200 Hz 和 600 Hz，输出绝不会冒出 400 Hz）；<br/>
+          2) <strong>低通滤波器（LPF）</strong>衰减高频，使陡峭跳变沿变平滑（去噪但也可能模糊图像边缘）；<br/>
+          3) 周期信号过 LTI 系统：输出第 k 次谐波系数直接相乘 <strong class="mono">b<sub>k</sub> = a<sub>k</sub> &middot; H(k&omega;<sub>0</sub>)</strong>。
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第二段</span><h2>期中真题与 Tutorial 大题精讲（题显答藏）</h2></div>
+        <div class="ex-card">
+          <div class="ex-meta"><span class="ex-tag">例题 3.1 · 期中真题 Midterm Q1(d)(e)(f)</span><span class="mono" style="color:var(--muted)">18 marks</span></div>
+          <p class="ex-q">
+            已知 <span class="math">x(t)=u(t)&minus;u(t&minus;2)</span>，<span class="math">h(t)=e<sup>&minus;t</sup>u(t)</span>，周期延拓 <span class="math">w(t)=&Sigma; x(t&minus;4m)</span>。<br/>
+            (d) 求 <span class="math">X(&omega;)</span>；(e) 求 <span class="math">T<sub>0</sub>, &omega;<sub>0</sub></span> 及 <span class="math">a<sub>k</sub></span>；(f) 求 <span class="math">H(&omega;)</span> 并解释为何输出过渡比输入更平滑。
+          </p>
+          <details class="sol">
+            <summary>▸ 点击展开分步解析与考场规范英文作答</summary>
+            <div>
+              <strong>(d)</strong> 中心矩形(T<sub>1</sub>=1)右移 1 秒 &rArr; <span class="mono">X(&omega;) = (2sin(&omega;)/&omega;) e<sup>&minus;j&omega;</sup></span>。<br/>
+              <strong>(e)</strong> <span class="math">T<sub>0</sub>=4, &omega;<sub>0</sub>=&pi;/2</span>；<span class="mono">a<sub>0</sub>=1/2; a<sub>k</sub>=(1/4)X(k&pi;/2)=(sin(k&pi;/2)/(k&pi;))e<sup>&minus;jk&pi;/2</sup></span>。<br/>
+              <strong>(f)</strong> <span class="mono">H(&omega;)=1/(1+j&omega;)</span>，<span class="math">|H(&omega;)|=1/&radic;(1+&omega;<sup>2</sup>)</span>。
+              <div class="en-box"><strong>考场英文模板：</strong>Since |H(&omega;)| = 1/&radic;(1+&omega;<sup>2</sup>) decreases monotonically as |&omega;| increases, the system acts as a low-pass filter that attenuates high-frequency harmonics responsible for sharp transitions, resulting in a smoother output waveform.</div>
+            </div>
+          </details>
+        </div>
+
+        <div class="ex-card">
+          <div class="ex-meta"><span class="ex-tag">例题 3.2 · Tutorial 3 Q2（稳态正弦响应）</span><span class="mono" style="color:var(--muted)">经典必考</span></div>
+          <p class="ex-q">
+            实系统输入 <span class="math">x(t) = 2cos(2&pi;&middot;200t) + cos(2&pi;&middot;600t)</span>，已知 <span class="math">H(200)=0.5</span>，<span class="math">H(600)=0.25e<sup>&minus;j&pi;/2</sup></span>，不算卷积直接求稳态输出 <span class="math">y(t)</span>。
+          </p>
+          <details class="sol">
+            <summary>▸ 点击展开分步解析与答案</summary>
+            <div>
+              幅度乘 |H|、相位加 &ang;H：<br/>
+              <strong class="mono" style="color:var(--ok)">y(t) = 2(0.5)cos(400&pi;t) + 1(0.25)cos(1200&pi;t &minus; &pi;/2) = cos(400&pi;t) + 0.25cos(1200&pi;t &minus; &pi;/2)</strong>。
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      const cur = document.body.getAttribute('data-theme');
+      const isDark = cur === 'dark' || (!cur && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.body.setAttribute('data-theme', isDark ? 'light' : 'dark');
+      redrawAll();
+    });
+    function getColors() {
+      const s = getComputedStyle(document.body);
+      const g = (k, fb) => (s.getPropertyValue(k) || '').trim() || fb;
+      return { muted: g('--muted','#475569'), accent: g('--accent','#2563eb'), ok: g('--ok','#059669'), c3: g('--c3','#d97706') };
+    }
+    function prepCanvas(canvas, cssH) {
+      const dpr = window.devicePixelRatio || 1, w = Math.max(260, Math.floor(canvas.getBoundingClientRect().width));
+      canvas.width = w * dpr; canvas.height = cssH * dpr; canvas.style.height = cssH + 'px';
+      const ctx = canvas.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h: cssH };
+    }
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active'); document.getElementById(btn.dataset.tab).classList.add('active'); redrawAll();
+      });
+    });
+
+    let maxK = 5, T1 = 1.0;
+    function drawFS() {
+      const can = document.getElementById('fs-canvas'); if (!can || !can.offsetParent) return;
+      const { ctx, w, h } = prepCanvas(can, 195), C = getColors(), pL = 26, pR = 14, pT = 16, pB = 22;
+      const toX = t => pL + ((t + 2) / 4) * (w - pL - pR), toY = v => pT + ((1.35 - v) / 1.7) * (h - pT - pB);
+      ctx.clearRect(0, 0, w, h);
+      ctx.strokeStyle = C.muted; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(pL, toY(0)); ctx.lineTo(w - pR, toY(0)); ctx.moveTo(toX(0), pT); ctx.lineTo(toX(0), h - pB); ctx.stroke();
+      ctx.save(); ctx.strokeStyle = C.muted; ctx.globalAlpha = 0.45; ctx.setLineDash([4, 4]); ctx.lineWidth = 1.5; ctx.beginPath();
+      for (let i = 0; i <= 300; i++) { const t = -2 + (i / 300) * 4, v = (((t % 4) + 4) % 4) < 2 ? 1 : 0; if (i === 0) ctx.moveTo(toX(t), toY(v)); else ctx.lineTo(toX(t), toY(v)); }
+      ctx.stroke(); ctx.restore();
+      ctx.strokeStyle = C.accent; ctx.lineWidth = 2.4; ctx.beginPath();
+      for (let i = 0; i <= 350; i++) {
+        const t = -2 + (i / 350) * 4; let v = 0.5;
+        for (let k = 1; k <= maxK; k += 2) v += (2 / (k * Math.PI)) * Math.sin((k * Math.PI * t) / 2);
+        if (i === 0) ctx.moveTo(toX(t), toY(v)); else ctx.lineTo(toX(t), toY(v));
+      }
+      ctx.stroke();
+    }
+    function drawFT() {
+      const can = document.getElementById('ft-canvas'); if (!can || !can.offsetParent) return;
+      const { ctx, w, h } = prepCanvas(can, 195), C = getColors(), hw = Math.floor(w / 2) - 8;
+      ctx.clearRect(0, 0, w, h);
+      const panel = (ox, pw, title, xMin, xMax, yMin, yMax, col, fn) => {
+        const pL = ox + 8, pR = ox + pw - 8, pT = 22, pB = h - 20;
+        const toX = v => pL + ((v - xMin) / (xMax - xMin)) * (pR - pL), toY = v => pT + ((yMax - v) / (yMax - yMin)) * (pB - pT);
+        ctx.fillStyle = C.muted; ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(title, (pL + pR) / 2, 13);
+        ctx.strokeStyle = C.muted; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(pL, toY(0)); ctx.lineTo(pR, toY(0)); ctx.moveTo(toX(0), pT); ctx.lineTo(toX(0), pB); ctx.stroke();
+        ctx.strokeStyle = col; ctx.lineWidth = 2.4; ctx.beginPath();
+        for (let i = 0; i <= 250; i++) { const x = xMin + (i / 250) * (xMax - xMin); if (i === 0) ctx.moveTo(toX(x), toY(fn(x))); else ctx.lineTo(toX(x), toY(fn(x))); }
+        ctx.stroke();
+      };
+      panel(0, hw, `时域 rect: [-${T1.toFixed(1)}, ${T1.toFixed(1)}]`, -3, 3, -0.2, 1.3, C.ok, t => Math.abs(t) <= T1 ? 1 : 0);
+      panel(hw + 14, hw, `频域 Sinc: 零点 ±${(Math.PI / T1).toFixed(1)}`, -12, 12, -1.2, 5.2, C.c3, w0 => Math.abs(w0) < 1e-4 ? 2 * T1 : (2 * Math.sin(w0 * T1)) / w0);
+    }
+    document.getElementById('fs-k').addEventListener('input', e => { maxK = Number(e.target.value); document.getElementById('fs-k-val').textContent = `K = ${maxK}`; drawFS(); });
+    document.getElementById('ft-t1').addEventListener('input', e => { T1 = Number(e.target.value); document.getElementById('ft-t1-val').textContent = `T₁ = ${T1.toFixed(1)}`; drawFT(); });
+    function redrawAll() { drawFS(); drawFT(); }
+    redrawAll(); window.addEventListener('resize', redrawAll); window.addEventListener('themechange', redrawAll);
+  </script>
+</body>
+</html>
