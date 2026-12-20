@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ADS205 · Phase 5 考前总表、找错总库与全真 Final 模拟卷</title>
+  <style>
+    :root {
+      --m-bg: var(--background, #f8fafc); --m-surface: var(--card, #ffffff); --m-subtle: var(--content, #f1f5f9);
+      --m-border: var(--border, #e2e8f0); --m-fg: var(--foreground, #0f172a); --m-muted: var(--muted-foreground, #475569);
+      --m-primary: var(--primary, #2563eb); --m-primary-fg: var(--primary-foreground, #ffffff);
+      --m-c1: #2563eb; --m-c2: #0d9488; --m-c3: #7c3aed; --m-ok: #16a34a; --m-warn: #d97706; --m-err: #dc2626;
+      --m-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --m-bg: var(--background, #0b1120); --m-surface: var(--card, #111827); --m-subtle: var(--content, #1e293b);
+        --m-border: var(--border, #334155); --m-fg: var(--foreground, #f1f5f9); --m-muted: var(--muted-foreground, #94a3b8);
+        --m-primary: var(--primary, #3b82f6); --m-primary-fg: #ffffff;
+        --m-c1: #60a5fa; --m-c2: #2dd4bf; --m-c3: #a78bfa; --m-ok: #4ade80; --m-warn: #fbbf24; --m-err: #f87171;
+        --m-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+      }
+    }
+    html[data-theme="light"] {
+      --m-bg: #f8fafc; --m-surface: #ffffff; --m-subtle: #f1f5f9; --m-border: #e2e8f0;
+      --m-fg: #0f172a; --m-muted: #475569; --m-primary: #2563eb; --m-primary-fg: #ffffff;
+      --m-c1: #2563eb; --m-c2: #0d9488; --m-c3: #7c3aed; --m-ok: #16a34a; --m-warn: #d97706; --m-err: #dc2626;
+    }
+    html[data-theme="dark"] {
+      --m-bg: #0b1120; --m-surface: #111827; --m-subtle: #1e293b; --m-border: #334155;
+      --m-fg: #f1f5f9; --m-muted: #94a3b8; --m-primary: #3b82f6; --m-primary-fg: #ffffff;
+      --m-c1: #60a5fa; --m-c2: #2dd4bf; --m-c3: #a78bfa; --m-ok: #4ade80; --m-warn: #fbbf24; --m-err: #f87171;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; padding: 0; background: var(--m-bg); color: var(--m-fg); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; font-size: 14px; line-height: 1.7; -webkit-font-smoothing: antialiased; }
+    .container { max-width: 900px; margin: 0 auto; padding: 28px 20px 64px; }
+    h1 { font-size: 1.75rem; line-height: 1.3; margin: 10px 0 8px; letter-spacing: -0.02em; }
+    h2 { font-size: 1.18rem; line-height: 1.35; margin: 0; }
+    p { margin: 0; } ul, ol { margin: 0; padding-left: 1.25rem; } li { margin-bottom: 5px; } li:last-child { margin-bottom: 0; }
+    a.back-link { color: var(--m-primary); text-decoration: none; font-size: 12.5px; font-weight: 600; }
+    a.back-link:hover { text-decoration: underline; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .muted { color: var(--m-muted); } .small { font-size: 12.5px; } .bold { font-weight: 700; }
+
+    header { border-bottom: 1px solid var(--m-border); padding-bottom: 18px; margin-bottom: 24px; }
+    .header-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--m-primary); color: var(--m-primary-fg); }
+    .theme-toggle { padding: 5px 11px; border-radius: 8px; border: 1px solid var(--m-border); background: var(--m-surface); color: var(--m-fg); font-size: 12px; font-weight: 500; cursor: pointer; }
+    .tabs { display: flex; gap: 8px; overflow-x: auto; white-space: nowrap; padding: 14px 0 4px; }
+    .tab-btn { padding: 8px 14px; border-radius: 9px; border: 1px solid var(--m-border); background: var(--m-surface); color: var(--m-fg); font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.16s ease; }
+    .tab-btn[aria-selected="true"] { background: var(--m-primary); color: var(--m-primary-fg); border-color: var(--m-primary); }
+    .tab-panel { display: flex; flex-direction: column; gap: 22px; }
+    .tab-panel.hidden { display: none; }
+
+    .card { background: var(--m-surface); border: 1px solid var(--m-border); border-radius: 14px; padding: 22px; box-shadow: var(--m-shadow); display: flex; flex-direction: column; gap: 16px; }
+    .card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .tag { font-size: 12px; padding: 2px 9px; border-radius: 6px; background: var(--m-subtle); border: 1px solid var(--m-border); color: var(--m-muted); }
+    .box-blind { border-left: 4px solid var(--m-warn); border-radius: 0 10px 10px 0; padding: 14px 16px; background: var(--m-subtle); display: flex; flex-direction: column; gap: 8px; }
+    .chip { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.88em; padding: 1px 6px; border-radius: 5px; background: var(--m-surface); border: 1px solid var(--m-border); }
+
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 9px 11px; border: 1px solid var(--m-border); text-align: left; vertical-align: top; }
+    th { background: var(--m-subtle); font-weight: 600; } td { background: var(--m-surface); }
+    .center { text-align: center; }
+
+    .example-card { background: var(--m-subtle); border: 1px solid var(--m-border); border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+    .example-q { background: var(--m-surface); border: 1px solid var(--m-border); border-radius: 9px; padding: 13px 15px; font-size: 13.5px; line-height: 1.65; }
+    details.ans-box { background: var(--m-surface); border: 1px solid var(--m-border); border-radius: 9px; padding: 11px 14px; }
+    details.ans-box summary { cursor: pointer; font-weight: 600; font-size: 13px; color: var(--m-primary); list-style: none; display: flex; align-items: center; gap: 6px; }
+    details.ans-box summary::before { content: "▸"; display: inline-block; transition: transform 0.15s; }
+    details.ans-box[open] summary::before { transform: rotate(90deg); }
+    details.ans-box .ans-body { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--m-border); display: flex; flex-direction: column; gap: 9px; font-size: 13px; }
+    .en-template { background: var(--m-subtle); border-left: 3px solid var(--m-ok); border-radius: 0 7px 7px 0; padding: 9px 12px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12.5px; line-height: 1.6; }
+
+    details.trap-box { background: var(--m-surface); border: 1px solid var(--m-border); border-left: 4px solid var(--m-err); border-radius: 0 9px 9px 0; padding: 11px 14px; }
+    details.trap-box summary { cursor: pointer; font-weight: 600; font-size: 13px; }
+    details.trap-box .trap-body { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--m-border); font-size: 13px; color: var(--m-muted); display: flex; flex-direction: column; gap: 6px; }
+
+    .svg-wrap { width: 100%; overflow-x: auto; background: var(--m-surface); border: 1px solid var(--m-border); border-radius: 10px; padding: 12px; }
+    svg text { user-select: none; }
+    .c-ok { color: var(--m-ok); } .c-err { color: var(--m-err); } .c-warn { color: var(--m-warn); } .c-pri { color: var(--m-primary); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-top">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <a class="back-link" href="./index.html">← 返回总目录</a>
+          <span class="badge">ADS205 · Phase 5 / 5 · 考前冲刺</span>
+          <span class="small muted">Lecture 12 Review 完整覆盖 · 12 月 30 日 Final 决胜</span>
+        </div>
+        <button id="themeBtn" class="theme-toggle" type="button">🌓 切换亮/暗主题</button>
+      </div>
+      <h1>考前终极速查表、找错总库与全真 Final 模拟卷</h1>
+      <p class="muted" style="font-size:13.5px;">
+        把 Lecture 12 Review 里老师专门留问号的<strong>语言层级区分</strong>、<strong>四类语言封闭性总表</strong>、全学期<strong>十大找错陷阱</strong>与一套<strong>100 分全真模拟卷</strong>一网打尽！
+      </p>
+
+      <nav class="tabs" role="tablist">
+        <button role="tab" aria-selected="true" data-tab="tab1" class="tab-btn">Tab 1 · 语言层级与区分反例</button>
+        <button role="tab" aria-selected="false" data-tab="tab2" class="tab-btn">Tab 2 · 封闭性终极总表 (L12 P26)</button>
+        <button role="tab" aria-selected="false" data-tab="tab3" class="tab-btn">Tab 3 · 十大找错陷阱总库</button>
+        <button role="tab" aria-selected="false" data-tab="tab4" class="tab-btn">Tab 4 · 全真 Final 模拟卷 (100 分)</button>
+      </nav>
+    </header>
+
+    <!-- ==================== TAB 1: LANGUAGE HIERARCHY ==================== -->
+    <section id="tab1" class="tab-panel">
+      <div class="card">
+        <div class="card-head">
+          <h2>一、语言层级全景图（Lecture 12 P36 核心要求）</h2>
+          <span class="tag">必背同心圆</span>
+        </div>
+
+        <div class="svg-wrap">
+          <svg viewBox="0 0 740 310" style="width:100%; min-width:520px; height:auto; display:block;">
+            <!-- Concentric rounded rects -->
+            <rect x="10" y="10" width="720" height="290" rx="18" fill="var(--m-subtle)" stroke="var(--m-muted)" stroke-width="1.6" />
+            <text x="30" y="34" fill="var(--m-fg)" font-size="13" font-weight="700">All Languages (不可数无穷 · 代表: Ā_TM, EQ_TM)</text>
+
+            <rect x="35" y="48" width="670" height="238" rx="16" fill="var(--m-surface)" stroke="var(--m-c3)" stroke-width="1.8" />
+            <text x="55" y="72" fill="var(--m-c3)" font-size="13" font-weight="700">Turing-Recognizable (TM / NTM / k-tape TM · 代表: A_TM, H_TM)</text>
+
+            <rect x="65" y="88" width="610" height="184" rx="14" fill="var(--m-subtle)" stroke="var(--m-c1)" stroke-width="1.8" />
+            <text x="85" y="112" fill="var(--m-c1)" font-size="13" font-weight="700">Decidable (TM Decider · 代表: {0ⁿ1ⁿ2ⁿ}, {ww}, A_DFA, A_CFG, E_CFG)</text>
+
+            <rect x="100" y="128" width="540" height="130" rx="12" fill="var(--m-surface)" stroke="var(--m-c2)" stroke-width="1.8" />
+            <text x="120" y="152" fill="var(--m-c2)" font-size="13" font-weight="700">Context-Free (CFG / NPDA · 代表: {0ⁿ1ⁿ}, {wwᴿ})</text>
+
+            <rect x="145" y="168" width="450" height="76" rx="10" fill="var(--m-subtle)" stroke="var(--m-ok)" stroke-width="1.8" />
+            <text x="165" y="191" fill="var(--m-ok)" font-size="13" font-weight="700">Regular (DFA / NFA / Regex · 代表: 0*1*, (0∪1)*01)</text>
+
+            <rect x="235" y="202" width="270" height="32" rx="8" fill="var(--m-surface)" stroke="var(--m-warn)" stroke-width="1.6" />
+            <text x="370" y="223" text-anchor="middle" fill="var(--m-warn)" font-size="12.5" font-weight="700">Finite (有限语言 · 如 ∅, {ε}, {0,11})</text>
+          </svg>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>区分哪两层？</th><th>必背经典代表语言</th><th>用什么定理/工具区分？</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="bold">Regular \ Finite</td>
+                <td class="mono">{0}*</td>
+                <td class="small">正则且含无限多个串（长度任意大）</td>
+              </tr>
+              <tr>
+                <td class="bold">CFL \ Regular</td>
+                <td class="mono">{0ⁿ1ⁿ | n ≥ 0}</td>
+                <td class="small"><strong>Regular Pumping Lemma</strong> 证非正则；CFG <span class="mono">S → 0S1 | ε</span> 证是 CFL</td>
+              </tr>
+              <tr>
+                <td class="bold">Decidable \ CFL</td>
+                <td class="mono">{0ⁿ1ⁿ2ⁿ | n ≥ 0} 或 {ww}</td>
+                <td class="small"><strong>CFL Pumping Lemma</strong> 证非 CFL；容易写 TM Decider 逐个划掉匹配字符</td>
+              </tr>
+              <tr>
+                <td class="bold">Recognizable \ Decidable</td>
+                <td class="mono">A_TM, H_TM</td>
+                <td class="small">UTM 模拟证可识别；<strong>对角化 / 归约</strong>证不可判定</td>
+              </tr>
+              <tr>
+                <td class="bold">All \ Recognizable</td>
+                <td class="mono">Ā_TM, EQ_TM</td>
+                <td class="small"><strong>Decidable ⟺ Rec + co-Rec</strong> 证 <span class="mono">Ā_TM</span> 不可识别；计数法证绝大多数语言不可识别</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: CLOSURE PROPERTIES TABLE ==================== -->
+    <section id="tab2" class="tab-panel hidden">
+      <div class="card">
+        <div class="card-head">
+          <h2>一、四类语言封闭性终极速查表（L12 P26 留白题全解！）</h2>
+          <span class="tag">考前 5 分钟必扫</span>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>语言类别</th>
+                <th class="center">并 (∪)</th>
+                <th class="center">交 (∩)</th>
+                <th class="center">补 (Complement)</th>
+                <th class="center">连接 (∘)</th>
+                <th class="center">星闭包 (*)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="bold">Regular</td>
+                <td class="center c-ok bold">✓</td>
+                <td class="center c-ok bold">✓ (Product DFA)</td>
+                <td class="center c-ok bold">✓ (Complete DFA)</td>
+                <td class="center c-ok bold">✓</td>
+                <td class="center c-ok bold">✓</td>
+              </tr>
+              <tr>
+                <td class="bold">Context-Free (CFL)</td>
+                <td class="center c-ok bold">✓</td>
+                <td class="center c-err bold">✗ (aⁿbⁿcⁿ)</td>
+                <td class="center c-err bold">✗ (德摩根律)</td>
+                <td class="center c-ok bold">✓</td>
+                <td class="center c-ok bold">✓</td>
+              </tr>
+              <tr>
+                <td class="bold">Turing-Decidable</td>
+                <td class="center c-ok bold">✓</td>
+                <td class="center c-ok bold">✓</td>
+                <td class="center c-ok bold">✓ (翻转 q_a/q_r)</td>
+                <td class="center c-ok bold">✓</td>
+                <td class="center c-ok bold">✓</td>
+              </tr>
+              <tr>
+                <td class="bold">Turing-Recognizable</td>
+                <td class="center c-ok bold">✓ (并行交错跑)</td>
+                <td class="center c-ok bold">✓ (串行先后跑)</td>
+                <td class="center c-err bold">✗ (A_TM vs Ā_TM)</td>
+                <td class="center c-ok bold">✓ (NTM 猜切点)</td>
+                <td class="center c-ok bold">✓ (NTM 猜切分)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="box-blind">
+          <div class="bold c-warn">⚠️ L12 P26 灵魂拷问：Turing-recognizable 的“并”和“交”证明有何不同？</div>
+          <ul class="small muted">
+            <li><strong>交集 A ∩ B（串行就行）</strong>：先跑 <span class="mono">M_A(w)</span>，若接受再跑 <span class="mono">M_B(w)</span>，也接受才接受！如果 <span class="mono">M_A</span> 死循环，说明 <span class="mono">w ∉ A</span>，本来就不在 <span class="mono">A ∩ B</span> 里，死循环完全合规！</li>
+            <li><strong>并集 A ∪ B（必须并行交错跑！）</strong>：不能先跑完 <span class="mono">M_A</span> 再跑 <span class="mono">M_B</span>！因为万一 <span class="mono">w ∉ A</span> 但 <span class="mono">w ∈ B</span>，如果 <span class="mono">M_A</span> 死循环，串行永远轮不到 <span class="mono">M_B</span>！必须交替跑 1 步 <span class="mono">M_A</span>、1 步 <span class="mono">M_B</span>，任一接受就立刻接受！</li>
+            <li><strong>补集（不封闭！）</strong>：<span class="mono">A_TM</span> 是 Turing-recognizable，但它的补集 <span class="mono">Ā_TM</span> 不是！</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: TOP 10 DEBUGGING TRAPS ==================== -->
+    <section id="tab3" class="tab-panel hidden">
+      <div class="card">
+        <div class="card-head">
+          <h2>一、全学期“找错题”十大经典陷阱总库（逐条点开自测！）</h2>
+          <span class="tag">ICT1 + ICT2 + Mock 精华</span>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <details class="trap-box"><summary>1. ❌ 写 “ε ∈ Σ” 或 “∅* = ∅”</summary><div class="trap-body">✅ <span class="mono">ε</span> 是串不是符号（<span class="mono">ε ∉ Σ, ε ∈ Σ*</span>）；<span class="mono">∅* = {ε}</span>（<span class="mono">k=0</span> 永远贡献 <span class="mono">ε</span>）。</div></details>
+          <details class="trap-box"><summary>2. ❌ “NFA 缺出边时停在原地” 或 “直接翻转 NFA 终态求补集”</summary><div class="trap-body">✅ 缺出边 = 该分支死亡；求补集必须先转成 <strong>Complete DFA</strong> 再翻转。</div></details>
+          <details class="trap-box"><summary>3. ❌ Regular Pumping Lemma 选了不在语言里的串（如对 0ⁿ1²ⁿ 选 0ᵖ1ᵖ）或只测一种拆分</summary><div class="trap-body">✅ 选串必须 <span class="mono">s ∈ L</span> 且 <span class="mono">|s| ≥ p</span>；拆分必须覆盖<strong>所有</strong>满足 <span class="mono">|xy|≤p, |y|&gt;0</span> 的拆法。</div></details>
+          <details class="trap-box"><summary>4. ❌ CFL Pumping Lemma 写 “only one string” 或 “different split for each i”</summary><div class="trap-body">✅ 必须对<strong>所有</strong>长度 ≥ p 的串成立，且<strong>同一个拆分</strong>对所有 <span class="mono">i ≥ 0</span> 同时成立。</div></details>
+          <details class="trap-box"><summary>5. ❌ 确定性模拟 NTM 时用 DFS（深度优先）</summary><div class="trap-body">✅ 必须用 <strong>BFS（广度优先）</strong>，否则会卡死在无限分支里永远找不到浅层的接受节点。</div></details>
+          <details class="trap-box"><summary>6. ❌ 单带模拟双带 TM 时先改写带 1 再用新符号查表</summary><div class="trap-body">✅ 必须<strong>先读并存下两带旧符号</strong>，查表选定转移后，再统一写入与移动。</div></details>
+          <details class="trap-box"><summary>7. ❌ 交换一般 TM 或 NTM 的 q_a 与 q_r 就能得到补集 L̄(M)</summary><div class="trap-body">✅ 错！对 TM 而言 <strong>loop 的串交换后依然 loop</strong>；对 NTM 而言多分支下原机和交换机可能同时接受同一个串！只有 <strong>Deterministic Decider</strong> 才行。</div></details>
+          <details class="trap-box"><summary>8. ❌ 跑 Decider D_W(⟨M,w,k⟩) 遍历 k=0,1,2… 就能判定 HALT_TM</summary><div class="trap-body">✅ 错！如果 <span class="mono">M</span> 在 <span class="mono">w</span> 上不停机，所有 <span class="mono">k</span> 都会拒绝，外层循环永不停机——这只是 Recognizer，不是 Decider！</div></details>
+          <details class="trap-box"><summary>9. ❌ 认为 “A ≤_m B 且 A 可判定 ⇒ B 可判定” 或 “A ≤_T B 且 B 可识别 ⇒ A 可识别”</summary><div class="trap-body">✅ 两者全错！反例分别是 <span class="mono">∅ ≤_m A_TM</span> 和 <span class="mono">Ā_TM ≤_T A_TM</span>。</div></details>
+          <details class="trap-box"><summary>10. ❌ 对平凡性质（如 L(M) ⊆ Σ*）或语法性质（如状态数 ≤ 10、4 步内接受 ε）套用 Rice's Theorem</summary><div class="trap-body">✅ Rice's Theorem 必须同时验证 <strong>① 非平凡（非空且非全集）</strong> + <strong>② 仅依赖语言 L(M)</strong>！</div></details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: FULL MOCK FINAL EXAM ==================== -->
+    <section id="tab4" class="tab-panel hidden">
+      <div class="card">
+        <div class="card-head">
+          <h2>全真 Final 模拟卷（6 道大题 · 100 分 · 建议限时 90–120 分钟）</h2>
+          <span class="tag">严格对标 Chunchuan Lyu 风格</span>
+        </div>
+        <p class="small muted">闭卷独立写在草稿纸上，全部做完再逐题展开下方官方风格 Marking Scheme 对答案估分！</p>
+
+        <!-- Q1 -->
+        <div class="example-card">
+          <div class="bold c-pri">Question 1 · Regular Languages &amp; NFA Trace (16 Marks)</div>
+          <div class="example-q">
+            (a) Let <span class="chip">N</span> over <span class="chip">{0,1}</span> have start state <span class="chip">q0</span>, accepting state <span class="chip">q2</span>, and transitions: <span class="mono">q0: 0→{q0,q1}, 1→{q0}, ε→∅</span>; <span class="mono">q1: 0→∅, 1→{q2}, ε→{q2}</span>; <span class="mono">q2: 0→∅, 1→{q2}, ε→∅</span>. Trace <span class="chip">101</span> and state whether <span class="chip">N</span> accepts it. <strong>(8 Marks)</strong><br/>
+            (b) Use the Pumping Lemma to prove <span class="chip">L = { 0^n 1^(n+2) | n ≥ 0 }</span> is not regular. <strong>(8 Marks)</strong>
+          </div>
+          <details class="ans-box">
+            <summary>展开 Question 1 Marking Scheme</summary>
+            <div class="ans-body">
+              <div class="en-template">
+                (a) Start: ε-closure({q0}) = {q0}. (2m)<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;Read 1: {q0} → {q0}. (2m)<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;Read 0: {q0, q1} → ε-closure → {q0, q1, q2}. (2m)<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;Read 1: {q0, q2} → {q0, q2}. Since q2 ∈ {q0, q2}, ACCEPT (Yes). (2m)<br/><br/>
+                (b) Assume L regular with pumping length p ≥ 1. Choose s = 0^p 1^(p+2) ∈ L (|s| = 2p+2 ≥ p). (3m)<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;For any split s = xyz with |xy| ≤ p and |y| &gt; 0, y = 0^k (1 ≤ k ≤ p). (2m)<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;Pump up i = 2: xy²z = 0^(p+k) 1^(p+2). Since (p+k)+2 ≠ p+2 (k ≥ 1), xy²z ∉ L. Contradiction! (3m)
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <!-- Q2 -->
+        <div class="example-card">
+          <div class="bold c-pri">Question 2 · CFG, CNF &amp; CFL Closure (16 Marks)</div>
+          <div class="example-q">
+            (a) Convert <span class="chip">S → aSb | ε</span> into Chomsky Normal Form (CNF). <strong>(8 Marks)</strong><br/>
+            (b) Prove or disprove: the complement of every context-free language is context-free. (You may assume CFLs are closed under union, and that intersection of two CFLs is not always context-free.) <strong>(8 Marks)</strong>
+          </div>
+          <details class="ans-box">
+            <summary>展开 Question 2 Marking Scheme</summary>
+            <div class="ans-body">
+              <div class="en-template">
+                (a) New start S0 → S. Remove S → ε ⇒ S0 → S | ε, S → aSb | ab. Remove unit S0 → S ⇒ S0 → aSb | ab | ε.<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;Introduce A → a, B → b, Y → SB:<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;S0 → AY | AB | ε; &nbsp; S → AY | AB; &nbsp; Y → SB; &nbsp; A → a; &nbsp; B → b. (8m)<br/><br/>
+                (b) False. Suppose for contradiction CFLs were closed under complement.<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;Then for any CFLs L₁, L₂, by De Morgan's law L₁ ∩ L₂ = complement(complement(L₁) ∪ complement(L₂)).<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;Since CFLs are closed under union, L₁ ∩ L₂ would always be a CFL, contradicting the given fact! (8m)
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <!-- Q3 -->
+        <div class="example-card">
+          <div class="bold c-pri">Question 3 · Turing Machine Variants &amp; Debugging (16 Marks)</div>
+          <div class="example-q">
+            (a) Let <span class="chip">M</span> be a deterministic TM that accepts <span class="chip">{00}</span>, rejects <span class="chip">{1}</span>, and loops on all other inputs. Let <span class="chip">M'</span> be obtained by swapping <span class="chip">q_acc</span> and <span class="chip">q_rej</span>. Give <span class="chip">L(M')</span> and <span class="chip">L̄(M)</span>. <strong>(6 Marks)</strong><br/>
+            (b) To show <span class="chip">L₁ ∪ L₂</span> is Turing-recognizable when <span class="chip">M₁, M₂</span> recognize <span class="chip">L₁, L₂</span>, a student writes:<br/>
+            1. On input <span class="mono">w</span>, run <span class="mono">M₁</span> on <span class="mono">w</span>; if it accepts, accept.<br/>
+            2. Otherwise run <span class="mono">M₂</span> on <span class="mono">w</span>; if it accepts, accept; else reject.<br/>
+            Is this valid? If not, give the first invalid step and replace only that step (or state the minimal fix). <strong>(10 Marks)</strong>
+          </div>
+          <details class="ans-box">
+            <summary>展开 Question 3 Marking Scheme</summary>
+            <div class="ans-body">
+              <div class="en-template">
+                (a) L(M') = {1} (3m); &nbsp; L̄(M) = Σ* \ {00} (3m).<br/><br/>
+                (b) Invalid (2m). First invalid step: Step 1 (2m).<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;Fix: Run M₁ and M₂ on w in parallel (interleaving their steps, 1 step each). Accept as soon as either M₁ or M₂ accepts. (6m)
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <!-- Q4 -->
+        <div class="example-card">
+          <div class="bold c-pri">Question 4 · Decidability &amp; Diagonalization (18 Marks)</div>
+          <div class="example-q">
+            (a) Write pseudocode for a decider for <span class="chip">L_step = { ⟨M, w, k⟩ : M halts on w in at most k transitions }</span> (<span class="chip">k ≥ 0</span>). <strong>(8 Marks)</strong><br/>
+            (b) Explain concisely why <span class="chip">Ā_TM</span> is NOT Turing-recognizable, assuming <span class="chip">A_TM</span> is Turing-recognizable and undecidable. <strong>(10 Marks)</strong>
+          </div>
+          <details class="ans-box">
+            <summary>展开 Question 4 Marking Scheme</summary>
+            <div class="ans-body">
+              <div class="en-template">
+                (a) Initialize M on w.<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;if M is already in q_acc or q_rej: accept<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;for i = 1, ..., k:<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;execute one transition of M<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;if M has halted: accept<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;reject (8m)<br/><br/>
+                (b) Suppose for contradiction Ā_TM is Turing-recognizable. Since A_TM is also Turing-recognizable, by the theorem (L is decidable ⟺ L and L̄ are both Turing-recognizable), A_TM would be decidable. Contradiction! Hence Ā_TM is not Turing-recognizable. (10m)
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <!-- Q5 -->
+        <div class="example-card">
+          <div class="bold c-pri">Question 5 · Mapping &amp; Turing Reductions (18 Marks)</div>
+          <div class="example-q">
+            (a) Prove or disprove: if <span class="chip">A ≤_T B</span> and <span class="chip">B</span> is Turing-recognizable, then <span class="chip">A</span> is Turing-recognizable. <strong>(8 Marks)</strong><br/>
+            (b) Give a mapping reduction proving <span class="chip">A_TM ≤_m ALL_TM</span>, where <span class="chip">ALL_TM = { ⟨M⟩ : L(M) = Σ* }</span>, and deduce whether <span class="chip">ALL_TM</span> is decidable. <strong>(10 Marks)</strong>
+          </div>
+          <details class="ans-box">
+            <summary>展开 Question 5 Marking Scheme</summary>
+            <div class="ans-body">
+              <div class="en-template">
+                (a) False (2m). Counterexample: A = Ā_TM (not recognizable), B = A_TM (recognizable) (3m).<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;Oracle TM R^B on input x queries B-oracle on x and outputs the opposite answer ⇒ Ā_TM ≤_T A_TM. (3m)<br/><br/>
+                (b) Define f(⟨M, w⟩) = ⟨M'⟩, where M' on any input x: ignores x, runs M on w, and accepts iff M accepts w.<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;- If ⟨M, w⟩ ∈ A_TM, M accepts w, so M' accepts every x ⇒ L(M') = Σ* ⇒ ⟨M'⟩ ∈ ALL_TM.<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;- If ⟨M, w⟩ ∉ A_TM, M does not accept w, so M' accepts no x ⇒ L(M') = ∅ ≠ Σ* ⇒ ⟨M'⟩ ∉ ALL_TM.<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;Thus A_TM ≤_m ALL_TM. Since A_TM is undecidable, ALL_TM is undecidable. (10m)
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <!-- Q6 -->
+        <div class="example-card">
+          <div class="bold c-pri">Question 6 · Rice's Theorem &amp; Debugging (16 Marks)</div>
+          <div class="example-q">
+            (a) Use Rice's theorem to prove that <span class="chip">NONEMPTY_TM = { ⟨M⟩ : L(M) ≠ ∅ }</span> is undecidable, explicitly verifying both hypotheses. <strong>(10 Marks)</strong><br/>
+            (b) Let <span class="chip">Q = { ⟨M⟩ : M moves its head left at least once on input ε }</span>. Can we apply Rice's theorem directly to <span class="chip">Q</span>? Justify briefly. <strong>(6 Marks)</strong>
+          </div>
+          <details class="ans-box">
+            <summary>展开 Question 6 Marking Scheme</summary>
+            <div class="ans-body">
+              <div class="en-template">
+                (a) 1. Nontriviality: Let M₁ accept all strings (L(M₁) = Σ* ≠ ∅ ⇒ ⟨M₁⟩ ∈ NONEMPTY_TM); let M₂ reject all strings (L(M₂) = ∅ ⇒ ⟨M₂⟩ ∉ NONEMPTY_TM). (4m)<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;2. Semantic property: If L(M₁) = L(M₂), then L(M₁) ≠ ∅ ⟺ L(M₂) ≠ ∅, so ⟨M₁⟩ ∈ NONEMPTY_TM ⟺ ⟨M₂⟩ ∈ NONEMPTY_TM. (4m)<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;By Rice's theorem, NONEMPTY_TM is undecidable. (2m)<br/><br/>
+                (b) No (2m). Moving left is an implementation/behavioural property, NOT a semantic property of L(M): two TMs can recognize the same language {ε}, one accepting immediately without moving left and another moving right then left before accepting. (4m)
+              </div>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.setAttribute('data-theme', (cur ? cur === 'dark' : prefersDark) ? 'light' : 'dark');
+    });
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const panels = document.querySelectorAll('.tab-panel');
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        tabBtns.forEach(b => b.setAttribute('aria-selected', 'false'));
+        btn.setAttribute('aria-selected', 'true');
+        panels.forEach(p => p.classList.toggle('hidden', p.id !== btn.dataset.tab));
+      });
+    });
+  </script>
+</body>
+</html>

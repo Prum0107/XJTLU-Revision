@@ -3,57 +3,188 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ADS205 — Theory of Computation (2026) | XJTLU Revision</title>
+  <title>ADS205 Final 完整精讲手册 · 总目录</title>
   <style>
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
-      background: #f7f8fb;
-      color: #141824;
-      display: grid;
-      place-items: center;
-      min-height: 100vh;
-      padding: 24px;
+    :root {
+      --m-bg: var(--background, #f8fafc); --m-surface: var(--card, #ffffff); --m-subtle: var(--content, #f1f5f9);
+      --m-border: var(--border, #e2e8f0); --m-fg: var(--foreground, #0f172a); --m-muted: var(--muted-foreground, #475569);
+      --m-primary: var(--primary, #2563eb); --m-primary-fg: var(--primary-foreground, #ffffff);
+      --m-ok: #16a34a; --m-warn: #d97706;
+      --m-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
     }
-    .card {
-      max-width: 560px;
-      background: #fff;
-      border: 1px solid #e5e7ef;
-      border-radius: 14px;
-      padding: 32px;
-      box-shadow: 0 4px 16px rgba(20, 24, 36, 0.05);
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --m-bg: var(--background, #0b1120); --m-surface: var(--card, #111827); --m-subtle: var(--content, #1e293b);
+        --m-border: var(--border, #334155); --m-fg: var(--foreground, #f1f5f9); --m-muted: var(--muted-foreground, #94a3b8);
+        --m-primary: var(--primary, #3b82f6); --m-primary-fg: #ffffff;
+        --m-ok: #4ade80; --m-warn: #fbbf24;
+        --m-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+      }
     }
-    .badge {
-      display: inline-block;
-      font-size: 0.78rem;
-      font-weight: 600;
-      padding: 3px 10px;
-      border-radius: 999px;
-      background: #eef1fb;
-      color: #2e3b8e;
-      margin-bottom: 12px;
+    html[data-theme="light"] {
+      --m-bg: #f8fafc; --m-surface: #ffffff; --m-subtle: #f1f5f9; --m-border: #e2e8f0;
+      --m-fg: #0f172a; --m-muted: #475569; --m-primary: #2563eb; --m-primary-fg: #ffffff; --m-ok: #16a34a; --m-warn: #d97706;
     }
-    h1 { margin: 0 0 6px; font-size: 1.6rem; }
-    p { color: #5b6376; line-height: 1.65; }
-    a {
-      display: inline-block;
-      margin-top: 12px;
-      color: #2e3b8e;
-      font-weight: 600;
-      text-decoration: none;
+    html[data-theme="dark"] {
+      --m-bg: #0b1120; --m-surface: #111827; --m-subtle: #1e293b; --m-border: #334155;
+      --m-fg: #f1f5f9; --m-muted: #94a3b8; --m-primary: #3b82f6; --m-primary-fg: #ffffff; --m-ok: #4ade80; --m-warn: #fbbf24;
     }
-    a:hover { text-decoration: underline; }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; padding: 0; background: var(--m-bg); color: var(--m-fg); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; font-size: 14px; line-height: 1.7; -webkit-font-smoothing: antialiased; }
+    .container { max-width: 900px; margin: 0 auto; padding: 32px 20px 64px; }
+    h1 { font-size: 1.9rem; margin: 10px 0 8px; letter-spacing: -0.02em; }
+    p { margin: 0; }
+    .muted { color: var(--m-muted); } .small { font-size: 12.5px; } .bold { font-weight: 700; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+
+    header { border-bottom: 1px solid var(--m-border); padding-bottom: 20px; margin-bottom: 24px; }
+    .header-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .badge { display: inline-flex; padding: 3px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--m-primary); color: var(--m-primary-fg); }
+    .theme-toggle { padding: 5px 11px; border-radius: 8px; border: 1px solid var(--m-border); background: var(--m-surface); color: var(--m-fg); font-size: 12px; font-weight: 500; cursor: pointer; }
+
+    .grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    .phase-card {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+      background: var(--m-surface); border: 1px solid var(--m-border); border-radius: 14px;
+      padding: 18px 20px; box-shadow: var(--m-shadow);
+      text-decoration: none; color: inherit; transition: border-color 0.16s ease, transform 0.16s ease;
+    }
+    .phase-card:hover { border-color: var(--m-primary); transform: translateY(-1px); }
+    .phase-left { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 240px; }
+    .phase-title { font-size: 1.08rem; font-weight: 700; color: var(--m-fg); }
+    .phase-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+    .tag { font-size: 11.5px; padding: 2px 8px; border-radius: 6px; background: var(--m-subtle); border: 1px solid var(--m-border); color: var(--m-muted); }
+    .enter-btn { padding: 7px 14px; border-radius: 8px; background: var(--m-primary); color: var(--m-primary-fg); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+
+    .progress-bar-wrap { background: var(--m-surface); border: 1px solid var(--m-border); border-radius: 12px; padding: 14px 18px; margin-bottom: 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .check-row { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 12.5px; }
+    .check-row input { width: 16px; height: 16px; accent-color: var(--m-ok); cursor: pointer; }
   </style>
 </head>
 <body>
-  <main class="card">
-    <span class="badge">2026 · AIAT · Year3 · 整理中</span>
-    <h1>ADS205 — Theory of Computation</h1>
-    <p>
-      本课程 2026 版期末复习交互页面正在制作中（覆盖 Regular Languages、DFA/NFA、Pumping Lemma、CFG/PDA、Turing Machines、Reduction 与 Rice's Theorem）。
-    </p>
-    <p>生成完成后直接替换本文件，并将 <code>courses.js</code> 中的 <code>status</code> 改为 <code>"ready"</code> 即可上线。</p>
-    <a href="../../../../index.html">← 返回 XJTLU Revision 首页</a>
-  </main>
+  <div class="container">
+    <header>
+      <div class="header-top">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <a href="../../../../index.html" style="color:var(--m-primary); text-decoration:none; font-size:12.5px; font-weight:600;">← 返回 XJTLU Revision 首页</a>
+          <span class="badge">ADS205 · Final 复习全套手册</span>
+          <span class="small muted">Decision, Language and Computation · 12 月 30 日期末冲刺</span>
+        </div>
+        <button id="themeBtn" class="theme-toggle" type="button">🌓 切换亮/暗主题</button>
+      </div>
+      <h1>ADS205 交互式精讲手册 · 总目录</h1>
+      <p class="muted" style="font-size:13.5px;">
+        全套 5 册均为<strong>纯单文件离线 HTML</strong>（零外部 CDN，支持亮/暗主题切换），严格覆盖 Lectures 1–10、Lecture 12 Review、Tutorials 1–9、ICT1、ICT2 与 Mock ICT2（注：Lecture 11 Cook-Levin 为 Non-examinable）。
+      </p>
+    </header>
+
+    <div class="progress-bar-wrap">
+      <div>
+        <div class="bold">📅 10 天冲刺打卡进度（自动保存在本地浏览器）</div>
+        <div class="small muted" id="progText">已完成 0 / 5 个 Phase</div>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:12px;">
+        <label class="check-row"><input type="checkbox" data-p="p1" /> Phase 1</label>
+        <label class="check-row"><input type="checkbox" data-p="p2" /> Phase 2</label>
+        <label class="check-row"><input type="checkbox" data-p="p3" /> Phase 3</label>
+        <label class="check-row"><input type="checkbox" data-p="p4" /> Phase 4</label>
+        <label class="check-row"><input type="checkbox" data-p="p5" /> Phase 5</label>
+      </div>
+    </div>
+
+    <div class="grid">
+      <a class="phase-card" href="./phase1_regular_languages.html">
+        <div class="phase-left">
+          <div class="small mono muted">PHASE 1 · LECTURES 1–3 · ICT1 Q1–Q3</div>
+          <div class="phase-title">1. 正则语言（Regular Languages）</div>
+          <div class="small muted">字符串与语言运算、DFA/NFA 5元组与子集构造、正则与 GNFA 消点、封闭性、Regular Pumping Lemma 博弈。</div>
+          <div class="phase-tags">
+            <span class="tag">🔬 拼接矩阵交互</span>
+            <span class="tag">🔬 NFA 步进 SVG 模拟</span>
+            <span class="tag">🔬 Pumping 泵增/泵减滑块</span>
+          </div>
+        </div>
+        <span class="enter-btn">进入精讲 →</span>
+      </a>
+
+      <a class="phase-card" href="./phase2_cfl_pda.html">
+        <div class="phase-left">
+          <div class="small mono muted">PHASE 2 · LECTURES 4–6 · ICT1 Q4–Q6</div>
+          <div class="phase-title">2. 上下文无关语言（CFL &amp; PDA）</div>
+          <div class="small muted">CFG 4元组与语法树/步数统计、乔姆斯基范式 (CNF) 4步转换、PDA 6元组、CFL 泵引理与交/补不封闭证明。</div>
+          <div class="phase-tags">
+            <span class="tag">🔬 PDA 实时压栈/弹栈模拟器 (ICT1 Q5)</span>
+            <span class="tag">✅ ICT1 Q4/Q6 原型全解</span>
+          </div>
+        </div>
+        <span class="enter-btn">进入精讲 →</span>
+      </a>
+
+      <a class="phase-card" href="./phase3_tm_decidability.html">
+        <div class="phase-left">
+          <div class="small mono muted">PHASE 3 · LECTURES 7, 7.5, 8 · ICT2 Q1–Q4 &amp; MOCK Q1–Q4</div>
+          <div class="phase-title">3. 图灵机与可判定性（TM &amp; Decidability）</div>
+          <div class="small muted">TM 7元组与格局演化、Stay Move / 多带 / NTM 的 BFS 模拟、UTM、可判定 vs 可识别、对角化证 A_TM 不可判定。</div>
+          <div class="phase-tags">
+            <span class="tag">🔬 TM 纸带步进模拟器 (ICT2 Q1)</span>
+            <span class="tag">🔬 NTM 计算树 BFS 计数器 (ICT2 Q2b)</span>
+          </div>
+        </div>
+        <span class="enter-btn">进入精讲 →</span>
+      </a>
+
+      <a class="phase-card" href="./phase4_reduction_rice.html">
+        <div class="phase-left">
+          <div class="small mono muted">PHASE 4 · LECTURES 9–10 · ICT2 Q5–Q6 &amp; MOCK Q5–Q6</div>
+          <div class="phase-title">4. 归约与莱斯定理（Reductions &amp; Rice's Theorem）</div>
+          <div class="small muted">映射归约 (≤_m) 传递律与双向构造、图灵归约 (≤_T) 与 L12 P33 留白解答、莱斯定理两大前提验证与经典陷阱。</div>
+          <div class="phase-tags">
+            <span class="tag">🔬 ≤_m 方向推理自测器</span>
+            <span class="tag">🔬 Rice's Theorem 极速排雷器</span>
+          </div>
+        </div>
+        <span class="enter-btn">进入精讲 →</span>
+      </a>
+
+      <a class="phase-card" href="./phase5_final_sprint.html">
+        <div class="phase-left">
+          <div class="small mono muted">PHASE 5 · LECTURE 12 REVIEW · 考前冲刺决胜</div>
+          <div class="phase-title">5. 考前终极总表、十大找错库与全真 Final 模拟卷</div>
+          <div class="small muted">语言层级同心圆与区分反例、四类语言封闭性终极对照表 (L12 P26)、全学期十大找错陷阱、100 分全真模拟卷 + 官方风格评分标准。</div>
+          <div class="phase-tags">
+            <span class="tag">📊 封闭性终极速查表</span>
+            <span class="tag">🚨 十大找错陷阱总库</span>
+            <span class="tag">📝 100 分全真 Final 模拟卷</span>
+          </div>
+        </div>
+        <span class="enter-btn">开始冲刺 →</span>
+      </a>
+    </div>
+  </div>
+
+  <script>
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.setAttribute('data-theme', (cur ? cur === 'dark' : prefersDark) ? 'light' : 'dark');
+    });
+
+    const checks = document.querySelectorAll('input[data-p]');
+    const progText = document.getElementById('progText');
+    function updateProg() {
+      const state = {};
+      let done = 0;
+      checks.forEach(c => { state[c.dataset.p] = c.checked; if (c.checked) done++; });
+      progText.textContent = `已完成 ${done} / ${checks.length} 个 Phase` + (done === checks.length ? ' 🎉 全部通关，祝 Final 满分！' : '');
+      try { localStorage.setItem('ads205_rev_prog', JSON.stringify(state)); } catch (e) {}
+    }
+    try {
+      const saved = JSON.parse(localStorage.getItem('ads205_rev_prog') || '{}');
+      checks.forEach(c => { if (saved[c.dataset.p]) c.checked = true; });
+    } catch (e) {}
+    checks.forEach(c => c.addEventListener('change', updateProg));
+    updateProg();
+  </script>
 </body>
 </html>

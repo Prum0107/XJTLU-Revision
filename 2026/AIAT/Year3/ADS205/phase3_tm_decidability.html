@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ADS205 · Phase 3 图灵机与可判定性（TM &amp; Decidability）精讲手册</title>
+  <style>
+    :root {
+      --m-bg: var(--background, #f8fafc); --m-surface: var(--card, #ffffff); --m-subtle: var(--content, #f1f5f9);
+      --m-border: var(--border, #e2e8f0); --m-fg: var(--foreground, #0f172a); --m-muted: var(--muted-foreground, #475569);
+      --m-primary: var(--primary, #2563eb); --m-primary-fg: var(--primary-foreground, #ffffff);
+      --m-c1: #2563eb; --m-c2: #0d9488; --m-c3: #7c3aed; --m-ok: #16a34a; --m-warn: #d97706; --m-err: #dc2626;
+      --m-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --m-bg: var(--background, #0b1120); --m-surface: var(--card, #111827); --m-subtle: var(--content, #1e293b);
+        --m-border: var(--border, #334155); --m-fg: var(--foreground, #f1f5f9); --m-muted: var(--muted-foreground, #94a3b8);
+        --m-primary: var(--primary, #3b82f6); --m-primary-fg: #ffffff;
+        --m-c1: #60a5fa; --m-c2: #2dd4bf; --m-c3: #a78bfa; --m-ok: #4ade80; --m-warn: #fbbf24; --m-err: #f87171;
+        --m-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+      }
+    }
+    html[data-theme="light"] {
+      --m-bg: #f8fafc; --m-surface: #ffffff; --m-subtle: #f1f5f9; --m-border: #e2e8f0;
+      --m-fg: #0f172a; --m-muted: #475569; --m-primary: #2563eb; --m-primary-fg: #ffffff;
+      --m-c1: #2563eb; --m-c2: #0d9488; --m-c3: #7c3aed; --m-ok: #16a34a; --m-warn: #d97706; --m-err: #dc2626;
+    }
+    html[data-theme="dark"] {
+      --m-bg: #0b1120; --m-surface: #111827; --m-subtle: #1e293b; --m-border: #334155;
+      --m-fg: #f1f5f9; --m-muted: #94a3b8; --m-primary: #3b82f6; --m-primary-fg: #ffffff;
+      --m-c1: #60a5fa; --m-c2: #2dd4bf; --m-c3: #a78bfa; --m-ok: #4ade80; --m-warn: #fbbf24; --m-err: #f87171;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; padding: 0; background: var(--m-bg); color: var(--m-fg); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; font-size: 14px; line-height: 1.7; -webkit-font-smoothing: antialiased; }
+    .container { max-width: 900px; margin: 0 auto; padding: 28px 20px 64px; }
+    h1 { font-size: 1.75rem; line-height: 1.3; margin: 10px 0 8px; letter-spacing: -0.02em; }
+    h2 { font-size: 1.18rem; line-height: 1.35; margin: 0; }
+    p { margin: 0; } ul, ol { margin: 0; padding-left: 1.25rem; } li { margin-bottom: 5px; } li:last-child { margin-bottom: 0; }
+    a.back-link { color: var(--m-primary); text-decoration: none; font-size: 12.5px; font-weight: 600; }
+    a.back-link:hover { text-decoration: underline; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .muted { color: var(--m-muted); } .small { font-size: 12.5px; } .bold { font-weight: 700; }
+
+    header { border-bottom: 1px solid var(--m-border); padding-bottom: 18px; margin-bottom: 24px; }
+    .header-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--m-primary); color: var(--m-primary-fg); }
+    .theme-toggle { padding: 5px 11px; border-radius: 8px; border: 1px solid var(--m-border); background: var(--m-surface); color: var(--m-fg); font-size: 12px; font-weight: 500; cursor: pointer; }
+    .tabs { display: flex; gap: 8px; overflow-x: auto; white-space: nowrap; padding: 14px 0 4px; }
+    .tab-btn { padding: 8px 14px; border-radius: 9px; border: 1px solid var(--m-border); background: var(--m-surface); color: var(--m-fg); font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.16s ease; }
+    .tab-btn[aria-selected="true"] { background: var(--m-primary); color: var(--m-primary-fg); border-color: var(--m-primary); }
+    .tab-panel { display: flex; flex-direction: column; gap: 22px; }
+    .tab-panel.hidden { display: none; }
+
+    .card { background: var(--m-surface); border: 1px solid var(--m-border); border-radius: 14px; padding: 22px; box-shadow: var(--m-shadow); display: flex; flex-direction: column; gap: 16px; }
+    .card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .tag { font-size: 12px; padding: 2px 9px; border-radius: 6px; background: var(--m-subtle); border: 1px solid var(--m-border); color: var(--m-muted); }
+    .box-def, .box-blind, .box-sop { border-radius: 0 10px 10px 0; padding: 14px 16px; background: var(--m-subtle); display: flex; flex-direction: column; gap: 8px; }
+    .box-def { border-left: 4px solid var(--m-primary); } .box-blind { border-left: 4px solid var(--m-warn); } .box-sop { border-left: 4px solid var(--m-c2); }
+    .chip { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.88em; padding: 1px 6px; border-radius: 5px; background: var(--m-surface); border: 1px solid var(--m-border); }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    @media (max-width: 680px) { .grid-2 { grid-template-columns: 1fr; } .container { padding: 18px 14px 48px; } .card { padding: 16px; } }
+    .subcard { background: var(--m-subtle); border: 1px solid var(--m-border); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .inner-box { background: var(--m-surface); border: 1px solid var(--m-border); border-radius: 8px; padding: 11px 13px; }
+
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 9px 11px; border: 1px solid var(--m-border); text-align: left; vertical-align: top; }
+    th { background: var(--m-subtle); font-weight: 600; } td { background: var(--m-surface); }
+    .center { text-align: center; }
+
+    .example-card { background: var(--m-subtle); border: 1px solid var(--m-border); border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+    .example-q { background: var(--m-surface); border: 1px solid var(--m-border); border-radius: 9px; padding: 13px 15px; font-size: 13.5px; line-height: 1.65; }
+    details.ans-box { background: var(--m-surface); border: 1px solid var(--m-border); border-radius: 9px; padding: 11px 14px; }
+    details.ans-box summary { cursor: pointer; font-weight: 600; font-size: 13px; color: var(--m-primary); list-style: none; display: flex; align-items: center; gap: 6px; }
+    details.ans-box summary::before { content: "▸"; display: inline-block; transition: transform 0.15s; }
+    details.ans-box[open] summary::before { transform: rotate(90deg); }
+    details.ans-box .ans-body { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--m-border); display: flex; flex-direction: column; gap: 9px; font-size: 13px; }
+    .en-template { background: var(--m-subtle); border-left: 3px solid var(--m-ok); border-radius: 0 7px 7px 0; padding: 9px 12px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12.5px; line-height: 1.6; }
+
+    details.trap-box { background: var(--m-surface); border: 1px solid var(--m-border); border-left: 4px solid var(--m-err); border-radius: 0 9px 9px 0; padding: 11px 14px; }
+    details.trap-box summary { cursor: pointer; font-weight: 600; font-size: 13px; }
+    details.trap-box .trap-body { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--m-border); font-size: 13px; color: var(--m-muted); display: flex; flex-direction: column; gap: 6px; }
+
+    .btn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .btn { padding: 6px 12px; border-radius: 7px; border: 1px solid var(--m-border); background: var(--m-surface); color: var(--m-fg); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+    .btn:hover { border-color: var(--m-primary); }
+    .btn.active, .btn-primary { background: var(--m-primary); color: var(--m-primary-fg); border-color: var(--m-primary); }
+
+    /* TM Tape cells */
+    .tm-tape { display: flex; gap: 6px; overflow-x: auto; padding: 8px 4px; align-items: flex-end; }
+    .tm-col { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 44px; }
+    .tm-head { font-size: 12px; font-weight: 700; color: var(--m-primary); height: 20px; }
+    .tm-cell { width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; border-radius: 8px; border: 2px solid var(--m-border); background: var(--m-surface); font-family: monospace; font-size: 16px; font-weight: 700; }
+    .tm-cell.cur { border-color: var(--m-primary); background: var(--m-primary); color: var(--m-primary-fg); }
+    .tm-idx { font-size: 11.5px; color: var(--m-muted); font-family: monospace; }
+
+    .c-ok { color: var(--m-ok); } .c-err { color: var(--m-err); } .c-warn { color: var(--m-warn); }
+    .c-pri { color: var(--m-primary); } .c-c1 { color: var(--m-c1); } .c-c2 { color: var(--m-c2); } .c-c3 { color: var(--m-c3); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-top">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <a class="back-link" href="./index.html">← 返回总目录</a>
+          <span class="badge">ADS205 · Phase 3 / 5</span>
+          <span class="small muted">Lectures 7, 7.5, 8 · Tutorials 7–8 · ICT2 Q1–Q4 &amp; Mock Q1–Q4</span>
+        </div>
+        <button id="themeBtn" class="theme-toggle" type="button">🌓 切换亮/暗主题</button>
+      </div>
+      <h1>图灵机与可判定性（TM &amp; Decidability）精讲手册</h1>
+      <p class="muted" style="font-size:13.5px;">
+        把 PDA 的“单向栈”升级为“可左右读写、无限长的磁带”——这就是现代计算机的终极数学模型 <strong>Turing Machine</strong>，也是我们首次触碰<strong>“绝对算不出来的极限（Undecidability）”</strong>！
+      </p>
+
+      <nav class="tabs" role="tablist">
+        <button role="tab" aria-selected="true" data-tab="tab1" class="tab-btn">Tab 1 · TM 定义与纸带模拟</button>
+        <button role="tab" aria-selected="false" data-tab="tab2" class="tab-btn">Tab 2 · TM 变体与 BFS 模拟</button>
+        <button role="tab" aria-selected="false" data-tab="tab3" class="tab-btn">Tab 3 · UTM、可判定与可识别</button>
+        <button role="tab" aria-selected="false" data-tab="tab4" class="tab-btn">Tab 4 · 对角化与 A_TM 不可判定</button>
+      </nav>
+    </header>
+
+    <!-- ==================== TAB 1: TM & CONFIGURATION ==================== -->
+    <section id="tab1" class="tab-panel">
+      <div class="card">
+        <div class="card-head">
+          <h2>一、图灵机（Turing Machine）7 元组与格局（Configuration）</h2>
+          <span class="tag">Lecture 7 · ICT2 Q1</span>
+        </div>
+
+        <p class="muted">
+          <strong>一句话本质</strong>：图灵机有一条无限长的纸带（初始放输入 <span class="chip">w</span>，其余全是空格 <span class="chip">⊔</span>）和一个读写头。每一步：<strong>读当前格符号 → 写新符号 → 向左(L)或向右(R)移 1 格 → 切新状态</strong>。一旦进入 <span class="chip">q_acc</span> 或 <span class="chip">q_rej</span> 立刻停机（<strong>不需要把输入全读完！</strong>），但如果永远不进这两个状态，就会<strong>死循环（loop）</strong>！
+        </p>
+
+        <div class="box-def">
+          <div class="bold c-pri">必背形式化定义：一台 TM 是 7 元组 M = (Q, Σ, Γ, δ, q₀, q_acc, q_rej)</div>
+          <ul class="small muted">
+            <li><span class="chip">Q</span>：有限状态集；<span class="chip">q₀, q_acc, q_rej ∈ Q</span>（且 <span class="mono">q_acc ≠ q_rej</span>）。</li>
+            <li><span class="chip">Σ</span>：输入字母表（不含空格 <span class="mono">⊔</span>）；<span class="chip">Γ</span>：纸带字母表（满足 <span class="mono">Σ ⊂ Γ</span> 且 <span class="mono">⊔ ∈ Γ</span>）。</li>
+            <li><span class="chip">δ : Q × Γ → Q × Γ × {L, R}</span>：转移函数。图上记作 <span class="chip bold c-pri">a → b, D</span>（读 a、写 b、向 D 移一格）。</li>
+            <li><strong>格局（Configuration）<span class="chip">uqv</span></strong>：一口气记录 3 件事——① 纸带内容是 <span class="mono">uv</span>；② 当前状态是 <span class="mono">q</span>；③ 读写头正指着 <span class="mono">v</span> 的<strong>第一个字符</strong>！<br/>
+            例如 <span class="mono">δ(qᵢ, b) = (qⱼ, c, L)</span> 使 <span class="chip">ua qᵢ bv ⊢ u qⱼ acv</span>（先改 b 为 c，再把状态往左挪过 a！）。</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Interactive TM Simulator (ICT2 Q1) -->
+      <div class="card">
+        <div class="card-head">
+          <h2>二、交互实验室：图灵机纸带步进模拟器（ICT2 Q1 原题）</h2>
+          <span class="tag">交互实验室 #1</span>
+        </div>
+
+        <div class="subcard">
+          <div>
+            <div class="bold">🔬 判断二进制串中 “1 的个数是否为偶数” 的图灵机（输入 <span class="mono">1101</span>）</div>
+            <div class="small muted">向右扫把每个 1 改写为 X 并在 <span class="mono">q_e</span>(偶)/<span class="mono">q_o</span>(奇) 间切换；遇到空格 <span class="mono">⊔</span> 后向左退回 <span class="mono">-1</span> 格再右移到格 0 停机！注意观察 <strong>Transition 9 走到 -1 格</strong>！</div>
+          </div>
+
+          <div class="tm-tape" id="tmTapeVis"></div>
+
+          <div class="card-head">
+            <div class="btn-row">
+              <button id="tmPrev" class="btn" type="button">← 上一步</button>
+              <button id="tmNext" class="btn btn-primary" type="button">下一步 →</button>
+              <button id="tmReset" class="btn" type="button">重置 (Transition 0)</button>
+            </div>
+            <span id="tmMeta" class="small mono bold c-pri"></span>
+          </div>
+          <div id="tmDesc" class="inner-box small"></div>
+        </div>
+      </div>
+
+      <!-- Example 1.1 -->
+      <div class="card">
+        <div class="card-head">
+          <h2>三、典型例题精讲（题目外显、答案折叠）与找错自测</h2>
+          <span class="tag">ICT2 Q1 &amp; Mock Q1</span>
+        </div>
+
+        <div class="example-card">
+          <div class="bold c-pri">例题 1.1｜图灵机追踪与总转移步数（ICT2 Q1 原型）</div>
+          <div class="example-q">
+            In the TM simulated above, cells 0..3 initially contain <span class="chip">1101</span> (all other cells <span class="chip">⊔</span>), starting in <span class="chip">q_e</span> at cell 0. Transition 1 is the first move out of the initial configuration.<br/>
+            (a) Give the state and head position immediately after transitions 2, 4, and 6.<br/>
+            (b) List the contents of cells 0 through 4 immediately after transition 6.<br/>
+            (c) Give the total number of transitions executed and state whether M accepts or rejects.
+          </div>
+          <details class="ans-box">
+            <summary>点击展开分步解析与考场英文规范作答</summary>
+            <div class="ans-body">
+              <div><strong>审题切入点</strong>：画一张 4 列表格（Transition | State | Cells 0–4 | Head），从 Transition 0 写到停机，<strong>绝不心算跳步</strong>！</div>
+              <div class="en-template">
+                (a) After transition 2: (q_e, cell 2); after 4: (q_o, cell 4); after 6: (r_r, cell 2).<br/>
+                (b) Cells 0..4 after transition 6: X X 0 X ⊔.<br/>
+                (c) Total transitions: 10 (head walks left to cell -1 at step 9, then steps right to cell 0 entering q_r at step 10). Outcome: Reject.
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <details class="trap-box">
+          <summary>❌ 高频易错：“数总步数时，把初始格局（Transition 0）也算成第 1 步了，导致答案多 1！”</summary>
+          <div class="trap-body">
+            <div><strong class="c-ok">✅ 纠错：</strong>初始格局是 <strong>Transition 0</strong>（走了 0 条边）；每执行一次转移函数才 +1！ICT2 Q1 官方解答严格按这个规则打分。</div>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: TM VARIANTS & BFS ==================== -->
+    <section id="tab2" class="tab-panel hidden">
+      <div class="card">
+        <div class="card-head">
+          <h2>一、TM 变体等价性：Stay Move、多带 TM 与 NTM</h2>
+          <span class="tag">Lecture 7 · ICT2 Q2 &amp; Mock Q2</span>
+        </div>
+
+        <p class="muted">
+          <strong>核心结论（Church-Turing 稳健性）</strong>：不管给图灵机加什么“外挂”——允许原地不动（Stay move <span class="chip">S</span>）、加多条纸带（Multi-tape TM）、甚至赋予非确定性分身（NTM）——<strong>它们能识别的语言集合完全一样（都是 Turing-recognizable）</strong>！
+        </p>
+
+        <div class="grid-2">
+          <div class="box-def">
+            <div class="bold c-c1">① 模拟 Stay Move（Mock Q2a）</div>
+            <p class="small muted">标准 TM 只能 <span class="mono">L</span> 或 <span class="mono">R</span>。如何用 2 步模拟 <span class="chip">δ(q, 1) = (p, X, S)</span>？<br/>
+            引入 1 个新状态 <span class="mono">t</span>：<br/>
+            • 第 1 步：<span class="mono">δ(q, 1) = (t, X, R)</span>（先改写为 X 并右移 1 格）<br/>
+            • 第 2 步：对所有 <span class="mono">a ∈ Γ</span>，<span class="mono">δ(t, a) = (p, a, L)</span>（原样不动再左移回来！）</p>
+          </div>
+          <div class="box-def">
+            <div class="bold c-c2">② 多带 TM → 单带 TM（ICT2 Q2c）</div>
+            <p class="small muted">把 <span class="mono">k</span> 条带用分隔符 <span class="mono">#</span> 拼到同一条单带上，并用带点符号（如 <span class="mono">ȧ</span>）标记各带磁头位置。<br/>
+            <strong>关键铁律</strong>：每模拟 1 步，必须<strong>先从左到右扫完所有带，把各磁头下的符号全部读出并记在有限状态里</strong>，再根据状态和所有读到的符号查表，最后第二遍扫回去统一改写与移动！</p>
+          </div>
+        </div>
+
+        <div class="box-blind">
+          <div class="bold c-warn">⚠️ 必考大坑：用确定性 3-tape TM 模拟 NTM，为什么必须用 BFS 绝不能用 DFS？</div>
+          <p class="small muted">
+            NTM 只要有<strong>至少 1 条分支</strong>接受就算接受，但它可能同时存在<strong>永远不停机的无限分支</strong>！如果用深度优先搜索（DFS），模拟器一头扎进左侧的无限分支就永远出不来了，会错过右边浅层的接受节点！用<strong>广度优先搜索（BFS，逐层扫描）</strong>就能保证在有限步内必然触达任意有限深度的接受节点！
+          </p>
+        </div>
+      </div>
+
+      <!-- Interactive BFS Counter (ICT2 Q2b) -->
+      <div class="card">
+        <div class="card-head">
+          <h2>二、交互实验室：NTM 计算树 BFS 访问顺序演示（ICT2 Q2b 原题）</h2>
+          <span class="tag">交互实验室 #2</span>
+        </div>
+
+        <div class="subcard">
+          <div class="small muted">规则：逐层从左到右访问；根 <span class="mono">r</span> 在 Depth 0、计为 Visit 1；<strong>拒绝节点（b1）也要计数</strong>！到第一个接受节点 <span class="mono">c1</span> 停止。点「下一步 BFS」看 Visit 编号！</div>
+          <div class="btn-row">
+            <button id="bfsPrev" class="btn" type="button">← 上一步</button>
+            <button id="bfsNext" class="btn btn-primary" type="button">下一步 BFS →</button>
+            <button id="bfsReset" class="btn" type="button">重置</button>
+            <span id="bfsInfo" class="small mono bold c-pri" style="margin-left:auto;"></span>
+          </div>
+          <div id="bfsTableWrap" class="table-wrap"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>三、典型找错自测（ICT2 Q2c &amp; Mock Q2c 原题！）</h2>
+          <span class="tag">高频拉分题</span>
+        </div>
+        <details class="trap-box">
+          <summary>❌ 找错自测 1（ICT2 Q2c）：单带模拟双带 TM，第 2 步写 “Write to tape 1 first. Select the transition using that new symbol and the old symbol on tape 2.”</summary>
+          <div class="trap-body">
+            <div><strong class="c-ok">✅ 纠错：</strong>Invalid！第一步出错是 <strong>Step 2</strong>。<br/>
+            双带 TM 的转移必须同时依据两带<strong>改写前</strong>的符号！正确替换：<span class="chip">Read and store both scanned symbols before either write, then select the transition using both stored symbols and the current state.</span></div>
+          </div>
+        </details>
+        <details class="trap-box">
+          <summary>❌ 找错自测 2（Mock Q2c）：3-tape DTM 模拟 NTM，第 2 步写 “Explore the computation tree in depth-first order, following each branch until it halts.”</summary>
+          <div class="trap-body">
+            <div><strong class="c-ok">✅ 纠错：</strong>Invalid！第一步出错是 <strong>Step 2</strong>。<br/>
+            DFS 会卡死在无限分支中！正确替换：<span class="chip">Explore the computation tree of N on w in breadth-first order (enumerating branch addresses in shortlex order).</span></div>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: UTM, DECIDABLE vs RECOGNIZABLE ==================== -->
+    <section id="tab3" class="tab-panel hidden">
+      <div class="card">
+        <div class="card-head">
+          <h2>一、UTM、可判定（Decidable）vs 可识别（Recognizable）</h2>
+          <span class="tag">Lecture 8 · ICT2 Q3–Q4</span>
+        </div>
+
+        <div class="box-def">
+          <div class="bold c-pri">四个核心定义逐字对照（闭卷必背）</div>
+          <ul class="small muted">
+            <li><strong>通用图灵机 Universal TM (<span class="chip">U</span>)</strong>：输入编码 <span class="chip">⟨M, w⟩</span>，忠实模拟 <span class="mono">M</span> 在 <span class="mono">w</span> 上的运行，结果完全相同（Accept / Reject / Loop）。（这就是现代“存储程序计算机”的理论原型！）</li>
+            <li><strong>Turing-recognizable（图灵可识别）</strong>：存在 TM <span class="mono">M</span> 使得 <span class="mono">L(M) = A</span>。对 <span class="mono">w ∈ A</span> 必停机接受；对 <span class="mono">w ∉ A</span> 可以拒绝，也<strong>允许死循环（loop）</strong>！</li>
+            <li><strong>Turing-decidable（图灵可判定）</strong>：存在 <strong>Decider（对所有输入都必停机的 TM）</strong> 使得 <span class="mono">L(M) = A</span>。永不死循环！</li>
+            <li><strong>co-Turing-recognizable（补可识别）</strong>：语言 <span class="mono">A</span> 的补集 <span class="chip">Ā</span> 是 Turing-recognizable。</li>
+          </ul>
+        </div>
+
+        <div class="box-blind">
+          <div class="bold c-warn">⚠️ 两大核心定理 &amp; 高频大坑</div>
+          <ul class="small muted">
+            <li><strong>核心定理（L12 P29）</strong>：<span class="chip bold c-pri">A is decidable ⟺ A is Turing-recognizable AND co-Turing-recognizable</span>。<br/>
+            证明思路（并行交错模拟）：设 <span class="mono">E</span> 识别 <span class="mono">A</span>、<span class="mono">F</span> 识别 <span class="mono">Ā</span>，在输入 <span class="mono">x</span> 上交替跑 <span class="mono">E</span> 和 <span class="mono">F</span> 各 1 步。因为<strong>每个 <span class="mono">x</span> 恰属于 <span class="mono">A</span> 或 <span class="mono">Ā</span> 之一，对应的那台识别器必然在有限步内停机接受</strong>（不是两台都接受！）。</li>
+            <li><strong>高频大坑（ICT2 Q4b &amp; Mock Q2b 连续考两次！）</strong>：把一台一般 TM（或 NTM）的 <span class="mono">q_a</span> 和 <span class="mono">q_r</span> 互换，<strong>不等于</strong>求补集！因为原本 <strong>loop 的输入交换后依然 loop</strong>（不会变成 accept）！只有对 <strong>Deterministic Decider</strong> 交换 <span class="mono">q_a/q_r</span> 才等于补集！</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Classic Decidable Problems & Pseudocode -->
+      <div class="card">
+        <div class="card-head">
+          <h2>二、典型例题精讲（有界步数 &amp; 有界窗口可判定）与找错自测</h2>
+          <span class="tag">ICT2 Q4 &amp; Mock Q4</span>
+        </div>
+
+        <div class="example-card">
+          <div class="bold c-pri">例题 3.1｜有界步数写 Decider 伪代码（ICT2 Q4a 原题）</div>
+          <div class="example-q">
+            Let <span class="chip">H = { ⟨M, w, t⟩ : M writes 1 within t transitions on w }</span>, where <span class="chip">t ≥ 0</span>.<br/>
+            Write pseudocode for a decider for <span class="chip">H</span>. Handle <span class="chip">t = 0</span> and a simulation that halts before <span class="chip">t</span> transitions.
+          </div>
+          <details class="ans-box">
+            <summary>点击展开分步解析与官方满分伪代码（6 分每行给分点）</summary>
+            <div class="ans-body">
+              <div><strong>审题切入点</strong>：因为步数被 <span class="mono">t</span> 封顶，模拟最多跑 <span class="mono">t</span> 步一定停机！注意当 <span class="mono">t = 0</span> 时循环执行 0 次直接跳到最后 reject；若在循环内提前停机也要立刻 reject。</div>
+              <div class="en-template">
+                Initialize M on input w.<br/>
+                for i = 1, ..., t:<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;if M has halted: reject<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;execute one transition of M<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;if this transition writes 1: accept<br/>
+                reject
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <div class="example-card">
+          <div class="bold c-pri">例题 3.2｜有界磁带窗口配置数上界（Mock Q4a/b/c 原题）</div>
+          <div class="example-q">
+            Define window <span class="chip">W_k = {-k, …, k}</span> (size <span class="chip">2k+1</span>) and <span class="chip">W = { ⟨M, w, k⟩ : M halts on w with head position h ∈ W_k at every step }</span>.<br/>
+            (a) Give an upper bound <span class="chip">B</span> on the number of distinct reachable configurations before the head leaves <span class="chip">W_k</span>, in terms of <span class="chip">|Q|, |Γ|, k</span>.<br/>
+            (b) Why does running decider <span class="chip">D_W(⟨M, w, k⟩)</span> for <span class="chip">k = 0, 1, 2, …</span> NOT decide <span class="chip">HALT_TM</span>?
+          </div>
+          <details class="ans-box">
+            <summary>点击展开分步解析与考场英文规范作答</summary>
+            <div class="ans-body">
+              <div><strong>审题切入点</strong>：磁头出不去窗口 <span class="mono">W_k</span>，说明窗口外的纸带永远不会被改写！只需数窗口内 3 个要素的组合数：① 状态 <span class="mono">|Q|</span> 种；② 磁头位置 <span class="mono">2k+1</span> 种；③ 窗口内 <span class="mono">2k+1</span> 个格子的符号组合 <span class="mono">|Γ|^(2k+1)</span> 种。若超过 <span class="mono">B</span> 步还没停也没出窗，按鸽巢原理必重复格局进入死循环 ⇒ 直接 reject！</div>
+              <div class="en-template">
+                (a) B = |Q| · (2k + 1) · |Γ|^(2k + 1).<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;- |Q|: number of control states;<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;- (2k+1): number of possible head positions in W_k;<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;- |Γ|^(2k+1): number of possible tape contents inside W_k (cells outside never change).<br/><br/>
+                (b) If M does NOT halt on w, then D_W(⟨M, w, k⟩) rejects for EVERY k = 0, 1, 2, ..., so the loop runs forever and never halts! Thus it only RECOGNIZES HALT_TM, not decides it.
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <details class="trap-box">
+          <summary>❌ 找错自测（ICT2 Q4c 原题）：证明 K 与 K̄ 都可识别则 K 可判定，第 4 步写 “Both recognizers eventually accept every input, so this procedure halts.”</summary>
+          <div class="trap-body">
+            <div><strong class="c-ok">✅ 纠错：</strong>Invalid！出错在第 4 步。不可能“两台识别器都接受所有输入”！<br/>
+            <strong>官方满分替换：</strong><span class="chip">Each x belongs to exactly one of K and K̄, so the corresponding recognizer eventually accepts and the procedure halts.</span></div>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: DIAGONALIZATION ==================== -->
+    <section id="tab4" class="tab-panel hidden">
+      <div class="card">
+        <div class="card-head">
+          <h2>一、对角化方法（Diagonalization）与 A_TM 不可判定</h2>
+          <span class="tag">Lecture 7.5 &amp; 8 · Mock Q3</span>
+        </div>
+
+        <p class="muted">
+          <strong>两个震撼世界的结论</strong>：<br/>
+          1. <strong>存在无法被任何图灵机识别的语言</strong>（计数法）：所有合法 TM 只有<strong>可数无穷（countable）</strong>台，但 <span class="chip">Σ*</span> 上的所有语言（<span class="chip">P(Σ*)</span>）是<strong>不可数无穷（uncountable）</strong>的！机器数量远远不够分！<br/>
+          2. <strong>具体例子 <span class="chip">A_TM = {⟨M, w⟩ : M accepts w}</span> 是可识别但不可判定的！</strong>
+        </p>
+
+        <div class="box-def">
+          <div class="bold c-pri">必背核心证明：为什么 A_TM 不可判定？（康托尔对角化反证法）</div>
+          <ol class="small muted">
+            <li><strong>可识别性</strong>：直接用 Universal TM <span class="mono">U</span> 模拟 <span class="mono">M</span> 跑 <span class="mono">w</span>，接受就接受 ⇒ <span class="mono">A_TM</span> 是 Turing-recognizable。</li>
+            <li><strong>反证假设存在 Decider <span class="mono">H</span> 判定 <span class="mono">A_TM</span></strong>（对任何 <span class="mono">⟨M, w⟩</span> 必停机，若 <span class="mono">M</span> 接受 <span class="mono">w</span> 则 <span class="mono">H</span> 接受，否则拒绝）。</li>
+            <li><strong>构造“唱反调”机器 <span class="mono">D</span></strong>：输入 <span class="mono">⟨M⟩</span>，运行 <span class="mono">H(⟨M, ⟨M⟩⟩)</span>，然后<strong>输出完全相反的结果</strong>（<span class="mono">H</span> 接受则 <span class="mono">D</span> 拒绝；<span class="mono">H</span> 拒绝则 <span class="mono">D</span> 接受）。</li>
+            <li><strong>喂给自己 <span class="mono">D(⟨D⟩)</span> 导出悖论</strong>：<br/>
+              <span class="chip bold c-err">D accepts ⟨D⟩ ⟺ H rejects ⟨D, ⟨D⟩⟩ ⟺ D does NOT accept ⟨D⟩</span> —— 矛盾！所以 Decider <span class="mono">H</span> 根本不可能存在！
+            </li>
+          </ol>
+        </div>
+
+        <div class="box-blind">
+          <div class="bold c-warn">⚠️ 必背推论：Ā_TM 甚至连 Turing-recognizable 都不是！</div>
+          <p class="small muted">
+            证明仅 2 行：假设 <span class="chip">Ā_TM</span> 可识别；又已知 <span class="chip">A_TM</span> 可识别；由“可识别 + 补可识别 ⟺ 可判定”推出 <span class="chip">A_TM</span> 可判定，矛盾！所以 <span class="mono bold c-err">Ā_TM is NOT Turing-recognizable</span>！
+          </p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>二、典型例题精讲（Mock Q3 原题：停机自指 H_self）</h2>
+          <span class="tag">题目外显 · 答案折叠</span>
+        </div>
+
+        <div class="example-card">
+          <div class="bold c-pri">例题 4.1｜用对角化证明 H_self 不可判定，并分析 Recognizer 为何不矛盾（Mock Q3b/c）</div>
+          <div class="example-q">
+            Define <span class="chip">H_self = { ⟨M⟩ : M halts on ⟨M⟩ }</span>.<br/>
+            (a) Suppose a decider <span class="chip">D</span> decides <span class="chip">H_self</span>. Define TM <span class="chip">T</span> on input <span class="chip">x</span> to run <span class="chip">D(x)</span>, loop if <span class="chip">D(x)</span> accepts, and halt if <span class="chip">D(x)</span> rejects. Derive a contradiction by evaluating <span class="chip">D(⟨T⟩)</span>.<br/>
+            (b) If we replace decider <span class="chip">D</span> by a mere recognizer <span class="chip">R</span> for <span class="chip">H_self</span>, and define <span class="chip">T_R</span> similarly, why does NO contradiction arise? What must <span class="chip">R(⟨T_R⟩)</span> do?
+          </div>
+          <details class="ans-box">
+            <summary>点击展开分步解析与考场英文规范作答</summary>
+            <div class="ans-body">
+              <div><strong>审题切入点</strong>：Decider 只有 2 种结局（accept / reject），两种都矛盾；但 Recognizer 有第 3 种结局——<strong>loop（死循环）</strong>！当 <span class="mono">R(⟨T_R⟩)</span> 死循环时，<span class="mono">T_R(⟨T_R⟩)</span> 也死循环，说明 <span class="mono">⟨T_R⟩ ∉ H_self</span>，与 <span class="mono">R</span> 不接受它完全自洽！</div>
+              <div class="en-template">
+                (a) Since D is a decider, D(⟨T⟩) either accepts or rejects:<br/>
+                &nbsp;&nbsp;- If D(⟨T⟩) accepts, then by definition of T, T(⟨T⟩) loops, so ⟨T⟩ ∉ H_self, contradicting L(D) = H_self.<br/>
+                &nbsp;&nbsp;- If D(⟨T⟩) rejects, then T(⟨T⟩) halts, so ⟨T⟩ ∈ H_self, contradicting L(D) = H_self.<br/>
+                Both cases fail, so no decider D exists.<br/><br/>
+                (b) For a recognizer R, accept and reject still lead to contradictions, so R MUST LOOP on ⟨T_R⟩.<br/>
+                Then T_R(⟨T_R⟩) also loops ⇒ ⟨T_R⟩ ∉ H_self, which is completely consistent with L(R) = H_self (Valid reasoning!).
+              </div>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.setAttribute('data-theme', (cur ? cur === 'dark' : prefersDark) ? 'light' : 'dark');
+    });
+
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const panels = document.querySelectorAll('.tab-panel');
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        tabBtns.forEach(b => b.setAttribute('aria-selected', 'false'));
+        btn.setAttribute('aria-selected', 'true');
+        panels.forEach(p => p.classList.toggle('hidden', p.id !== btn.dataset.tab));
+      });
+    });
+
+    // Interactive Lab #1: TM Trace (ICT2 Q1 on 1101)
+    const tmSteps = [
+      { t: 0, st: 'q_e', head: 0, cells: ['⊔','1','1','0','1','⊔'], msg: '初始格局（Transition 0）：状态 q_e，磁头在格 0，纸带 0..3 为 1101。' },
+      { t: 1, st: 'q_o', head: 1, cells: ['⊔','X','1','0','1','⊔'], msg: '读 1 → 写 X，右移至格 1，进 q_o（已见奇数个 1）。' },
+      { t: 2, st: 'q_e', head: 2, cells: ['⊔','X','X','0','1','⊔'], msg: '读 1 → 写 X，右移至格 2，进 q_e（已见偶数个 1）。' },
+      { t: 3, st: 'q_e', head: 3, cells: ['⊔','X','X','0','1','⊔'], msg: '读 0 → 写 0，右移至格 3，保持 q_e。' },
+      { t: 4, st: 'q_o', head: 4, cells: ['⊔','X','X','0','X','⊔'], msg: '读 1 → 写 X，右移至格 4（空格 ⊔），进 q_o（共 3 个 1，奇数！）。' },
+      { t: 5, st: 'r_r', head: 3, cells: ['⊔','X','X','0','X','⊔'], msg: '在 q_o 读到 ⊔ → 写 ⊔，左移至格 3，进入倒车拒绝态 r_r。' },
+      { t: 6, st: 'r_r', head: 2, cells: ['⊔','X','X','0','X','⊔'], msg: '在 r_r 读 X → 写 X，左移至格 2。（ICT2 Q1a/b 考点！）' },
+      { t: 7, st: 'r_r', head: 1, cells: ['⊔','X','X','0','X','⊔'], msg: '在 r_r 读 0 → 写 0，左移至格 1。' },
+      { t: 8, st: 'r_r', head: 0, cells: ['⊔','X','X','0','X','⊔'], msg: '在 r_r 读 X → 写 X，左移至格 0。' },
+      { t: 9, st: 'r_r', head: -1, cells: ['⊔','X','X','0','X','⊔'], msg: '在 r_r 读 X → 写 X，左移至格 -1（遇到左边界空格 ⊔！）。' },
+      { t: 10, st: 'q_r', head: 0, cells: ['⊔','X','X','0','X','⊔'], msg: '在 r_r 读 ⊔ → 写 ⊔，右移回格 0，进入 q_r 停机拒绝！（共 10 步）' }
+    ];
+    let tmIdx = 0;
+    const tmTapeVis = document.getElementById('tmTapeVis');
+    const tmMeta = document.getElementById('tmMeta');
+    const tmDesc = document.getElementById('tmDesc');
+    function renderTm() {
+      const s = tmSteps[tmIdx];
+      let html = '';
+      for (let i = 0; i < s.cells.length; i++) {
+        const cellIdx = i - 1; // -1..4
+        const isHead = cellIdx === s.head;
+        html += `<div class="tm-col">
+          <div class="tm-head">${isHead ? '▼ ' + s.st : ''}</div>
+          <div class="tm-cell ${isHead ? 'cur' : ''}">${s.cells[i]}</div>
+          <div class="tm-idx">${cellIdx}</div>
+        </div>`;
+      }
+      tmTapeVis.innerHTML = html;
+      tmMeta.textContent = `Transition ${s.t} / 10 | State: ${s.st} | Head: ${s.head}`;
+      tmDesc.innerHTML = `<span class="${s.t === 10 ? 'c-err bold' : ''}">${s.msg}</span>`;
+    }
+    document.getElementById('tmPrev').addEventListener('click', () => { if (tmIdx > 0) { tmIdx--; renderTm(); } });
+    document.getElementById('tmNext').addEventListener('click', () => { if (tmIdx < tmSteps.length - 1) { tmIdx++; renderTm(); } });
+    document.getElementById('tmReset').addEventListener('click', () => { tmIdx = 0; renderTm(); });
+    renderTm();
+
+    // Interactive Lab #2: BFS Order (ICT2 Q2b)
+    const bfsNodes = [
+      { v: 1, d: 0, name: 'r', status: '继续展开 (根)' },
+      { v: 2, d: 1, name: 'a', status: '继续展开' },
+      { v: 3, d: 1, name: 'b', status: '继续展开' },
+      { v: 4, d: 2, name: 'a1', status: '继续展开' },
+      { v: 5, d: 2, name: 'b1', status: 'Reject（注意：拒绝节点也要算 1 次访问！）' },
+      { v: 6, d: 2, name: 'b2', status: '继续展开' },
+      { v: 7, d: 3, name: 'z1', status: '无限分支节点（BFS 只访问它 1 次，不会陷进去！）' },
+      { v: 8, d: 3, name: 'c1', status: '✅ ACCEPT！停止！（Visit = 8, Depth = 3）' }
+    ];
+    let bfsIdx = 0;
+    const bfsInfo = document.getElementById('bfsInfo');
+    const bfsTableWrap = document.getElementById('bfsTableWrap');
+    function renderBfs() {
+      const cur = bfsNodes[bfsIdx];
+      bfsInfo.textContent = `当前：Node ${cur.name} | Visit ${cur.v} | Depth ${cur.d}`;
+      let rows = '';
+      bfsNodes.forEach((n, idx) => {
+        const active = idx === bfsIdx;
+        const visited = idx <= bfsIdx;
+        const style = active ? 'background: var(--m-primary); color: var(--m-primary-fg); font-weight:700;' : (visited ? '' : 'opacity:0.35;');
+        rows += `<tr>
+          <td class="center mono" style="${style}">${n.v}</td>
+          <td class="center mono" style="${style}">${n.d}</td>
+          <td class="center mono bold" style="${style}">${n.name}</td>
+          <td class="small" style="${style}">${n.status}</td>
+        </tr>`;
+      });
+      bfsTableWrap.innerHTML = `<table>
+        <thead><tr><th class="center">Visit #</th><th class="center">Depth</th><th class="center">Node</th><th>状态说明</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>`;
+    }
+    document.getElementById('bfsPrev').addEventListener('click', () => { if (bfsIdx > 0) { bfsIdx--; renderBfs(); } });
+    document.getElementById('bfsNext').addEventListener('click', () => { if (bfsIdx < bfsNodes.length - 1) { bfsIdx++; renderBfs(); } });
+    document.getElementById('bfsReset').addEventListener('click', () => { bfsIdx = 0; renderBfs(); });
+    renderBfs();
+  </script>
+</body>
+</html>

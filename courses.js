@@ -23,10 +23,10 @@ window.XJTLU_COURSES = [
     school: "AIAT",
     grade: "Year3",
     code: "ADS205",
-    title: "Theory of Computation",
-    summary: "Regular Languages, DFA/NFA, Pumping Lemma, CFG, PDA, Turing Machines, Reduction & Rice's Theorem.",
+    title: "Decision, Language and Computation",
+    summary: "L1–L10 & L12 Review: Regular Languages (DFA/NFA/GNFA/Pumping Lemma), CFL (CFG/CNF/PDA/CFL Pumping), Turing Machines & Decidability (UTM/Diagonalization), Reductions (≤_m, ≤_T), Rice's Theorem & 100-Mark Mock Final.",
     path: "2026/AIAT/Year3/ADS205/index.html",
-    status: "wip",
+    status: "ready",
     updated: "2026-12"
   },
   {

@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ADS205 · Phase 4 归约与莱斯定理（Reductions &amp; Rice's Theorem）精讲手册</title>
+  <style>
+    :root {
+      --m-bg: var(--background, #f8fafc); --m-surface: var(--card, #ffffff); --m-subtle: var(--content, #f1f5f9);
+      --m-border: var(--border, #e2e8f0); --m-fg: var(--foreground, #0f172a); --m-muted: var(--muted-foreground, #475569);
+      --m-primary: var(--primary, #2563eb); --m-primary-fg: var(--primary-foreground, #ffffff);
+      --m-c1: #2563eb; --m-c2: #0d9488; --m-c3: #7c3aed; --m-ok: #16a34a; --m-warn: #d97706; --m-err: #dc2626;
+      --m-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --m-bg: var(--background, #0b1120); --m-surface: var(--card, #111827); --m-subtle: var(--content, #1e293b);
+        --m-border: var(--border, #334155); --m-fg: var(--foreground, #f1f5f9); --m-muted: var(--muted-foreground, #94a3b8);
+        --m-primary: var(--primary, #3b82f6); --m-primary-fg: #ffffff;
+        --m-c1: #60a5fa; --m-c2: #2dd4bf; --m-c3: #a78bfa; --m-ok: #4ade80; --m-warn: #fbbf24; --m-err: #f87171;
+        --m-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+      }
+    }
+    html[data-theme="light"] {
+      --m-bg: #f8fafc; --m-surface: #ffffff; --m-subtle: #f1f5f9; --m-border: #e2e8f0;
+      --m-fg: #0f172a; --m-muted: #475569; --m-primary: #2563eb; --m-primary-fg: #ffffff;
+      --m-c1: #2563eb; --m-c2: #0d9488; --m-c3: #7c3aed; --m-ok: #16a34a; --m-warn: #d97706; --m-err: #dc2626;
+    }
+    html[data-theme="dark"] {
+      --m-bg: #0b1120; --m-surface: #111827; --m-subtle: #1e293b; --m-border: #334155;
+      --m-fg: #f1f5f9; --m-muted: #94a3b8; --m-primary: #3b82f6; --m-primary-fg: #ffffff;
+      --m-c1: #60a5fa; --m-c2: #2dd4bf; --m-c3: #a78bfa; --m-ok: #4ade80; --m-warn: #fbbf24; --m-err: #f87171;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; padding: 0; background: var(--m-bg); color: var(--m-fg); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; font-size: 14px; line-height: 1.7; -webkit-font-smoothing: antialiased; }
+    .container { max-width: 900px; margin: 0 auto; padding: 28px 20px 64px; }
+    h1 { font-size: 1.75rem; line-height: 1.3; margin: 10px 0 8px; letter-spacing: -0.02em; }
+    h2 { font-size: 1.18rem; line-height: 1.35; margin: 0; }
+    p { margin: 0; } ul, ol { margin: 0; padding-left: 1.25rem; } li { margin-bottom: 5px; } li:last-child { margin-bottom: 0; }
+    a.back-link { color: var(--m-primary); text-decoration: none; font-size: 12.5px; font-weight: 600; }
+    a.back-link:hover { text-decoration: underline; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .muted { color: var(--m-muted); } .small { font-size: 12.5px; } .bold { font-weight: 700; }
+
+    header { border-bottom: 1px solid var(--m-border); padding-bottom: 18px; margin-bottom: 24px; }
+    .header-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--m-primary); color: var(--m-primary-fg); }
+    .theme-toggle { padding: 5px 11px; border-radius: 8px; border: 1px solid var(--m-border); background: var(--m-surface); color: var(--m-fg); font-size: 12px; font-weight: 500; cursor: pointer; }
+    .tabs { display: flex; gap: 8px; overflow-x: auto; white-space: nowrap; padding: 14px 0 4px; }
+    .tab-btn { padding: 8px 14px; border-radius: 9px; border: 1px solid var(--m-border); background: var(--m-surface); color: var(--m-fg); font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.16s ease; }
+    .tab-btn[aria-selected="true"] { background: var(--m-primary); color: var(--m-primary-fg); border-color: var(--m-primary); }
+    .tab-panel { display: flex; flex-direction: column; gap: 22px; }
+    .tab-panel.hidden { display: none; }
+
+    .card { background: var(--m-surface); border: 1px solid var(--m-border); border-radius: 14px; padding: 22px; box-shadow: var(--m-shadow); display: flex; flex-direction: column; gap: 16px; }
+    .card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .tag { font-size: 12px; padding: 2px 9px; border-radius: 6px; background: var(--m-subtle); border: 1px solid var(--m-border); color: var(--m-muted); }
+    .box-def, .box-blind, .box-sop { border-radius: 0 10px 10px 0; padding: 14px 16px; background: var(--m-subtle); display: flex; flex-direction: column; gap: 8px; }
+    .box-def { border-left: 4px solid var(--m-primary); } .box-blind { border-left: 4px solid var(--m-warn); } .box-sop { border-left: 4px solid var(--m-c2); }
+    .chip { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.88em; padding: 1px 6px; border-radius: 5px; background: var(--m-surface); border: 1px solid var(--m-border); }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    @media (max-width: 680px) { .grid-2 { grid-template-columns: 1fr; } .container { padding: 18px 14px 48px; } .card { padding: 16px; } }
+    .subcard { background: var(--m-subtle); border: 1px solid var(--m-border); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .inner-box { background: var(--m-surface); border: 1px solid var(--m-border); border-radius: 8px; padding: 11px 13px; }
+
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 9px 11px; border: 1px solid var(--m-border); text-align: left; vertical-align: top; }
+    th { background: var(--m-subtle); font-weight: 600; } td { background: var(--m-surface); }
+    .center { text-align: center; }
+
+    .example-card { background: var(--m-subtle); border: 1px solid var(--m-border); border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+    .example-q { background: var(--m-surface); border: 1px solid var(--m-border); border-radius: 9px; padding: 13px 15px; font-size: 13.5px; line-height: 1.65; }
+    details.ans-box { background: var(--m-surface); border: 1px solid var(--m-border); border-radius: 9px; padding: 11px 14px; }
+    details.ans-box summary { cursor: pointer; font-weight: 600; font-size: 13px; color: var(--m-primary); list-style: none; display: flex; align-items: center; gap: 6px; }
+    details.ans-box summary::before { content: "▸"; display: inline-block; transition: transform 0.15s; }
+    details.ans-box[open] summary::before { transform: rotate(90deg); }
+    details.ans-box .ans-body { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--m-border); display: flex; flex-direction: column; gap: 9px; font-size: 13px; }
+    .en-template { background: var(--m-subtle); border-left: 3px solid var(--m-ok); border-radius: 0 7px 7px 0; padding: 9px 12px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12.5px; line-height: 1.6; }
+
+    details.trap-box { background: var(--m-surface); border: 1px solid var(--m-border); border-left: 4px solid var(--m-err); border-radius: 0 9px 9px 0; padding: 11px 14px; }
+    details.trap-box summary { cursor: pointer; font-weight: 600; font-size: 13px; }
+    details.trap-box .trap-body { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--m-border); font-size: 13px; color: var(--m-muted); display: flex; flex-direction: column; gap: 6px; }
+
+    .btn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .btn { padding: 6px 12px; border-radius: 7px; border: 1px solid var(--m-border); background: var(--m-surface); color: var(--m-fg); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+    .btn:hover { border-color: var(--m-primary); }
+    .btn.active, .btn-primary { background: var(--m-primary); color: var(--m-primary-fg); border-color: var(--m-primary); }
+    .svg-wrap { width: 100%; overflow-x: auto; background: var(--m-surface); border: 1px solid var(--m-border); border-radius: 10px; padding: 12px; }
+    svg text { user-select: none; }
+
+    .c-ok { color: var(--m-ok); } .c-err { color: var(--m-err); } .c-warn { color: var(--m-warn); }
+    .c-pri { color: var(--m-primary); } .c-c1 { color: var(--m-c1); } .c-c2 { color: var(--m-c2); } .c-c3 { color: var(--m-c3); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-top">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <a class="back-link" href="./index.html">← 返回总目录</a>
+          <span class="badge">ADS205 · Phase 4 / 5</span>
+          <span class="small muted">Lectures 9–10 · Tutorial 9 · ICT2 Q5–Q6 &amp; Mock Q5–Q6</span>
+        </div>
+        <button id="themeBtn" class="theme-toggle" type="button">🌓 切换亮/暗主题</button>
+      </div>
+      <h1>归约与莱斯定理（Reductions &amp; Rice's Theorem）精讲手册</h1>
+      <p class="muted" style="font-size:13.5px;">
+        有了第一个不可判定问题 <span class="chip">A_TM</span>，我们不用再每次重新对角化——用<strong>归约（借刀杀人）</strong>和<strong>莱斯定理（一键核武器）</strong>，瞬间秒杀成百上千个不可判定问题！
+      </p>
+
+      <nav class="tabs" role="tablist">
+        <button role="tab" aria-selected="true" data-tab="tab1" class="tab-btn">Tab 1 · 映射归约 (≤_m) 与传递律</button>
+        <button role="tab" aria-selected="false" data-tab="tab2" class="tab-btn">Tab 2 · 经典归约构造实战</button>
+        <button role="tab" aria-selected="false" data-tab="tab3" class="tab-btn">Tab 3 · 图灵归约 (≤_T) 与对比</button>
+        <button role="tab" aria-selected="false" data-tab="tab4" class="tab-btn">Tab 4 · 莱斯定理 (Rice's Theorem)</button>
+      </nav>
+    </header>
+
+    <!-- ==================== TAB 1: MAPPING REDUCTION ==================== -->
+    <section id="tab1" class="tab-panel">
+      <div class="card">
+        <div class="card-head">
+          <h2>一、映射归约（Mapping Reduction, A ≤_m B）定义与 4 条铁律</h2>
+          <span class="tag">Lecture 9 · ICT2 Q5</span>
+        </div>
+
+        <p class="muted">
+          <strong>一句话直觉</strong>：记号 <span class="chip bold c-pri">A ≤_m B</span> 读作<strong>“问题 A 的难度 ≤ 问题 B 的难度”</strong>（A 可以翻译成 B 来解决）。只要存在一个<strong>总能停机的可计算函数（computable function）<span class="chip">f</span></strong>，把 A 的“是”精准翻译成 B 的“是”、把 A 的“否”精准翻译成 B 的“否”，那么：<strong>如果 B 简单（可判定/可识别），A 一定也简单；反过来，如果 A 已经难到不可解（不可判定/不可识别），比它更难的 B 绝对也不可解！</strong>
+        </p>
+
+        <div class="box-def">
+          <div class="bold c-pri">必背定义与 4 条传递定理（A ≤_m B）</div>
+          <div class="small">
+            <strong>定义</strong>：<span class="chip">A ≤_m B</span> 当且仅当存在<strong>可计算全函数</strong> <span class="chip">f : Σ₁* → Σ₂*</span>（某台 TM 对所有输入 <span class="mono">w</span> 必停机并输出 <span class="mono">f(w)</span>），使得对所有 <span class="mono">w</span>：
+            <span class="chip bold c-pri">w ∈ A ⟺ f(w) ∈ B</span>
+          </div>
+          <div class="grid-2 small" style="margin-top:4px;">
+            <div class="inner-box">
+              <div class="bold c-ok">向下传递“容易”（B → A）</div>
+              <div>① 若 <span class="mono">A ≤_m B</span> 且 <strong>B 可判定</strong> ⇒ <strong>A 可判定</strong>。</div>
+              <div>② 若 <span class="mono">A ≤_m B</span> 且 <strong>B 可识别</strong> ⇒ <strong>A 可识别</strong>。</div>
+            </div>
+            <div class="inner-box">
+              <div class="bold c-err">向上传递“困难”（A → B）</div>
+              <div>③ 若 <span class="mono">A ≤_m B</span> 且 <strong>A 不可判定</strong> ⇒ <strong>B 不可判定</strong>。</div>
+              <div>④ 若 <span class="mono">A ≤_m B</span> 且 <strong>A 不可识别</strong> ⇒ <strong>B 不可识别</strong>。</div>
+            </div>
+          </div>
+          <div class="small muted">
+            <strong>传递性（Composition）</strong>：若 <span class="mono">X ≤_m Y</span>（经 <span class="mono">f</span>）且 <span class="mono">Y ≤_m Z</span>（经 <span class="mono">g</span>），则 <span class="mono">X ≤_m Z</span>，映射函数为复合函数 <span class="chip">h(w) = g(f(w))</span>！（ICT2 Q5b 原题！）
+          </div>
+        </div>
+
+        <div class="box-blind">
+          <div class="bold c-warn">⚠️ 千万别反着推！（ICT2 Q5c 价值 10 分的经典反例！）</div>
+          <p class="small muted">
+            <strong>“若 A ≤_m B 且 A 可判定，则 B 可判定” —— 这是假命题（False）！</strong><br/>
+            直觉：小学算术 ≤ 火箭造飞船，小学算术简单不代表造飞船简单！<br/>
+            <strong>满分 4 行反例</strong>：取 <span class="chip">A = ∅</span>（可判定），<span class="chip">B = A_TM</span>（不可判定）。令 <span class="mono">R</span> 是拒绝所有输入的 TM，定义常值归约 <span class="chip">f(x) = ⟨R, ε⟩</span>（对所有 <span class="mono">x</span>，<span class="mono">x ∉ ∅</span> 且 <span class="mono">⟨R, ε⟩ ∉ A_TM</span>，双向恒假即恒等价！）。
+          </p>
+        </div>
+      </div>
+
+      <!-- Interactive Lab: Reduction Direction Checker -->
+      <div class="card">
+        <div class="card-head">
+          <h2>二、交互实验室：A ≤_m B 方向推理自测器</h2>
+          <span class="tag">交互实验室 #1</span>
+        </div>
+        <div class="subcard">
+          <div class="small muted">假设已知 <span class="chip bold">A ≤_m B</span>，点击下方任一前提，瞬间看清能不能推出另一边的性质！</div>
+          <div class="btn-row">
+            <button data-case="b_dec" class="red-btn btn active" type="button">已知 B 可判定</button>
+            <button data-case="a_dec" class="red-btn btn" type="button">已知 A 可判定</button>
+            <button data-case="a_undec" class="red-btn btn" type="button">已知 A 不可判定</button>
+            <button data-case="b_undec" class="red-btn btn" type="button">已知 B 不可判定</button>
+            <button data-case="a_unrec" class="red-btn btn" type="button">已知 A 不可识别</button>
+          </div>
+          <div id="redOut" class="inner-box small"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>三、典型例题精讲（ICT2 Q5a &amp; Q5b 原题）</h2>
+          <span class="tag">题目外显 · 答案折叠</span>
+        </div>
+
+        <div class="example-card">
+          <div class="bold c-pri">例题 1.1｜归约链条分类与复合映射（ICT2 Q5a &amp; Q5b）</div>
+          <div class="example-q">
+            (a) Suppose <span class="chip">A</span> is undecidable, <span class="chip">D</span> is decidable, and <span class="chip">B ≤_m C</span>, <span class="chip">C ≤_m D</span>, <span class="chip">B ≤_m A</span>. Classify <span class="chip">B</span> and <span class="chip">C</span> as decidable or undecidable, giving a directed reduction path for each.<br/>
+            (b) Suppose <span class="chip">X ≤_m Y</span> via <span class="chip">f(w) = wᴿ</span> and <span class="chip">Y ≤_m Z</span> via <span class="chip">g(v) = vv</span>. Give a mapping reduction <span class="chip">h</span> from <span class="chip">X</span> to <span class="chip">Z</span> directly in terms of <span class="chip">w</span>, and compute <span class="chip">h(01)</span>.
+          </div>
+          <details class="ans-box">
+            <summary>点击展开分步解析与官方满分答案</summary>
+            <div class="ans-body">
+              <div><strong>审题切入点</strong>：(a) 中 <span class="mono">B ≤_m A</span> 是干扰项（小 ≤ 不可判定推不出任何东西！），真正有用的是 <span class="mono">B ≤_m C ≤_m D</span>（一路向下的可判定链条！）。</div>
+              <div class="en-template">
+                (a) C is Decidable, supported by path: C ≤_m D.<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;B is Decidable, supported by path: B ≤_m C ≤_m D.<br/><br/>
+                (b) h(w) = g(f(w)) = wᴿwᴿ.<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;h(01) = (01)ᴿ(01)ᴿ = 1010.
+              </div>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: CONSTRUCTING REDUCTIONS ==================== -->
+    <section id="tab2" class="tab-panel hidden">
+      <div class="card">
+        <div class="card-head">
+          <h2>一、怎么自己构造映射归约？（两大考场核心套路）</h2>
+          <span class="tag">Lecture 9 · Mock Q5</span>
+        </div>
+
+        <div class="grid-2">
+          <div class="box-sop">
+            <div class="bold c-c1">套路 1：字符串包装型（Mock Q5 原型）</div>
+            <p class="small muted">例如 <span class="mono">B = {0w1 : w ∈ A}</span>，且固定一个不在 <span class="mono">A</span> 里的串 <span class="mono">u ∉ A</span>。<br/>
+            • <strong>证 A ≤_m B</strong>：直接包装 <span class="chip">f(x) = 0x1</span>！<br/>
+            • <strong>证 B ≤_m A</strong>：分情况拆包——如果 <span class="mono">y</span> 形如 <span class="mono">0w1</span>，输出 <span class="mono">w</span>；否则（格式不对，必不在 <span class="mono">B</span> 里！）输出固定的 <span class="chip">u</span>（确保也不在 <span class="mono">A</span> 里）！</p>
+          </div>
+          <div class="box-sop">
+            <div class="bold c-c2">套路 2：构造辅助图灵机 M'（证 H_TM / E_TM 不可判定）</div>
+            <p class="small muted">要证目标问题 <span class="mono">B</span> 不可判定，永远是从已知不可判定的 <span class="mono">A_TM</span> 出发，构造 <span class="chip">A_TM ≤_m B</span>（或 <span class="mono">B̄</span>）！<br/>
+            输入 <span class="mono">⟨M, w⟩</span>，函数 <span class="mono">f</span> <strong>并不运行 M</strong>，而是瞬间拼出一段新机器 <span class="mono">M'</span> 的代码（把 <span class="mono">M, w</span> 硬编码进 <span class="mono">M'</span> 里），使得：<br/>
+            <span class="mono">M 接受 w ⟺ M' 满足 B 的性质</span>！</p>
+          </div>
+        </div>
+
+        <div class="example-card">
+          <div class="bold c-pri">例题 2.1｜双向字符串归约与性质推断（Mock Q5 完整原题）</div>
+          <div class="example-q">
+            Let <span class="chip">A ⊆ Σ*</span>, fix <span class="chip">u ∈ Σ* \ A</span>, and define <span class="chip">B = { 0w1 : w ∈ A }</span>.<br/>
+            (a) Give <span class="chip">f</span> establishing <span class="chip">A ≤_m B</span>, justify <span class="chip">x ∈ A ⟺ f(x) ∈ B</span>, and compute <span class="chip">f(ε)</span> and <span class="chip">f(10)</span>.<br/>
+            (b) Give <span class="chip">g</span> establishing <span class="chip">B ≤_m A</span> for all <span class="chip">y ∈ Σ*</span>, and compute <span class="chip">g(0101)</span> and <span class="chip">g(101)</span>.<br/>
+            (c) Suppose <span class="chip">A</span> is Turing-recognizable and undecidable. Is <span class="chip">B</span> (i) Turing-recognizable? (ii) decidable?
+          </div>
+          <details class="ans-box">
+            <summary>点击展开分步解析与考场英文规范作答</summary>
+            <div class="ans-body">
+              <div class="en-template">
+                (a) f(x) = 0x1 (computable). Clearly x ∈ A ⟺ 0x1 ∈ B.<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;f(ε) = 01; f(10) = 0101.<br/><br/>
+                (b) g(y) = w if y = 0w1 for some w ∈ Σ*, and g(y) = u otherwise (computable).<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;If y = 0w1: y ∈ B ⟺ w ∈ A ⟺ g(y) ∈ A. Otherwise: y ∉ B and g(y) = u ∉ A.<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;g(0101) = 10; g(101) = u.<br/><br/>
+                (c) (i) Yes, B is Turing-recognizable: since B ≤_m A and A is Turing-recognizable.<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;(ii) No, B is undecidable: since A ≤_m B and A is undecidable.
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <div class="example-card">
+          <div class="bold c-pri">例题 2.2｜经典证明：用归约证明停机问题 H_TM 不可判定</div>
+          <div class="example-q">
+            Prove that <span class="chip">H_TM = { ⟨M, w⟩ : M halts on w }</span> is undecidable by mapping reduction from <span class="chip">A_TM</span>.
+          </div>
+          <details class="ans-box">
+            <summary>点击展开分步解析与考场英文规范作答</summary>
+            <div class="ans-body">
+              <div><strong>审题切入点</strong>：想把“<span class="mono">M</span> 接受 <span class="mono">w</span>”翻译成“<span class="mono">M'</span> 在 <span class="mono">w</span> 上停机”。只需让 <span class="mono">M'</span> 跑 <span class="mono">M</span>：若 <span class="mono">M</span> 接受则 <span class="mono">M'</span> 停机接受；若 <span class="mono">M</span> 拒绝则让 <span class="mono">M'</span> 故意<strong>进入死循环</strong>！</div>
+              <div class="en-template">
+                Define computable function f(⟨M, w⟩) = ⟨M', w⟩, where M' on input x:<br/>
+                &nbsp;&nbsp;1. Run M on x.<br/>
+                &nbsp;&nbsp;2. If M accepts, accept (halt).<br/>
+                &nbsp;&nbsp;3. If M rejects, enter an infinite loop.<br/>
+                Then ⟨M, w⟩ ∈ A_TM ⟺ M accepts w ⟺ M' halts on w ⟺ ⟨M', w⟩ ∈ H_TM.<br/>
+                Thus A_TM ≤_m H_TM. Since A_TM is undecidable, H_TM is undecidable.
+              </div>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: TURING REDUCTION ==================== -->
+    <section id="tab3" class="tab-panel hidden">
+      <div class="card">
+        <div class="card-head">
+          <h2>一、图灵归约（Turing Reduction, A ≤_T B）与 L12 思考题全解</h2>
+          <span class="tag">Lecture 9 &amp; L12 P32–33</span>
+        </div>
+
+        <p class="muted">
+          <strong>一句话区别</strong>：映射归约（<span class="chip">A ≤_m B</span>）要求你只能把输入翻译一次、<strong>直接照抄 B 的答案</strong>（不能取反、不能问多次）；而<strong>图灵归约（<span class="chip">A ≤_T B</span>）允许你拥有一个假设的“B-神谕机（Oracle）”</strong>，在算法中可以<strong>调用 B 任意多次，还能把 B 的 yes/no 答案取反</strong>！
+        </p>
+
+        <div class="box-def">
+          <div class="bold c-pri">必背定义与对比表：≤_m vs ≤_T</div>
+          <div class="small muted">
+            <strong>Turing Reduction (<span class="chip">A ≤_T B</span>)</strong>：存在一台总停机的神谕图灵机（Oracle TM）<span class="mono">R^B</span>，能一步查询任意串 <span class="mono">y</span> 是否在 <span class="mono">B</span> 中，并且判定 <span class="mono">A</span>（即 <span class="mono">R^B accepts w ⟺ w ∈ A</span>）。
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>性质对比</th><th>Mapping Reduction (A ≤_m B)</th><th>Turing Reduction (A ≤_T B)</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="bold">调用 B 的方式</td>
+                  <td class="small">只翻译 1 次 <span class="mono">f(w)</span>，原样返回 B 的结果（不能取反）</td>
+                  <td class="small">可任意次查询 B-Oracle，可任意组合/取反结果</td>
+                </tr>
+                <tr>
+                  <td class="bold">传递 Decidable？</td>
+                  <td class="small c-ok bold">✓ 可以！（B 可判定 ⇒ A 可判定）</td>
+                  <td class="small c-ok bold">✓ 可以！（B 可判定 ⇒ A 可判定；A 不可判定 ⇒ B 不可判定）</td>
+                </tr>
+                <tr>
+                  <td class="bold">传递 Recognizable？<br/><span class="muted small">(L12 P33 专门留问号！)</span></td>
+                  <td class="small c-ok bold">✓ 可以！（B 可识别 ⇒ A 可识别）</td>
+                  <td class="small c-err bold">✗ 不可以！！（见下方必背反例！）</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="box-blind">
+          <div class="bold c-warn">⚠️ L12 P33 思考题满分回答：为什么 A ≤_T B 不能传递 Recognizability？</div>
+          <p class="small muted">
+            <strong>极简反例</strong>：取 <span class="chip">A = Ā_TM</span>（<strong>不可识别</strong>），<span class="chip">B = A_TM</span>（<strong>可识别</strong>）。<br/>
+            显然 <span class="chip bold c-pri">Ā_TM ≤_T A_TM</span>！因为有了 <span class="mono">A_TM</span> 的神谕机，输入 <span class="mono">x</span> 时只需问一次神谕机“<span class="mono">x ∈ A_TM</span> 吗？”然后<strong>直接把 yes/no 取反输出</strong>即可！<br/>
+            可见：虽然 <span class="mono">Ā_TM ≤_T A_TM</span> 且右边 <span class="mono">A_TM</span> 可识别，但左边 <span class="mono">Ā_TM</span> <strong>并不可识别</strong>！（所以想要证明某个语言<strong>不可识别</strong>，必须用 <strong>≤_m</strong>，不能用 <strong>≤_T</strong>！）
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: RICE'S THEOREM ==================== -->
+    <section id="tab4" class="tab-panel hidden">
+      <div class="card">
+        <div class="card-head">
+          <h2>一、莱斯定理（Rice's Theorem）：一键秒杀不可判定性！</h2>
+          <span class="tag">Lecture 10 · ICT2 Q6 &amp; Mock Q6</span>
+        </div>
+
+        <p class="muted">
+          <strong>一句话人话版</strong>：<strong>任何关于图灵机“所识别语言 <span class="chip">L(M)</span>”的非平凡性质，都是不可判定的！</strong><br/>
+          只要一个问题只关心机器“最终接受什么语言”（不管机器内部怎么写代码、有几个状态、跑几步），并且不是“全对”或“全错”的废话，就立刻判定为 <strong>Undecidable</strong>！
+        </p>
+
+        <div class="box-def">
+          <div class="bold c-pri">必背定理与 3 条严格验证条件（考场缺一条就扣分！）</div>
+          <p class="small">设 <span class="chip">P ⊆ { ⟨M⟩ | M is a TM }</span> 是图灵机编码的一个集合。如果 <span class="mono">P</span> 同时满足以下两条假设，则 <strong>P is undecidable</strong>：</p>
+          <ol class="small muted">
+            <li><strong>非平凡性（Non-trivial）</strong>：
+              <ul>
+                <li><strong>非空（<span class="mono">P ≠ ∅</span>）</strong>：必须显式举出一个具体 TM <span class="mono">M₁</span> 使得 <span class="mono">⟨M₁⟩ ∈ P</span>；</li>
+                <li><strong>非全集（proper subset）</strong>：必须显式举出一个具体 TM <span class="mono">M₂</span> 使得 <span class="mono">⟨M₂⟩ ∉ P</span>。</li>
+              </ul>
+            </li>
+            <li><strong>语言性质 / 语义性质（Semantic property）</strong>：对任意两台图灵机 <span class="mono">M₁, M₂</span>，只要 <span class="chip">L(M₁) = L(M₂)</span>，就必须满足 <span class="chip">⟨M₁⟩ ∈ P ⟺ ⟨M₂⟩ ∈ P</span>（也就是说，<span class="mono">P</span> 只取决于语言 <span class="mono">L(M)</span>，不取决于机器的具体实现！）。</li>
+          </ol>
+        </div>
+
+        <!-- Interactive Lab #2: Rice's Theorem Classifier -->
+        <div class="subcard">
+          <div class="bold">🔬 交互实验室 #2：“能不能直接用 Rice's Theorem？” 极速排雷器</div>
+          <div class="small muted">点击下面 6 个考场真题性质，瞬间查看是否满足 Rice's Theorem 的两条假设！</div>
+          <div class="btn-row">
+            <button data-r="fin" class="rice-btn btn active" type="button">L(M) 是有限集</button>
+            <button data-r="reg" class="rice-btn btn" type="button">L(M) 是正则语言</button>
+            <button data-r="sub" class="rice-btn btn" type="button">L(M) ⊆ Σ* (ICT2 Q6c)</button>
+            <button data-r="st10" class="rice-btn btn" type="button">M 状态数 ≤ 10 (Mock Q6c)</button>
+            <button data-r="step4" class="rice-btn btn" type="button">4 步内接受 ε (ICT2 Q6b)</button>
+            <button data-r="empty" class="rice-btn btn" type="button">L(M) = ∅ (E_TM)</button>
+          </div>
+          <div id="riceOut" class="inner-box small"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>二、典型例题精讲（Mock Q6 &amp; ICT2 Q6 原题）与找错自测</h2>
+          <span class="tag">题目外显 · 答案折叠</span>
+        </div>
+
+        <div class="example-card">
+          <div class="bold c-pri">例题 4.1｜用 Rice's Theorem 证明 FINITE_TM 不可判定（Mock Q6a/b）</div>
+          <div class="example-q">
+            Let <span class="chip">F = { ⟨M⟩ : L(M) is finite }</span>.<br/>
+            (a) Give one finite Turing-recognizable language <span class="chip">L_f</span> and one infinite Turing-recognizable language <span class="chip">L_i</span> such that both contain <span class="chip">0</span> and exclude <span class="chip">1</span>.<br/>
+            (b) Using Rice's theorem and your languages from (a), prove that <span class="chip">F</span> is undecidable, explicitly verifying both hypotheses.
+          </div>
+          <details class="ans-box">
+            <summary>点击展开分步解析与考场英文规范作答</summary>
+            <div class="ans-body">
+              <div class="en-template">
+                (a) L_f = {0} (finite, regular ⇒ Turing-recognizable; 0 ∈ L_f, 1 ∉ L_f).<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;L_i = {0}⁺ = {0, 00, 000, ...} (infinite, regular ⇒ Turing-recognizable; 0 ∈ L_i, 1 ∉ L_i).<br/><br/>
+                (b) We verify both hypotheses of Rice's theorem for F:<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;1. Nontriviality: Since L_f is Turing-recognizable, let M_f recognize L_f; then L(M_f) is finite so ⟨M_f⟩ ∈ F (F ≠ ∅).<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Let M_i recognize L_i; then L(M_i) is infinite so ⟨M_i⟩ ∉ F (F is a proper subset).<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;2. Semantic property: For any TMs M₁, M₂ with L(M₁) = L(M₂), |L(M₁)| = |L(M₂)|, so either both are finite or neither is; hence ⟨M₁⟩ ∈ F ⟺ ⟨M₂⟩ ∈ F.<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;Therefore, by Rice's theorem, F is undecidable.
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <div class="bold c-err">🚨 高频陷阱与找错自测（ICT2 Q6c &amp; Mock Q6c 原题！）</div>
+          <details class="trap-box">
+            <summary>❌ 找错自测 1（ICT2 Q6c）：S = {⟨M⟩ : L(M) ⊆ Σ*}，第 2 步写 “By Rice's theorem, S is undecidable.”</summary>
+            <div class="trap-body">
+              <div><strong class="c-ok">✅ 纠错：</strong>Invalid！出错在 <strong>Step 2</strong>。因为<strong>每一台</strong>输入字母表为 <span class="mono">Σ</span> 的 TM 都天然满足 <span class="mono">L(M) ⊆ Σ*</span>，所以这是<strong>平凡性质（trivial property）</strong>，Rice's theorem 不适用！（实际上 <span class="mono">S</span> 是<strong>可判定</strong>的：只需检查编码是否合法且输入字母表为 <span class="mono">Σ</span>！）</div>
+            </div>
+          </details>
+          <details class="trap-box">
+            <summary>❌ 找错自测 2（Mock Q6c）：E₁₀ = {⟨M⟩ : M has at most 10 states}，第 2 步写 “Since membership in E₁₀ depends only on L(M), Rice's theorem implies E₁₀ is undecidable.”</summary>
+            <div class="trap-body">
+              <div><strong class="c-ok">✅ 纠错：</strong>Invalid！出错在 <strong>Step 2</strong>。“状态数 ≤ 10”是机器的<strong>语法/结构性质</strong>，不是语言性质！完全可以构造两台识别相同语言（如 <span class="mono">∅</span>）的机器，一台 3 个状态（在 <span class="mono">E₁₀</span> 里），一台加 20 个无用状态（不在 <span class="mono">E₁₀</span> 里）。实际上 <span class="mono">E₁₀</span> 是<strong>可判定</strong>的（直接数编码里的状态个数就行！）。</div>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.setAttribute('data-theme', (cur ? cur === 'dark' : prefersDark) ? 'light' : 'dark');
+    });
+
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const panels = document.querySelectorAll('.tab-panel');
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        tabBtns.forEach(b => b.setAttribute('aria-selected', 'false'));
+        btn.setAttribute('aria-selected', 'true');
+        panels.forEach(p => p.classList.toggle('hidden', p.id !== btn.dataset.tab));
+      });
+    });
+
+    // Interactive Lab #1: Reduction Direction
+    const redCases = {
+      b_dec: `<strong class="c-ok">✅ 可以推出：A 也是可判定的！</strong><br/>逻辑：难题 B 都能解决，比它简单的 A 只要先算 f(w) 再丢给 B 的判定器就行。`,
+      a_dec: `<strong class="c-err">❌ 推不出任何结论！B 可能可判定，也可能不可判定！</strong><br/>反例：∅ ≤_m A_TM（小 ≤ 大，小可判定绝不代表大可判定！ICT2 Q5c 原题！）。`,
+      a_undec: `<strong class="c-ok">✅ 可以推出：B 也是不可判定的！</strong><br/>逻辑：简单题 A 都无解，比它更难的 B 更不可能有解（逆否命题）。`,
+      b_undec: `<strong class="c-err">❌ 推不出任何结论！A 可能可判定，也可能不可判定！</strong><br/>反例：∅ ≤_m A_TM（B 不可判定，但 A = ∅ 显然可判定！）。`,
+      a_unrec: `<strong class="c-ok">✅ 可以推出：B 也不可识别！</strong><br/>逻辑：Mapping reduction (≤_m) 向上传递不可识别性（例如证明 E_TM 或 EQ_TM 不可识别的利器！）。`
+    };
+    const redBtns = document.querySelectorAll('.red-btn');
+    const redOut = document.getElementById('redOut');
+    redBtns.forEach(b => {
+      b.addEventListener('click', () => {
+        redBtns.forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+        redOut.innerHTML = redCases[b.dataset.case];
+      });
+    });
+    redOut.innerHTML = redCases.b_dec;
+
+    // Interactive Lab #2: Rice's Theorem Classifier
+    const riceCases = {
+      fin: `<strong class="c-ok">✅ 适用 Rice's Theorem ⇒ Undecidable！</strong><br/>① 非平凡：L(M₁)=∅ 有限(在里面)，L(M₂)=Σ* 无限(不在里面)；② 仅依赖 L(M)：相等语言基数相同。`,
+      reg: `<strong class="c-ok">✅ 适用 Rice's Theorem ⇒ Undecidable！</strong><br/>① 非平凡：L(M₁)=∅ 是正则(在里面)，L(M₂)={0ⁿ1ⁿ} 非正则(不在里面)；② 仅依赖 L(M)：正则性只看语言。`,
+      sub: `<strong class="c-err">❌ 不适用！（违反非平凡性）⇒ 实际是 Decidable！</strong><br/>任何输入字母表为 Σ 的 TM 天然满足 L(M) ⊆ Σ*，属于全集（平凡性质）。判定器只需检查编码合法性即可！`,
+      st10: `<strong class="c-err">❌ 不适用！（违反语义性）⇒ 实际是 Decidable！</strong><br/>状态数属于机器实现细节，两台识别相同语言的 TM 状态数可以不同。判定器只需直接数 ⟨M⟩ 中的状态数！`,
+      step4: `<strong class="c-err">❌ 不适用！（违反语义性）⇒ 实际是 Decidable！</strong><br/>两台语言都是 {ε} 的机器，一台 1 步接受、另一台先左右晃 6 步再接受（ICT2 Q6b 原题！）。直接模拟 4 步就能判定！`,
+      empty: `<strong class="c-ok">✅ 适用 Rice's Theorem ⇒ Undecidable！</strong><br/>① 非平凡：全拒机 L=∅ 在里面，全接机 L=Σ* 不在里面；② 仅依赖 L(M)。`
+    };
+    const riceBtns = document.querySelectorAll('.rice-btn');
+    const riceOut = document.getElementById('riceOut');
+    riceBtns.forEach(b => {
+      b.addEventListener('click', () => {
+        riceBtns.forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+        riceOut.innerHTML = riceCases[b.dataset.r];
+      });
+    });
+    riceOut.innerHTML = riceCases.fin;
+  </script>
+</body>
+</html>
