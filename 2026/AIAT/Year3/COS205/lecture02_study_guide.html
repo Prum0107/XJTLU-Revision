@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COS205 · Lecture 2 冲激函数与卷积（零依赖精讲手册）</title>
+  <style>
+    body {
+      --bg: var(--background, #f8fafc);
+      --surface: var(--card, #ffffff);
+      --subtle: var(--content, #f1f5f9);
+      --fg: var(--foreground, #0f172a);
+      --muted: var(--muted-foreground, #475569);
+      --line: var(--border, #e2e8f0);
+      --accent: var(--primary, #2563eb);
+      --accent-fg: var(--primary-foreground, #ffffff);
+      --ok: var(--success, #059669);
+      --warn: var(--warning, #d97706);
+      --bad: var(--error, #dc2626);
+      --c1: var(--chart-1, #2563eb);
+      --c2: var(--chart-2, #059669);
+      --c3: var(--chart-3, #d97706);
+      --c4: var(--chart-4, #dc2626);
+      margin: 0; padding: 0; background: var(--bg); color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      font-size: 14px; line-height: 1.7; -webkit-font-smoothing: antialiased;
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --bg: var(--background, #0b1120); --surface: var(--card, #111827); --subtle: var(--content, #1e293b);
+        --fg: var(--foreground, #f1f5f9); --muted: var(--muted-foreground, #94a3b8); --line: var(--border, #334155);
+        --accent: var(--primary, #60a5fa); --accent-fg: var(--primary-foreground, #0b1120);
+        --ok: var(--success, #34d399); --warn: var(--warning, #fbbf24); --bad: var(--error, #f87171);
+      }
+    }
+    body[data-theme="dark"] {
+      --bg:#0b1120; --surface:#111827; --subtle:#1e293b; --fg:#f1f5f9; --muted:#94a3b8; --line:#334155;
+      --accent:#60a5fa; --accent-fg:#0b1120; --ok:#34d399; --warn:#fbbf24; --bad:#f87171;
+    }
+    body[data-theme="light"] {
+      --bg:#f8fafc; --surface:#ffffff; --subtle:#f1f5f9; --fg:#0f172a; --muted:#475569; --line:#e2e8f0;
+      --accent:#2563eb; --accent-fg:#ffffff; --ok:#059669; --warn:#d97706; --bad:#dc2626;
+    }
+
+    * { box-sizing: border-box; }
+    .wrap { max-width: 900px; margin: 0 auto; padding: 28px 18px 64px; }
+    .math { font-family: "Times New Roman", "STIX Two Math", Georgia, serif; font-style: italic; font-size: 1.04em; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+
+    header { padding-bottom: 20px; border-bottom: 1px solid var(--line); margin-bottom: 24px; }
+    .top-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .badges { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+    .pill { padding: 3px 10px; border-radius: 999px; font-weight: 600; background: var(--accent); color: var(--accent-fg); }
+    .pill-soft { padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); }
+    .theme-btn { cursor: pointer; padding: 5px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
+    h1 { margin: 0 0 8px; font-size: 24px; line-height: 1.3; letter-spacing: -0.02em; }
+    .lead { margin: 0; color: var(--muted); font-size: 14px; }
+
+    .tab-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 24px; border-bottom: 1px solid var(--line); }
+    .tab-btn { cursor: pointer; white-space: nowrap; padding: 9px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 13px; font-weight: 600; }
+    .tab-btn.active { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .stage { margin-bottom: 30px; }
+    .stage-hd { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; }
+    .stage-num { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: var(--subtle); border: 1px solid var(--line); color: var(--accent); }
+    .stage-hd h2 { margin: 0; font-size: 18px; }
+
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; margin-bottom: 14px; }
+    .callout { border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; background: var(--surface); border: 1px solid var(--line); border-left-width: 4px; }
+    .callout-def { border-left-color: var(--accent); }
+    .callout-blind { border-left-color: var(--bad); }
+    .callout-sop { border-left-color: var(--ok); }
+    .callout-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    @media (max-width: 700px) { .grid-2 { grid-template-columns: 1fr; } }
+    .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); margin-bottom: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+    th, td { padding: 9px 12px; border-bottom: 1px solid var(--line); }
+    tr:last-child td { border-bottom: none; }
+    th { background: var(--subtle); color: var(--muted); font-weight: 600; font-size: 12px; }
+
+    .ctrl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: var(--subtle); border: 1px solid var(--line); margin-bottom: 12px; font-size: 12px; }
+    .btn-sm { cursor: pointer; padding: 5px 10px; border-radius: 7px; font-size: 12px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
+    .btn-sm.active { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+    .canvas-box { border-radius: 10px; background: var(--subtle); border: 1px solid var(--line); padding: 10px; margin-bottom: 10px; }
+    canvas { display: block; width: 100%; }
+    input[type="range"] { accent-color: var(--accent); vertical-align: middle; }
+
+    .ex-card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-bottom: 14px; }
+    .ex-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12px; margin-bottom: 8px; }
+    .ex-tag { font-weight: 700; color: var(--accent); }
+    .ex-q { margin: 0 0 12px; font-size: 14px; }
+    details.sol { background: var(--subtle); border: 1px solid var(--line); border-radius: 9px; padding: 10px 14px; font-size: 13px; }
+    details.sol summary { cursor: pointer; font-weight: 600; color: var(--accent); list-style: none; user-select: none; }
+    details.sol summary::-webkit-details-marker { display: none; }
+    details.sol[open] summary { margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+    .en-box { margin-top: 8px; padding: 8px 10px; border-radius: 6px; background: var(--surface); border: 1px dashed var(--line); font-size: 12px; color: var(--muted); }
+    details.trap { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--warn); border-radius: 9px; padding: 11px 14px; margin-bottom: 10px; font-size: 13px; }
+    details.trap summary { cursor: pointer; font-weight: 600; list-style: none; }
+    details.trap summary::-webkit-details-marker { display: none; }
+    details.trap p { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="top-row">
+        <div class="badges">
+          <span class="pill">COS205 · Lecture 2</span>
+          <span class="pill-soft">零依赖独立手册 · 1月4日 Final</span>
+        </div>
+        <button id="theme-toggle" class="theme-btn" type="button">☀ / 🌙 切换主题</button>
+      </div>
+      <h1>基本信号、冲激响应与卷积（Elementary Signals &amp; Convolution）</h1>
+      <p class="lead">
+        时域分析 LTI 系统的终极武器：用<strong>单位阶跃 <span class="math">u</span> 和冲激 <span class="math">&delta;</span></strong> 当积木拆解信号，通过<strong>卷积</strong>算出任意输入下的输出，并直接从 <span class="math">h</span> 秒判因果性与 BIBO 稳定性。
+      </p>
+    </header>
+
+    <div class="tab-bar" role="tablist">
+      <button class="tab-btn active" data-tab="t1" type="button">Tab 1｜单位阶跃与冲激函数</button>
+      <button class="tab-btn" data-tab="t2" type="button">Tab 2｜卷积推导、打耳光模型与动画</button>
+      <button class="tab-btn" data-tab="t3" type="button">Tab 3｜卷积6大性质与因果/稳定</button>
+    </div>
+
+    <!-- =========================================================== -->
+    <!-- TAB 1: STEP & IMPULSE                                       -->
+    <!-- =========================================================== -->
+    <section id="t1" class="tab-panel active">
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第一段</span><h2>背景动机与阶跃/冲激定义拆解</h2></div>
+
+        <div class="callout callout-def">
+          <div class="callout-title" style="color:var(--accent)">为什么先学阶跃 u 和冲激 &delta;？</div>
+          <p style="margin:0">
+            现实中的分段信号写起来很啰嗦，乘上阶跃 <span class="math">u(t)</span> 就能像开关一样在指定时刻精准截断；而冲激 <span class="math">&delta;</span> 则是把信号切成无数细片的“原子积木”，只要知道系统对一个 <span class="math">&delta;</span> 的反应 <span class="math">h</span>，就能推知它对一切信号的反应！
+          </p>
+        </div>
+
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>对比维度</th><th>连续时间 CT</th><th>离散时间 DT</th></tr></thead>
+            <tbody>
+              <tr><td><strong>单位阶跃</strong></td><td class="mono">u(t)=1 (t&gt;0), 0 (t&lt;0), u(0)=1/2</td><td class="mono">u[n]=1 (n&ge;0), 0 (n&lt;0)</td></tr>
+              <tr><td><strong>单位冲激</strong></td><td class="mono">&delta;(t)=0 (t&ne;0), &int; &delta;(t)dt = 1</td><td class="mono">&delta;[n]=1 (n=0), 0 (n&ne;0)</td></tr>
+              <tr><td><strong>乘法筛选</strong></td><td class="mono">f(t)&delta;(t&minus;t<sub>0</sub>) = f(t<sub>0</sub>)&delta;(t&minus;t<sub>0</sub>)（仍是冲激！）</td><td class="mono">f[n]&delta;[n&minus;n<sub>0</sub>] = f[n<sub>0</sub>]&delta;[n&minus;n<sub>0</sub>]</td></tr>
+              <tr><td><strong>积分/求和筛选</strong></td><td class="mono">&int;<sub>&minus;&infin;</sub><sup>&infin;</sup> f(t)&delta;(t&minus;t<sub>0</sub>)dt = f(t<sub>0</sub>)（纯数字！）</td><td class="mono">&Sigma; f[n]&delta;[n&minus;n<sub>0</sub>] = f[n<sub>0</sub>]</td></tr>
+              <tr><td><strong>u 与 &delta; 互转</strong></td><td class="mono">&delta;(t) = du(t)/dt ; &nbsp; u(t) = &int;<sub>&minus;&infin;</sub><sup>t</sup> &delta;(&tau;)d&tau;</td><td class="mono">&delta;[n] = u[n]&minus;u[n&minus;1] ; &nbsp; u[n]=&Sigma;<sub>m=0</sub><sup>n</sup>&delta;[n&minus;m]</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第二段</span><h2>分段拼图与求导 SOP</h2></div>
+        <div class="callout callout-sop">
+          <div class="callout-title" style="color:var(--ok)">3 步搞定阶跃拼图与分段求导</div>
+          <ol style="margin:4px 0 0; padding-left:20px">
+            <li><strong>写阶跃组合时</strong>：在每个跳变时刻 <span class="math">t<sub>k</sub></span> 写 <span class="math">&Delta;h &middot; u(t&minus;t<sub>k</sub>)</span>，系数 <strong><span class="math">&Delta;h = 右高度 &minus; 左高度</span></strong>（跳变差值，不是绝对高度！）。</li>
+            <li><strong>由式子画图时</strong>：按所有开关时刻把时间轴分段，逐段把“已打开”的项加起来化简。</li>
+            <li><strong>分段信号求导时</strong>：水平常数段导数为 0，斜坡段导数为斜率常数，<strong>每个垂直跳变点变成该位置、权重为跳变差值的冲激 <span class="math">&Delta;h&middot;&delta;(t&minus;t<sub>k</sub>)</span></strong>！</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第三段</span><h2>典型例题精讲（题显答藏）与找错避坑</h2></div>
+
+        <div class="ex-card">
+          <div class="ex-meta"><span class="ex-tag">例题 1.1 · Tutorial 2 Quiz 1（阶跃拼图 + 冲激筛选 + 求导）</span><span class="mono" style="color:var(--muted)">基础必拿分</span></div>
+          <p class="ex-q">
+            (1) 化简 <span class="math">x<sub>4</sub>(t) = ((5&minus;jt)/(7+t<sup>2</sup>)) &delta;(t)</span> 并计算 <span class="math">x<sub>5</sub> = &int;<sub>&minus;&infin;</sub><sup>&infin;</sup> (t+5)&delta;(t&minus;2)dt</span>；<br/>
+            (2) 画出 <span class="math">x<sub>3</sub>(t) = (t&minus;1)u(t&minus;1) &minus; (t&minus;2)u(t&minus;2) &minus; u(t&minus;4)</span>；<br/>
+            (3) 已知分段信号在 <span class="math">t=0</span> 从 0 跳到 1、在 <span class="math">t=1</span> 从 1 掉到 &minus;0.5、在 <span class="math">t=2</span> 跳回 0，写出其导数 <span class="math">g'(t)</span>。
+          </p>
+          <details class="sol">
+            <summary>▸ 点击展开分步解析与考场规范作答</summary>
+            <div>
+              <strong>(1)</strong> <span class="math">&delta;(t)</span> 在 0 处采样 &rArr; <span class="mono">x<sub>4</sub>(t) = <strong>(5/7)&delta;(t)</strong></span>（必须保留 &delta;！）；积分在 t=2 采样 &rArr; <span class="mono">x<sub>5</sub> = 2+5 = <strong>7</strong></span>。<br/>
+              <strong>(2)</strong> 分段：<span class="math">t&lt;1: 0</span>；<span class="math">1&le;t&lt;2: t&minus;1</span>（爬坡到 1）；<span class="math">2&le;t&lt;4: (t&minus;1)&minus;(t&minus;2)=1</span>（平顶）；<span class="math">t&ge;4: 0</span>。<br/>
+              <strong>(3)</strong> 三处跳变差值为 +1, &minus;1.5, +0.5 &rArr; <strong class="mono">g'(t) = &delta;(t) &minus; 1.5&delta;(t&minus;1) + 0.5&delta;(t&minus;2)</strong>。
+            </div>
+          </details>
+        </div>
+
+        <details class="trap">
+          <summary>❌ 找错 1：“(t<sup>2</sup>+2)&delta;(t+1) 化简后就是数字 3。”（点击纠错）</summary>
+          <p>✅ <strong>纠错：</strong>没积分时冲激不能丢！正确结果是 <span class="math">3&delta;(t+1)</span>；只有外层加了 <span class="math">&int;<sub>&minus;&infin;</sub><sup>&infin;</sup> ... dt</span> 积分才是纯数字 3。</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- =========================================================== -->
+    <!-- TAB 2: CONVOLUTION DERIVATION & ANIMATION                   -->
+    <!-- =========================================================== -->
+    <section id="t2" class="tab-panel">
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第一段</span><h2>卷积推导与“打耳光模型”直觉</h2></div>
+
+        <div class="grid-2">
+          <div class="callout callout-def" style="margin:0">
+            <div class="callout-title" style="color:var(--accent)">三步严格推导卷积公式</div>
+            <ol style="margin:4px 0 0; padding-left:18px; font-size:13px">
+              <li><strong>冲激分解：</strong><span class="math">x[n] = &Sigma;<sub>k</sub> x[k]&delta;[n&minus;k]</span></li>
+              <li><strong>时不变（TI）：</strong><span class="math">T{&delta;[n&minus;k]} = h[n&minus;k]</span></li>
+              <li><strong>线性叠加：</strong><strong class="mono">y[n] = &Sigma;<sub>k</sub> x[k]h[n&minus;k]</strong><br/>连续同理：<strong class="mono">y(t) = &int;<sub>&minus;&infin;</sub><sup>&infin;</sup> x(&tau;)h(t&minus;&tau;)d&tau;</strong></li>
+            </ol>
+          </div>
+          <div class="callout callout-warn" style="margin:0">
+            <div class="callout-title" style="color:var(--warn)">打耳光模型（为什么公式里要翻转 h？）</div>
+            <p style="margin:0; font-size:13px; color:var(--muted)">
+              连续 4 天挨巴掌（力度 <span class="math">x[0..3]</span>），每次挨打后脸肿按 <span class="math">h[n]</span> 逐天消退。第 3 天的总肿度：
+              <span class="mono" style="display:block; margin-top:4px; color:var(--fg)">y[3] = x[0]h[3] + x[1]h[2] + x[2]h[1] + x[3]h[0]</span>
+              越早的输入经过的衰减时间越长（<span class="math">k</span> 越大，<span class="math">n&minus;k</span> 越小），所以必须把 <span class="math">h</span> <strong>翻转再平移</strong>！
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第二段</span><h2>图解法 6 步 SOP + 连续卷积实时动画</h2></div>
+
+        <div class="callout callout-sop">
+          <div class="callout-title" style="color:var(--ok)">卷积计算 4 步核心 SOP</div>
+          <strong>① 巧选翻转对象</strong>（用交换律翻转更简单的矩形/阶跃）；<strong>② 写成哑变量 <span class="math">&tau;</span> 或 <span class="math">k</span></strong>，画出 <span class="math">x(&tau;)</span> 与 <span class="math">h(t&minus;&tau;)</span>；<strong>③ 按重叠边界分段</strong>求积分/求和上下限；<strong>④ 验算边界连续性</strong>（连续卷积在分段点处左右极限必须相等！）。
+        </div>
+
+        <div class="card">
+          <div class="ctrl-row">
+            <button id="cv-play" class="btn-sm active" type="button">▶ 自动播放</button>
+            <button class="btn-sm cv-preset active" data-p="midterm" type="button">期中 Q1(c): 矩形 * e<sup>&minus;t</sup>u(t)</button>
+            <button class="btn-sm cv-preset" data-p="rect" type="button">矩形[0,2] * 矩形[0,2]</button>
+            <span style="margin-left:auto">
+              t = <input id="cv-t" type="range" min="-1.5" max="6" step="0.05" value="1.2" style="width:130px" />
+              <strong id="cv-t-val" class="mono" style="color:var(--accent)">1.20</strong>
+            </span>
+          </div>
+          <div class="canvas-box">
+            <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-bottom:4px">
+              <span><strong>上图（&tau; 轴）：</strong>蓝=x(&tau;)，橙=h(t&minus;&tau;)，绿阴影=重叠面积</span>
+              <span id="cv-int" class="mono" style="color:var(--fg)"></span>
+            </div>
+            <canvas id="cv-top" height="185"></canvas>
+          </div>
+          <div class="canvas-box" style="margin-bottom:0">
+            <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-bottom:4px">
+              <span><strong>下图（t 轴）：</strong>输出 y(t)（红点高度 = 上图阴影面积）</span>
+              <span id="cv-yv" class="mono" style="color:var(--ok); font-weight:700"></span>
+            </div>
+            <canvas id="cv-bot" height="175"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第三段</span><h2>典型例题精讲（离散无限长 + 期中连续 + 双边连续）</h2></div>
+
+        <div class="ex-card">
+          <div class="ex-meta"><span class="ex-tag">例题 2.1 · Tutorial 2 Quiz 3 #1（离散无限长卷积 · 必会！）</span><span class="mono" style="color:var(--muted)">等比求和</span></div>
+          <p class="ex-q">
+            已知 <span class="math">x[n] = 2<sup>n</sup> u[&minus;n]</span>，<span class="math">h[n] = u[n]</span>，求离散卷积 <span class="math">y[n] = x[n] * h[n]</span>。
+          </p>
+          <details class="sol">
+            <summary>▸ 点击展开分步解析与答案</summary>
+            <div>
+              <strong>Step 1 找 k 轴非零交集：</strong><span class="math">x[k]</span> 非零于 <span class="math">k &le; 0</span>；<span class="math">h[n&minus;k]=u[n&minus;k]</span> 非零于 <span class="math">k &le; n</span> &rArr; 交集 <span class="math">k &le; min(0, n)</span>。<br/>
+              <strong>Step 2 分两段用等比数列求和：</strong><br/>
+              &bull; 当 <span class="math">n &le; 0</span>：<span class="mono">y[n] = &Sigma;<sub>k=&minus;&infin;</sub><sup>n</sup> 2<sup>k</sup> = 2<sup>n</sup> &Sigma;<sub>m=0</sub><sup>&infin;</sup> (1/2)<sup>m</sup> = <strong>2<sup>n+1</sup></strong></span><br/>
+              &bull; 当 <span class="math">n &gt; 0</span>：<span class="mono">y[n] = &Sigma;<sub>k=&minus;&infin;</sub><sup>0</sup> 2<sup>k</sup> = 1/(1&minus;1/2) = <strong>2</strong></span>
+            </div>
+          </details>
+        </div>
+
+        <div class="ex-card">
+          <div class="ex-meta"><span class="ex-tag">例题 2.2 · 期中真题 Midterm Q1(c)</span><span class="mono" style="color:var(--muted)">6 marks</span></div>
+          <p class="ex-q">
+            已知 <span class="math">x(t) = u(t)&minus;u(t&minus;2)</span>，<span class="math">h(t) = e<sup>&minus;t</sup>u(t)</span>，分三段计算 <span class="math">y(t) = x(t)*h(t)</span>。
+          </p>
+          <details class="sol">
+            <summary>▸ 点击展开分步解析与边界验算</summary>
+            <div>
+              &bull; <span class="math">t &lt; 0</span>：无重叠 &rArr; <strong class="mono">y(t) = 0</strong><br/>
+              &bull; <span class="math">0 &le; t &lt; 2</span>：<span class="mono">&int;<sub>0</sub><sup>t</sup> e<sup>&minus;(t&minus;&tau;)</sup>d&tau; = <strong>1 &minus; e<sup>&minus;t</sup></strong></span><br/>
+              &bull; <span class="math">t &ge; 2</span>：<span class="mono">&int;<sub>0</sub><sup>2</sup> e<sup>&minus;(t&minus;&tau;)</sup>d&tau; = <strong>e<sup>2&minus;t</sup> &minus; e<sup>&minus;t</sup></strong></span><br/>
+              <span style="color:var(--ok)">边界自检：t=0 处两段均为 0；t=2 处两段均为 1&minus;e<sup>&minus;2</sup>，完全连续！</span>
+            </div>
+          </details>
+        </div>
+
+        <div class="ex-card">
+          <div class="ex-meta"><span class="ex-tag">例题 2.3 · Tutorial 2 Quiz 3 #2（双边连续卷积）</span><span class="mono" style="color:var(--muted)">交换律巧算</span></div>
+          <p class="ex-q">
+            计算 <span class="math">x(t) = u(t)</span> 与双边指数 <span class="math">g(t) = 2e<sup>&minus;t</sup>u(t) &minus; 2e<sup>2t</sup>u(&minus;t)</span> 的卷积 <span class="math">y(t) = x(t)*g(t)</span>。
+          </p>
+          <details class="sol">
+            <summary>▸ 点击展开分步解析与答案</summary>
+            <div>
+              <strong>巧用交换律：</strong>翻转更简单的 <span class="math">u(t)</span>，得 <span class="mono">y(t) = &int;<sub>&minus;&infin;</sub><sup>t</sup> g(&tau;)d&tau;</span>：<br/>
+              &bull; <span class="math">t &lt; 0</span>：<span class="mono">&int;<sub>&minus;&infin;</sub><sup>t</sup> (&minus;2e<sup>2&tau;</sup>)d&tau; = <strong>&minus;e<sup>2t</sup></strong></span><br/>
+              &bull; <span class="math">t &ge; 0</span>：<span class="mono">&minus;1 + &int;<sub>0</sub><sup>t</sup> 2e<sup>&minus;&tau;</sup>d&tau; = <strong>1 &minus; 2e<sup>&minus;t</sup></strong></span>（t=0 处两段均为 &minus;1，连续吻合！）
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================== -->
+    <!-- TAB 3: 6 PROPERTIES + CAUSALITY & STABILITY                 -->
+    <!-- =========================================================== -->
+    <section id="t3" class="tab-panel">
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第一段</span><h2>卷积 6 大性质与 LTI 因果/稳定充要条件</h2></div>
+
+        <div class="callout callout-blind">
+          <div class="callout-title" style="color:var(--bad)">公式表盲区提示</div>
+          官方公式表<strong>只给了卷积积分/求和定义</strong>，下面 6 条性质以及由 <span class="math">h</span> 判因果和 BIBO 稳定的充要条件<strong>全没给，必须背熟</strong>！
+        </div>
+
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>性质</th><th>公式</th><th>实战价值</th></tr></thead>
+            <tbody>
+              <tr><td><strong>1–3. 交换/分配/结合</strong></td><td class="mono">x*h=h*x | 并联相加 | 串联相卷</td><td>翻转更简单的信号；串联可互换顺序</td></tr>
+              <tr><td><strong>4. 移位相加</strong></td><td class="mono">x(t&minus;t<sub>1</sub>)*h(t&minus;t<sub>2</sub>) = y(t&minus;t<sub>1</sub>&minus;t<sub>2</sub>)</td><td>延迟直接相加</td></tr>
+              <tr><td><strong>5. 持续长度</strong></td><td class="mono">CT: T<sub>y</sub>=T<sub>x</sub>+T<sub>h</sub> | <strong>DT: L<sub>y</sub>=L<sub>x</sub>+L<sub>h</sub>&minus;1</strong></td><td>离散必减 1！也是 L6 补零公式来源</td></tr>
+              <tr><td><strong>6. 与冲激卷积</strong></td><td class="mono">x(t)*&delta;(t&minus;t<sub>0</sub>) = x(t&minus;t<sub>0</sub>)</td><td>零计算量，直接平移！</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第二段</span><h2>由 h 判因果与 BIBO 稳定的严格推导</h2></div>
+        <div class="grid-2">
+          <div class="callout callout-def" style="margin:0">
+            <div class="callout-title" style="color:var(--accent)">LTI 因果 &hArr; h(t)=0 (t&lt;0) / h[n]=0 (n&lt;0)</div>
+            <p style="margin:0; font-size:13px; color:var(--muted)">在 <span class="math">y(t<sub>0</sub>)=&int; x(&tau;)h(t<sub>0</sub>&minus;&tau;)d&tau;</span> 中，若要求不依赖未来 <span class="math">&tau;&gt;t<sub>0</sub></span>，必须让 <span class="math">h</span> 在负自变量 <span class="math">t<sub>0</sub>&minus;&tau;&lt;0</span> 处恒为 0。</p>
+          </div>
+          <div class="callout callout-sop" style="margin:0">
+            <div class="callout-title" style="color:var(--ok)">LTI 稳定 &hArr; &int;|h(t)|dt &lt; &infin; / &Sigma;|h[n]| &lt; &infin;</div>
+            <p style="margin:0; font-size:13px; color:var(--muted)">若 <span class="math">|x|&le;B<sub>x</sub></span>，则 <span class="math">|y(t)| &le; B<sub>x</sub> &int;|h(&tau;)|d&tau;</span>。只要绝对面积（或绝对和）有限，输出就必然有界！</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第三段</span><h2>典型例题精讲与找错避坑</h2></div>
+
+        <div class="ex-card">
+          <div class="ex-meta"><span class="ex-tag">例题 3.1 · Tutorial 2 Quiz 4（四连判因果与 BIBO 稳定）</span><span class="mono" style="color:var(--muted)">期中 Q1(b) 同款</span></div>
+          <p class="ex-q">
+            判定以下四个 LTI 系统是否 Causal 和 BIBO Stable：<br/>
+            (i) <span class="math">h(t)=&delta;(t)&minus;&delta;(t&minus;2)</span> &nbsp;|&nbsp; (ii) <span class="math">h(t)=2rect(t/2)</span> &nbsp;|&nbsp; (iii) <span class="math">h(t)=2e<sup>&minus;4t</sup>u(t)</span> &nbsp;|&nbsp; (iv) <span class="math">h(t)=[1&minus;e<sup>&minus;4t</sup>]u(t)</span>
+          </p>
+          <details class="sol">
+            <summary>▸ 点击展开分步解析与考场规范英文作答</summary>
+            <div>
+              (i) <strong>Causal &amp; Stable</strong>（无 t&lt;0 项；&int;|h|=1+1=2&lt;&infin;）。<br/>
+              (ii) <strong>Non-causal, Stable</strong>（支撑 [&minus;1,1] 含 t&lt;0；面积=4&lt;&infin;）。<br/>
+              (iii) <strong>Causal &amp; Stable</strong>（&int;<sub>0</sub><sup>&infin;</sup> 2e<sup>&minus;4t</sup>dt = 0.5 &lt; &infin;）。<br/>
+              (iv) <strong>Causal, Unstable</strong>（t&rarr;&infin; 时 h(t)&rarr;1，积分发散到 &infin;！）。
+              <div class="en-box"><strong>考场英文模板（以 iii 为例）：</strong>Since h(t) = 0 for all t &lt; 0, the LTI system is causal. Moreover, &int;<sub>&minus;&infin;</sub><sup>&infin;</sup> |h(t)|dt = &int;<sub>0</sub><sup>&infin;</sup> 2e<sup>&minus;4t</sup>dt = 0.5 &lt; &infin;, so it is BIBO stable.</div>
+            </div>
+          </details>
+        </div>
+
+        <details class="trap">
+          <summary>❌ 找错 2：“h(t) = u(t) 处处不超过 1（有界），所以这个 LTI 系统是 BIBO 稳定的。”（点击纠错）</summary>
+          <p>✅ <strong>纠错：</strong>大坑！LTI 稳定看的是 <span class="math">h(t)</span> 的<strong>积分面积有限</strong>，不是高度有界！<span class="math">&int;<sub>0</sub><sup>&infin;</sup> 1 dt = &infin;</span>，所以积分器 <span class="math">h(t)=u(t)</span> 是<strong>不稳定</strong>的！</p>
+        </details>
+        <details class="trap">
+          <summary>❌ 找错 3：“非因果系统一定不稳定；离散长 4 和长 3 卷积结果长 7。”（点击纠错）</summary>
+          <p>✅ <strong>纠错：</strong>因果与稳定完全独立（如 <span class="math">2rect(t/2)</span> 非因果但稳定）；离散卷积样本数是 <span class="math">L<sub>1</sub>+L<sub>2</sub>&minus;1 = <strong>6</strong></span>！</p>
+        </details>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      const cur = document.body.getAttribute('data-theme');
+      const isDark = cur === 'dark' || (!cur && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.body.setAttribute('data-theme', isDark ? 'light' : 'dark');
+      drawConv();
+    });
+    function getColors() {
+      const s = getComputedStyle(document.body);
+      const g = (k, fb) => (s.getPropertyValue(k) || '').trim() || fb;
+      return { muted: g('--muted','#475569'), accent: g('--accent','#2563eb'), ok: g('--ok','#059669'), c1: g('--c1','#2563eb'), c3: g('--c3','#d97706'), c4: g('--c4','#dc2626') };
+    }
+    function prepCanvas(canvas, cssH) {
+      const dpr = window.devicePixelRatio || 1, w = Math.max(280, Math.floor(canvas.getBoundingClientRect().width));
+      canvas.width = w * dpr; canvas.height = cssH * dpr; canvas.style.height = cssH + 'px';
+      const ctx = canvas.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h: cssH };
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+        drawConv();
+      });
+    });
+
+    const cv = { preset: 'midterm', t: 1.2, playing: false, raf: null };
+    const xVal = tau => (tau >= 0 && tau <= 2) ? 1 : 0;
+    const hVal = u => cv.preset === 'midterm' ? (u >= 0 ? Math.exp(-u) : 0) : ((u >= 0 && u <= 2) ? 1 : 0);
+    const yEx = t => cv.preset === 'midterm' ? (t < 0 ? 0 : (t < 2 ? 1 - Math.exp(-t) : Math.exp(-(t - 2)) - Math.exp(-t))) : ((t < 0 || t > 4) ? 0 : (t <= 2 ? t : 4 - t));
+
+    function drawConv() {
+      const topC = document.getElementById('cv-top'), botC = document.getElementById('cv-bot');
+      if (!topC || !topC.offsetParent) return;
+      const C = getColors(), t = cv.t, yn = yEx(t), N = 400;
+      document.getElementById('cv-t-val').textContent = t.toFixed(2);
+      document.getElementById('cv-yv').textContent = `y(${t.toFixed(2)}) = ${yn.toFixed(3)}`;
+      const it = document.getElementById('cv-int');
+      if (cv.preset === 'midterm') it.textContent = t < 0 ? '区间1 (t<0): 0' : (t < 2 ? `区间2: ∫[0→${t.toFixed(2)}] e^−(t−τ)dτ = 1−e^−t` : '区间3: ∫[0→2] e^−(t−τ)dτ = e^(2−t)−e^−t');
+      else it.textContent = (t < 0 || t > 4) ? '无重叠: 0' : (t <= 2 ? `重叠宽 t = ${t.toFixed(2)}` : `重叠宽 4−t = ${(4-t).toFixed(2)}`);
+
+      {
+        const { ctx, w, h } = prepCanvas(topC, 185), xMin = -2, xMax = 6.5, yMin = -0.15, yMax = 1.3, pL = 32, pR = 14, pT = 16, pB = 24;
+        const toX = v => pL + ((v - xMin) / (xMax - xMin)) * (w - pL - pR), toY = v => pT + ((yMax - v) / (yMax - yMin)) * (h - pT - pB);
+        ctx.clearRect(0, 0, w, h);
+        ctx.strokeStyle = C.muted; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(pL, toY(0)); ctx.lineTo(w - pR, toY(0)); ctx.moveTo(toX(0), pT); ctx.lineTo(toX(0), h - pB); ctx.stroke();
+        ctx.fillStyle = C.muted; ctx.font = '12px monospace'; ctx.textAlign = 'center';
+        for (let k = -2; k <= 6; k++) ctx.fillText(String(k), toX(k), h - 6);
+        ctx.save(); ctx.fillStyle = C.ok; ctx.globalAlpha = 0.28; ctx.beginPath(); ctx.moveTo(toX(xMin), toY(0));
+        for (let i = 0; i <= N; i++) { const tau = xMin + (i / N) * (xMax - xMin); ctx.lineTo(toX(tau), toY(xVal(tau) * hVal(t - tau))); }
+        ctx.lineTo(toX(xMax), toY(0)); ctx.closePath(); ctx.fill(); ctx.restore();
+        ctx.strokeStyle = C.c1; ctx.lineWidth = 2.4; ctx.beginPath();
+        for (let i = 0; i <= N; i++) { const tau = xMin + (i / N) * (xMax - xMin); if (i === 0) ctx.moveTo(toX(tau), toY(xVal(tau))); else ctx.lineTo(toX(tau), toY(xVal(tau))); }
+        ctx.stroke();
+        ctx.strokeStyle = C.c3; ctx.lineWidth = 2.4; ctx.beginPath();
+        for (let i = 0; i <= N; i++) { const tau = xMin + (i / N) * (xMax - xMin); if (i === 0) ctx.moveTo(toX(tau), toY(hVal(t - tau))); else ctx.lineTo(toX(tau), toY(hVal(t - tau))); }
+        ctx.stroke();
+        ctx.strokeStyle = C.c4; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(toX(t), pT); ctx.lineTo(toX(t), toY(0)); ctx.stroke(); ctx.setLineDash([]);
+      }
+      {
+        const { ctx, w, h } = prepCanvas(botC, 175), xMin = -2, xMax = 6.5, yMin = -0.15, yMax = cv.preset === 'midterm' ? 1.15 : 2.3, pL = 32, pR = 14, pT = 16, pB = 24;
+        const toX = v => pL + ((v - xMin) / (xMax - xMin)) * (w - pL - pR), toY = v => pT + ((yMax - v) / (yMax - yMin)) * (h - pT - pB);
+        ctx.clearRect(0, 0, w, h);
+        ctx.strokeStyle = C.muted; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(pL, toY(0)); ctx.lineTo(w - pR, toY(0)); ctx.moveTo(toX(0), pT); ctx.lineTo(toX(0), h - pB); ctx.stroke();
+        ctx.fillStyle = C.muted; ctx.font = '12px monospace'; ctx.textAlign = 'center';
+        for (let k = -2; k <= 6; k++) ctx.fillText(String(k), toX(k), h - 6);
+        ctx.save(); ctx.strokeStyle = C.muted; ctx.globalAlpha = 0.4; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.8; ctx.beginPath();
+        for (let i = 0; i <= N; i++) { const tt = xMin + (i / N) * (xMax - xMin); if (i === 0) ctx.moveTo(toX(tt), toY(yEx(tt))); else ctx.lineTo(toX(tt), toY(yEx(tt))); }
+        ctx.stroke(); ctx.restore();
+        ctx.strokeStyle = C.ok; ctx.lineWidth = 2.8; ctx.beginPath();
+        for (let i = 0; i <= N; i++) { const tt = xMin + (i / N) * (t - xMin); if (i === 0) ctx.moveTo(toX(tt), toY(yEx(tt))); else ctx.lineTo(toX(tt), toY(yEx(tt))); }
+        ctx.stroke();
+        ctx.fillStyle = C.c4; ctx.beginPath(); ctx.arc(toX(t), toY(yn), 5.5, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    document.getElementById('cv-t').addEventListener('input', e => { cv.t = Number(e.target.value); drawConv(); });
+    document.querySelectorAll('.cv-preset').forEach(b => b.addEventListener('click', () => {
+      cv.preset = b.dataset.p;
+      document.querySelectorAll('.cv-preset').forEach(x => x.classList.toggle('active', x === b));
+      drawConv();
+    }));
+    const pBtn = document.getElementById('cv-play');
+    function tick() { if (!cv.playing) return; cv.t += 0.03; if (cv.t > 6) cv.t = -1.5; document.getElementById('cv-t').value = cv.t; drawConv(); cv.raf = requestAnimationFrame(tick); }
+    pBtn.addEventListener('click', () => { cv.playing = !cv.playing; pBtn.textContent = cv.playing ? '⏸ 暂停' : '▶ 自动播放'; if (cv.playing) tick(); else cancelAnimationFrame(cv.raf); });
+
+    drawConv();
+    window.addEventListener('resize', drawConv);
+    window.addEventListener('themechange', drawConv);
+  </script>
+</body>
+</html>

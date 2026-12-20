@@ -3,57 +3,189 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>COS205 — Signals, Systems &amp; Information Theory (2026) | XJTLU Revision</title>
+  <title>COS205 期末复习总目录 · Signal Processing &amp; Information Theory</title>
   <style>
     body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
-      background: #f7f8fb;
-      color: #141824;
-      display: grid;
-      place-items: center;
-      min-height: 100vh;
-      padding: 24px;
+      --bg: var(--background, #f8fafc); --surface: var(--card, #ffffff); --subtle: var(--content, #f1f5f9);
+      --fg: var(--foreground, #0f172a); --muted: var(--muted-foreground, #475569); --line: var(--border, #e2e8f0);
+      --accent: var(--primary, #2563eb); --accent-fg: var(--primary-foreground, #ffffff);
+      --ok: var(--success, #059669); --warn: var(--warning, #d97706); --bad: var(--error, #dc2626);
+      margin: 0; padding: 0; background: var(--bg); color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 14px; line-height: 1.7; -webkit-font-smoothing: antialiased;
     }
-    .card {
-      max-width: 560px;
-      background: #fff;
-      border: 1px solid #e5e7ef;
-      border-radius: 14px;
-      padding: 32px;
-      box-shadow: 0 4px 16px rgba(20, 24, 36, 0.05);
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --bg: var(--background, #0b1120); --surface: var(--card, #111827); --subtle: var(--content, #1e293b);
+        --fg: var(--foreground, #f1f5f9); --muted: var(--muted-foreground, #94a3b8); --line: var(--border, #334155);
+        --accent: var(--primary, #60a5fa); --accent-fg: var(--primary-foreground, #0b1120);
+        --ok: var(--success, #34d399); --warn: var(--warning, #fbbf24); --bad: var(--error, #f87171);
+      }
     }
-    .badge {
-      display: inline-block;
-      font-size: 0.78rem;
-      font-weight: 600;
-      padding: 3px 10px;
-      border-radius: 999px;
-      background: #eef1fb;
-      color: #2e3b8e;
-      margin-bottom: 12px;
+    body[data-theme="dark"] { --bg:#0b1120; --surface:#111827; --subtle:#1e293b; --fg:#f1f5f9; --muted:#94a3b8; --line:#334155; --accent:#60a5fa; --accent-fg:#0b1120; --ok:#34d399; --warn:#fbbf24; --bad:#f87171; }
+    body[data-theme="light"] { --bg:#f8fafc; --surface:#ffffff; --subtle:#f1f5f9; --fg:#0f172a; --muted:#475569; --line:#e2e8f0; --accent:#2563eb; --accent-fg:#ffffff; --ok:#059669; --warn:#d97706; --bad:#dc2626; }
+    * { box-sizing: border-box; }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 28px 18px 64px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    header { padding-bottom: 20px; border-bottom: 1px solid var(--line); margin-bottom: 24px; }
+    .top-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .badges { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+    .pill { padding: 3px 10px; border-radius: 999px; font-weight: 600; background: var(--accent); color: var(--accent-fg); }
+    .pill-soft { padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); }
+    .theme-btn { cursor: pointer; padding: 5px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
+    h1 { margin: 0 0 8px; font-size: 26px; line-height: 1.3; }
+    .lead { margin: 0; color: var(--muted); font-size: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 24px; }
+    @media (max-width: 720px) { .grid-3 { grid-template-columns: 1fr; } }
+    .info-card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+    .info-k { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .info-v { font-size: 15px; font-weight: 700; margin-top: 4px; }
+    .sec-hd { display: flex; align-items: center; justify-content: space-between; margin: 26px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+    .sec-hd h2 { margin: 0; font-size: 18px; }
+    .prio { font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 999px; }
+    .p-high { background: rgba(220,38,38,0.12); color: var(--bad); }
+    .p-mid { background: rgba(217,119,6,0.14); color: var(--warn); }
+    .p-ok { background: rgba(5,150,105,0.14); color: var(--ok); }
+    .lec-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 700px) { .lec-grid { grid-template-columns: 1fr; } }
+    a.lec-card {
+      display: block; text-decoration: none; color: inherit;
+      background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px;
+      transition: border-color 0.15s ease, transform 0.15s ease;
     }
-    h1 { margin: 0 0 6px; font-size: 1.6rem; }
-    p { color: #5b6376; line-height: 1.65; }
-    a {
-      display: inline-block;
-      margin-top: 12px;
-      color: #2e3b8e;
-      font-weight: 600;
-      text-decoration: none;
-    }
-    a:hover { text-decoration: underline; }
+    a.lec-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .lec-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .lec-num { font-size: 12px; font-weight: 700; color: var(--accent); }
+    .lec-tag { font-size: 11px; color: var(--muted); background: var(--subtle); padding: 2px 7px; border-radius: 6px; }
+    .lec-title { font-size: 15px; font-weight: 700; margin: 0 0 4px; }
+    .lec-desc { font-size: 12px; color: var(--muted); margin: 0; }
+    .callout-blind { border-radius: 10px; padding: 14px 16px; margin-top: 24px; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--bad); font-size: 13px; }
   </style>
 </head>
 <body>
-  <main class="card">
-    <span class="badge">2026 · AIAT · Year3 · 整理中</span>
-    <h1>COS205 — Signals, Systems &amp; Information Theory</h1>
-    <p>
-      本课程 2026 版期末复习交互页面正在制作中（覆盖 Convolution、Fourier Analysis、Sampling &amp; DTFT、Z-Transform、DFT/FFT、Digital Filters、Entropy、Source &amp; Channel Coding）。
-    </p>
-    <p>生成完成后直接替换本文件，并将 <code>courses.js</code> 中的 <code>status</code> 改为 <code>"ready"</code> 即可上线。</p>
-    <a href="../../../../index.html">← 返回 XJTLU Revision 首页</a>
-  </main>
+  <div class="wrap">
+    <header>
+      <div class="top-row">
+        <div class="badges">
+          <a href="../../../../index.html" style="text-decoration:none;color:var(--accent);font-weight:600;margin-right:4px;">&larr; 返回 XJTLU Revision 首页</a>
+          <span class="pill">COS205 · Final Hub</span>
+          <span class="pill-soft">全套 11 讲零依赖独立交互手册</span>
+        </div>
+        <button id="theme-toggle" class="theme-btn" type="button">☀ / 🌙 切换主题</button>
+      </div>
+      <h1>COS205 信号处理与信息论 · 期末冲刺总目录</h1>
+      <p class="lead">
+        全部 11 讲均采用「零外部 CDN、亮暗自适应、分步 Tab、数形结合交互实验室、题目外显 + 答案折叠 + 考场英文作答模板」标准构建，离线本地浏览器或 GitHub Pages 均可秒开。
+      </p>
+    </header>
+
+    <div class="grid-3">
+      <div class="info-card">
+        <div class="info-k">考试时间与地点</div>
+        <div class="info-v">1 月 4 日 10:00 AM · SB123</div>
+      </div>
+      <div class="info-card">
+        <div class="info-k">题型与计算器红线</div>
+        <div class="info-v">2 小时闭卷 · 4 道必做大题 · 仅 Casio FX-82/83</div>
+      </div>
+      <div class="info-card">
+        <div class="info-k">复习总策略</div>
+        <div class="info-v">先攻 L1–L5 补底，再稳拿 L6–L11 满分区</div>
+      </div>
+    </div>
+
+    <div class="sec-hd">
+      <h2>第一梯队｜信号与系统核心（L1–L5 · 期中重灾区，最高优先级）</h2>
+      <span class="prio p-high">P0 · 重点攻坚</span>
+    </div>
+    <div class="lec-grid">
+      <a class="lec-card" href="./lecture01_study_guide.html">
+        <div class="lec-top"><span class="lec-num mono">Lecture 01</span><span class="lec-tag">基础与系统性质</span></div>
+        <div class="lec-title">信号与系统基础（时域变换、六大性质）</div>
+        <p class="lec-desc">信号平移缩放反折交互实验、线性/时不变/因果/BIBO 稳定严格证明与高频陷阱。</p>
+      </a>
+      <a class="lec-card" href="./lecture02_study_guide.html">
+        <div class="lec-top"><span class="lec-num mono">Lecture 02</span><span class="lec-tag">LTI 卷积</span></div>
+        <div class="lec-title">LTI 系统与卷积（连续 + 离散）</div>
+        <p class="lec-desc">翻转-平移-相乘-求和交互实验室、离散表格法、连续分段积分与因果稳定判定。</p>
+      </a>
+      <a class="lec-card" href="./lecture03_study_guide.html">
+        <div class="lec-top"><span class="lec-num mono">Lecture 03</span><span class="lec-tag">傅里叶与采样</span></div>
+        <div class="lec-title">CTFS / CTFT 与奈奎斯特采样混叠</div>
+        <p class="lec-desc">连续频谱性质盲区清单、采样率滑块与混叠折叠频率交互实验室。</p>
+      </a>
+      <a class="lec-card" href="./lecture04_study_guide.html">
+        <div class="lec-top"><span class="lec-num mono">Lecture 04</span><span class="lec-tag">DTFT 频响</span></div>
+        <div class="lec-title">离散时间傅里叶变换（DTFT）与频响</div>
+        <p class="lec-desc">角频率周期 2&pi; 与低通/高通直观辨识、移位/差分方程求 H(e<sup>j&Omega;</sup>)。</p>
+      </a>
+      <a class="lec-card" href="./lecture05_study_guide.html">
+        <div class="lec-top"><span class="lec-num mono">Lecture 05</span><span class="lec-tag">Z 变换与 ROC</span></div>
+        <div class="lec-title">Z 变换、收敛域（ROC）与极零点分析</div>
+        <p class="lec-desc">ROC 六大铁律、交互式极零点与幅频响应联动实验室、部分分式逆变换。</p>
+      </a>
+    </div>
+
+    <div class="sec-hd">
+      <h2>第二梯队｜离散谱与数字滤波器（L6–L7 · 套路固定，易拿高分）</h2>
+      <span class="prio p-mid">P1 · 必拿分</span>
+    </div>
+    <div class="lec-grid">
+      <a class="lec-card" href="./lecture06_study_guide.html">
+        <div class="lec-top"><span class="lec-num mono">Lecture 06</span><span class="lec-tag">DFT &amp; FFT</span></div>
+        <div class="lec-title">离散傅里叶变换（DFT）与 Radix-2 FFT</div>
+        <p class="lec-desc">圆周卷积补零、有符号物理频率 Bin 映射交互器、位反转与蝶形复杂度计算器。</p>
+      </a>
+      <a class="lec-card" href="./lecture07_study_guide.html">
+        <div class="lec-top"><span class="lec-num mono">Lecture 07</span><span class="lec-tag">FIR / IIR 结构</span></div>
+        <div class="lec-title">数字滤波器与四大实现结构</div>
+        <p class="lec-desc">分母反馈变号铁律、DF-I/DF-II/Cascade/Parallel 交互切换图、假分式先长除再并联。</p>
+      </a>
+    </div>
+
+    <div class="sec-hd">
+      <h2>第三梯队｜信息论与编码（L8–L11 · 优势板块，稳冲满分）</h2>
+      <span class="prio p-ok">P2 · 全公式记忆</span>
+    </div>
+    <div class="lec-grid">
+      <a class="lec-card" href="./lecture08_study_guide.html">
+        <div class="lec-top"><span class="lec-num mono">Lecture 08</span><span class="lec-tag">熵与互信息</span></div>
+        <div class="lec-title">信息度量：熵、互信息与 KL 散度</div>
+        <p class="lec-desc">二元熵 H<sub>b</sub>(p) 曲线交互器、2&times;2 联合分布与信息韦恩图、KL 不对称与停时序列。</p>
+      </a>
+      <a class="lec-card" href="./lecture09_study_guide.html">
+        <div class="lec-top"><span class="lec-num mono">Lecture 09</span><span class="lec-tag">信源编码</span></div>
+        <div class="lec-title">信源编码、Kraft 不等式与 Huffman 编码</div>
+        <p class="lec-desc">Kraft 预算条检验器、最小方差 Huffman 平局置顶规则、2 阶扩展信源与香农第一定理。</p>
+      </a>
+      <a class="lec-card" href="./lecture10_study_guide.html">
+        <div class="lec-top"><span class="lec-num mono">Lecture 10</span><span class="lec-tag">信道容量</span></div>
+        <div class="lec-title">DMC 信道容量与有噪信道编码定理</div>
+        <p class="lec-desc">DMC 列和为 1 矩阵捷径、BSC vs BEC 容量双曲线对比实验、串联 BSC 与 3 次重复码。</p>
+      </a>
+      <a class="lec-card" href="./lecture11_study_guide.html">
+        <div class="lec-top"><span class="lec-num mono">Lecture 11</span><span class="lec-tag">信道编码</span></div>
+        <div class="lec-title">线性分组码与 Hamming(7,4)</div>
+        <p class="lec-desc">汉明距与纠检错极限、G=[P|I] &harr; H=[I|P<sup>T</sup>]、Tutorial 11 Q6 实时编解码注错实验室。</p>
+      </a>
+    </div>
+
+    <div class="callout-blind">
+      <strong>考前最后 5 分钟必扫：官方公式表（Equation List）完全没给的 5 大核心盲区</strong><br/>
+      1. 全部变换性质（时移/频移/尺度/微分/卷积/Parseval）与奈奎斯特混叠公式；<br/>
+      2. DFT 物理频率负频折叠 <span class="mono">k &gt; N/2 &rArr; (k&minus;N)&Delta;f</span>、补零 <span class="mono">N &ge; L<sub>1</sub>+L<sub>2</sub>&minus;1</span>、FFT 乘法 <span class="mono">(N/2)log<sub>2</sub>N</span>；<br/>
+      3. 第 7 讲滤波器分母反馈变号约定与 DF-I/DF-II/Cascade/Parallel 结构；<br/>
+      4. <strong>第 8–11 讲 100% 全盲区</strong>（熵/互信息/KL/Kraft/Huffman/BSC <span class="mono">1&minus;H<sub>b</sub>(p)</span>/BEC <span class="mono">1&minus;&varepsilon;</span>/<span class="mono">d<sub>min</sub>&minus;1</span>/<span class="mono">&lfloor;(d<sub>min</sub>&minus;1)/2&rfloor;</span>/<span class="mono">s=vH<sup>T</sup></span>）；<br/>
+      5. Casio FX-82 换底：<span class="mono">log<sub>2</sub>(x) = ln(x) / ln(2)</span>。
+    </div>
+  </div>
+
+  <script>
+    const rootBody = document.body;
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      const dark = rootBody.getAttribute('data-theme') === 'dark' || (!rootBody.getAttribute('data-theme') && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      rootBody.setAttribute('data-theme', dark ? 'light' : 'dark');
+    });
+  </script>
 </body>
 </html>

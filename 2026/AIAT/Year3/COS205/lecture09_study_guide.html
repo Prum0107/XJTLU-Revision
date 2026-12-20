@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COS205 · Lecture 9 信源编码、Kraft 不等式与 Huffman 编码</title>
+  <style>
+    body {
+      --bg: var(--background, #f8fafc); --surface: var(--card, #ffffff); --subtle: var(--content, #f1f5f9);
+      --fg: var(--foreground, #0f172a); --muted: var(--muted-foreground, #475569); --line: var(--border, #e2e8f0);
+      --accent: var(--primary, #2563eb); --accent-fg: var(--primary-foreground, #ffffff);
+      --ok: var(--success, #059669); --warn: var(--warning, #d97706); --bad: var(--error, #dc2626);
+      margin: 0; padding: 0; background: var(--bg); color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 14px; line-height: 1.7; -webkit-font-smoothing: antialiased;
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --bg: var(--background, #0b1120); --surface: var(--card, #111827); --subtle: var(--content, #1e293b);
+        --fg: var(--foreground, #f1f5f9); --muted: var(--muted-foreground, #94a3b8); --line: var(--border, #334155);
+        --accent: var(--primary, #60a5fa); --accent-fg: var(--primary-foreground, #0b1120);
+        --ok: var(--success, #34d399); --warn: var(--warning, #fbbf24); --bad: var(--error, #f87171);
+      }
+    }
+    body[data-theme="dark"] { --bg:#0b1120; --surface:#111827; --subtle:#1e293b; --fg:#f1f5f9; --muted:#94a3b8; --line:#334155; --accent:#60a5fa; --accent-fg:#0b1120; --ok:#34d399; --warn:#fbbf24; --bad:#f87171; }
+    body[data-theme="light"] { --bg:#f8fafc; --surface:#ffffff; --subtle:#f1f5f9; --fg:#0f172a; --muted:#475569; --line:#e2e8f0; --accent:#2563eb; --accent-fg:#ffffff; --ok:#059669; --warn:#d97706; --bad:#dc2626; }
+    * { box-sizing: border-box; }
+    .wrap { max-width: 900px; margin: 0 auto; padding: 28px 18px 64px; }
+    .math { font-family: "Times New Roman", "STIX Two Math", Georgia, serif; font-style: italic; font-size: 1.04em; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    header { padding-bottom: 20px; border-bottom: 1px solid var(--line); margin-bottom: 24px; }
+    .top-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .badges { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+    .pill { padding: 3px 10px; border-radius: 999px; font-weight: 600; background: var(--accent); color: var(--accent-fg); }
+    .pill-soft { padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); }
+    .theme-btn { cursor: pointer; padding: 5px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
+    h1 { margin: 0 0 8px; font-size: 24px; line-height: 1.3; }
+    .lead { margin: 0; color: var(--muted); font-size: 14px; }
+    .tab-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 24px; border-bottom: 1px solid var(--line); }
+    .tab-btn { cursor: pointer; white-space: nowrap; padding: 9px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 13px; font-weight: 600; }
+    .tab-btn.active { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .stage { margin-bottom: 30px; }
+    .stage-hd { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; }
+    .stage-num { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: var(--subtle); border: 1px solid var(--line); color: var(--accent); }
+    .stage-hd h2 { margin: 0; font-size: 18px; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; margin-bottom: 14px; }
+    .callout { border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; background: var(--surface); border: 1px solid var(--line); border-left-width: 4px; }
+    .callout-def { border-left-color: var(--accent); }
+    .callout-blind { border-left-color: var(--bad); }
+    .callout-sop { border-left-color: var(--ok); }
+    .callout-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 700px) { .grid-3, .grid-4 { grid-template-columns: 1fr 1fr; } }
+    .stat { background: var(--subtle); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+    .stat-k { font-size: 12px; color: var(--muted); }
+    .stat-v { font-size: 17px; font-weight: 700; margin-top: 2px; }
+    .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); margin-bottom: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+    th, td { padding: 9px 12px; border-bottom: 1px solid var(--line); }
+    tr:last-child td { border-bottom: none; }
+    th { background: var(--subtle); color: var(--muted); font-weight: 600; font-size: 12px; }
+    .ctrl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--subtle); border: 1px solid var(--line); margin-bottom: 12px; font-size: 12px; }
+    .btn-sm { cursor: pointer; padding: 5px 10px; border-radius: 7px; font-size: 12px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
+    .btn-sm.active { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+    input[type="range"] { accent-color: var(--accent); vertical-align: middle; width: 100%; }
+    .bar-track { height: 22px; background: var(--subtle); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; display: flex; margin: 10px 0; }
+    .bar-seg { height: 100%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #fff; }
+    .ex-card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-bottom: 14px; }
+    .ex-meta { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 8px; }
+    .ex-tag { font-weight: 700; color: var(--accent); }
+    .ex-q { margin: 0 0 12px; font-size: 14px; }
+    details.sol { background: var(--subtle); border: 1px solid var(--line); border-radius: 9px; padding: 10px 14px; font-size: 13px; }
+    details.sol summary { cursor: pointer; font-weight: 600; color: var(--accent); list-style: none; user-select: none; }
+    details.sol summary::-webkit-details-marker { display: none; }
+    details.sol[open] summary { margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+    .en-box { margin-top: 8px; padding: 8px 10px; border-radius: 6px; background: var(--surface); border: 1px dashed var(--line); font-size: 12px; color: var(--muted); }
+    details.trap { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--warn); border-radius: 9px; padding: 11px 14px; margin-bottom: 10px; font-size: 13px; }
+    details.trap summary { cursor: pointer; font-weight: 600; list-style: none; }
+    details.trap summary::-webkit-details-marker { display: none; }
+    details.trap p { margin: 8px 0 0; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="top-row">
+        <div class="badges"><span class="pill">COS205 · Lecture 9</span><span class="pill-soft">零依赖独立手册 · 1月4日 Final</span></div>
+        <button id="theme-toggle" class="theme-btn" type="button">☀ / 🌙 切换主题</button>
+      </div>
+      <h1>无损信源编码：Kraft 不等式、Huffman 与香农第一定理</h1>
+      <p class="lead">
+        核心目标就一个：<strong>给高频符号配短码字、低频符号配长码字</strong>，把平均码长 <span class="math">L&#772;</span> 尽量逼近信源熵 <span class="math">H(X)</span>，同时保证接收端能<strong>无歧义即时译码</strong>！
+      </p>
+    </header>
+
+    <div class="tab-bar">
+      <button class="tab-btn active" data-tab="t1" type="button">Tab 1｜码类嵌套、必背公式与 Kraft 实验室</button>
+      <button class="tab-btn" data-tab="t2" type="button">Tab 2｜Huffman 步进合并与最小方差规则</button>
+      <button class="tab-btn" data-tab="t3" type="button">Tab 3｜高阶扩展编码、香农第一定理与避坑</button>
+    </div>
+
+    <!-- TAB 1 -->
+    <section id="t1" class="tab-panel active">
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第一段</span><h2>码类嵌套层级与全套必背公式</h2></div>
+        <div class="callout callout-blind">
+          <div class="callout-title" style="color:var(--bad)">公式表盲区：L9 全套公式必背！</div>
+          &bull; <strong>平均码长（Average Length）</strong>：<span class="mono">L&#772; = &Sigma; p<sub>i</sub> &ell;<sub>i</sub></span>（bits/symbol）<br/>
+          &bull; <strong>Kraft-McMillan 不等式（二进制）</strong>：<span class="mono"><strong>&Sigma; 2<sup>&minus;&ell;<sub>i</sub></sup> &le; 1</strong></span>（存在即时前缀码的充要条件！）<br/>
+          &bull; <strong>香农第一定理（最优前缀码界限）</strong>：<span class="mono"><strong>H(X) &le; L&#772;* &lt; H(X) + 1</strong></span><br/>
+          &bull; <strong>编码效率（Efficiency）</strong>：<span class="mono">&eta; = H(X) / L&#772;</span>（&le; 100%）；<strong>冗余度（Redundancy）</strong>：<span class="mono">1 &minus; &eta;</span><br/>
+          &bull; <strong>相对定长码节省率（Savings）</strong>：<span class="mono">Savings = (L<sub>fix</sub> &minus; L&#772;) / L<sub>fix</sub></span>，其中 <span class="mono">L<sub>fix</sub> = &lceil;log<sub>2</sub> M&rceil;</span>。
+        </div>
+
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>码类（由松到严嵌套）</th><th>定义与核心特征</th><th>示例（4 符号）</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Non-Singular（非奇异码）</strong></td><td>不同符号对应不同码字，但拼成串可能歧义</td><td class="mono">{0, 1, 00, 01}（"00" 有歧义）</td></tr>
+              <tr><td><strong>Uniquely Decodable（唯一可译码）</strong></td><td>任意拼接串只有唯一译法，但可能要等后续比特</td><td class="mono">{0, 01, 011, 0111}（逗号码）</td></tr>
+              <tr><td><strong>Prefix / Instantaneous（前缀/即时码）</strong></td><td><strong>任何码字都不是另一码字的前缀</strong>，一读完立刻译出</td><td class="mono">{0, 10, 110, 111}（叶子节点）</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第二段</span><h2>互动实验室：Kraft 不等式预算条（&Sigma; 2<sup>&minus;&ell;<sub>i</sub></sup> &le; 1）</h2></div>
+        <div class="card">
+          <div class="ctrl-row">
+            <span>预设码长组合：</span>
+            <button class="btn-sm active" data-kl="1,2,3,3" type="button">{1, 2, 3, 3} 完美满预算</button>
+            <button class="btn-sm" data-kl="2,2,2,2" type="button">{2, 2, 2, 2} 定长码</button>
+            <button class="btn-sm" data-kl="1,2,2,3" type="button">{1, 2, 2, 3} 爆预算!</button>
+            <button class="btn-sm" data-kl="2,2,3,4" type="button">{2, 2, 3, 4} 有余量</button>
+          </div>
+          <div class="grid-4" style="margin-bottom:10px;">
+            <div class="stat"><div class="stat-k">&ell;<sub>1</sub> = <strong id="l1-v">1</strong></div><input id="l1" type="range" min="1" max="5" value="1" /></div>
+            <div class="stat"><div class="stat-k">&ell;<sub>2</sub> = <strong id="l2-v">2</strong></div><input id="l2" type="range" min="1" max="5" value="2" /></div>
+            <div class="stat"><div class="stat-k">&ell;<sub>3</sub> = <strong id="l3-v">3</strong></div><input id="l3" type="range" min="1" max="5" value="3" /></div>
+            <div class="stat"><div class="stat-k">&ell;<sub>4</sub> = <strong id="l4-v">3</strong></div><input id="l4" type="range" min="1" max="5" value="3" /></div>
+          </div>
+          <div class="bar-track" id="kraft-bar"></div>
+          <p id="kraft-msg" style="margin:6px 0 0; font-size:13px; font-weight:600;"></p>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第三段</span><h2>典型例题（题显答藏）</h2></div>
+        <div class="ex-card">
+          <div class="ex-meta"><span class="ex-tag">例题 1.1 · Tutorial 9 Q1/Q2 同构题</span><span class="mono" style="color:var(--muted)">Kraft 与码类判别</span></div>
+          <p class="ex-q">
+            (a) 判断码长集合 <span class="mono">{1, 2, 2, 3}</span> 与 <span class="mono">{1, 2, 3, 4}</span> 分别能否构造二进制前缀码？<br/>
+            (b) 码字集合 <span class="mono">C = {0, 10, 101, 110}</span> 满足 Kraft 不等式吗？它是前缀码吗？
+          </p>
+          <details class="sol">
+            <summary>点击展开分步解析与考场英文模板</summary>
+            <p><strong>(a)</strong><br/>
+            &bull; <span class="mono">{1, 2, 2, 3}</span>：<span class="mono">K = 2<sup>&minus;1</sup> + 2<sup>&minus;2</sup> + 2<sup>&minus;2</sup> + 2<sup>&minus;3</sup> = 0.5 + 0.25 + 0.25 + 0.125 = 1.125 &gt; 1</span> &rArr; <strong>不可能</strong>构造任何前缀码（甚至不可能构造唯一可译码）。<br/>
+            &bull; <span class="mono">{1, 2, 3, 4}</span>：<span class="mono">K = 0.5 + 0.25 + 0.125 + 0.0625 = 0.9375 &le; 1</span> &rArr; <strong>可以</strong>构造前缀码（如 <span class="mono">{0, 10, 110, 1110}</span>）。</p>
+            <p><strong>(b) 经典坑题！</strong><br/>
+            &bull; 码长为 <span class="mono">{1, 2, 3, 3}</span>，<span class="mono">K = 0.5 + 0.25 + 0.125 + 0.125 = 1 &le; 1</span>，<strong>满足</strong> Kraft 不等式。<br/>
+            &bull; 但它<strong>不是前缀码</strong>！因为 <span class="mono">10</span> 是 <span class="mono">101</span> 的前缀！说明 <strong>Kraft 不等式只保证「存在」满足该码长的前缀码，不保证随便挑的码字就是前缀码！</strong></p>
+            <div class="en-box"><strong>Exam Template:</strong> (a) For {1,2,2,3}, &Sigma;2<sup>&minus;&ell;i</sup> = 1.125 &gt; 1, so no prefix/UD code exists. For {1,2,3,4}, &Sigma;2<sup>&minus;&ell;i</sup> = 0.9375 &le; 1, so a prefix code exists. (b) C satisfies Kraft's inequality (&Sigma;=1), yet it is NOT a prefix code because "10" is a prefix of "101".</div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2 -->
+    <section id="t2" class="tab-panel">
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第一段</span><h2>Huffman 编码 4 步 SOP 与最小方差平局规则</h2></div>
+        <div class="callout callout-sop">
+          <div class="callout-title" style="color:var(--ok)">解题 SOP：100% 不丢分的 Huffman 建树流程</div>
+          1. <strong>从大到小排序</strong>所有符号概率。<br/>
+          2. <strong>合并最小的两个概率</strong>为一个新节点，两条分支标 <span class="mono">0</span> 和 <span class="mono">1</span>。<br/>
+          3. <strong>平局处理（Minimum Variance 规则！）</strong>：如果新合并的概率和列表中已有概率<strong>相等</strong>，把<strong>新合并的节点放得尽可能高（靠前）</strong>！这样平均码长 <span class="math">L&#772;</span> 不变，但码长方差 <span class="mono">&sigma;<sub>L</sub>&sup2;</span> 最小（更利于硬件缓冲）。<br/>
+          4. 重复直到只剩 1 个根节点（概率 = 1），从根到叶子读出每个符号的码字，最后算 <span class="mono">L&#772; = &Sigma; p<sub>i</sub>&ell;<sub>i</sub></span> 和 <span class="mono">&eta; = H(X)/L&#772;</span>。
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第二段</span><h2>互动实验室：Huffman 步进合并与效率对比</h2></div>
+        <div class="card">
+          <div class="ctrl-row">
+            <span>选择信源：</span>
+            <button class="btn-sm active" data-hf="s1" type="button">5 符号标准题</button>
+            <button class="btn-sm" data-hf="s2" type="button">最小方差平局对比</button>
+            <button class="btn-sm" data-hf="s3" type="button">2 的幂次 (η = 100%)</button>
+          </div>
+          <div id="hf-tbl" class="tbl-wrap"></div>
+          <div class="grid-4">
+            <div class="stat"><div class="stat-k">信源熵 H(X)</div><div class="stat-v mono" id="hf-h">2.122</div></div>
+            <div class="stat"><div class="stat-k">平均码长 L&#772;</div><div class="stat-v mono" id="hf-l" style="color:var(--accent);">2.200</div></div>
+            <div class="stat"><div class="stat-k">编码效率 &eta; = H/L&#772;</div><div class="stat-v mono" id="hf-e" style="color:var(--ok);">96.4%</div></div>
+            <div class="stat"><div class="stat-k">码长方差 &sigma;<sub>L</sub>&sup2;</div><div class="stat-v mono" id="hf-v">0.560</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第三段</span><h2>典型例题（题显答藏）</h2></div>
+        <div class="ex-card">
+          <div class="ex-meta"><span class="ex-tag">例题 2.1 · Tutorial 9 Q3/Q4 必考大题</span><span class="mono" style="color:var(--muted)">Huffman + 效率 + 节省率</span></div>
+          <p class="ex-q">
+            已知 5 个信源符号的概率为 <span class="mono">P = {0.4, 0.2, 0.2, 0.1, 0.1}</span>。<br/>
+            (a) 用<strong>最小方差（Minimum Variance）</strong>原则构造二进制 Huffman 码；<br/>
+            (b) 计算平均码长 <span class="math">L&#772;</span>、信源熵 <span class="math">H(X)</span>、编码效率 <span class="math">&eta;</span> 及相对定长编码的比特节省率（Savings）。
+          </p>
+          <details class="sol">
+            <summary>点击展开分步解析与考场英文模板</summary>
+            <p><strong>(a) 合并过程（合并节点平局时置顶！）：</strong><br/>
+            &bull; 初始：<span class="mono">[0.4(A), 0.2(B), 0.2(C), 0.1(D), 0.1(E)]</span><br/>
+            &bull; 第 1 步合并 D+E = 0.2，<strong>置顶到所有 0.2 最前面</strong>：<span class="mono">[0.4(A), <strong>0.2(DE)</strong>, 0.2(B), 0.2(C)]</span><br/>
+            &bull; 第 2 步合并最小的两个 B+C = 0.4，<strong>置顶到 0.4 前面</strong>：<span class="mono">[<strong>0.4(BC)</strong>, 0.4(A), 0.2(DE)]</span><br/>
+            &bull; 第 3 步合并 A + DE = 0.6：<span class="mono">[0.6(A+DE), 0.4(BC)]</span> &rArr; 第 4 步合为 1.0。<br/>
+            &bull; 得到码长：<span class="mono">A: 2, B: 2, C: 2, D: 3, E: 3</span>（例码字：<span class="mono">A=00, DE=01(D=010, E=011), BC=1(B=10, C=11)</span>）。</p>
+            <p><strong>(b) 指标计算：</strong><br/>
+            &bull; <span class="mono">L&#772; = 0.4(2) + 0.2(2) + 0.2(2) + 0.1(3) + 0.1(3) = <strong>2.20 bits/symbol</strong></span>（注意码长方差 <span class="mono">&sigma;&sup2; = 0.8(0.2)&sup2; + 0.2(0.8)&sup2; = 0.16</span>，远小于不置顶时的 <span class="mono">1,2,3,4,4</span> 方差 <span class="mono">1.36</span>！）。<br/>
+            &bull; <span class="mono">H(X) = &minus;0.4log<sub>2</sub>0.4 &minus; 2(0.2log<sub>2</sub>0.2) &minus; 2(0.1log<sub>2</sub>0.1) &approx; <strong>2.1219 bits/symbol</strong></span>。<br/>
+            &bull; 编码效率：<span class="mono">&eta; = 2.1219 / 2.20 = <strong>96.45%</strong></span>。<br/>
+            &bull; 5 个符号的定长码长 <span class="mono">L<sub>fix</sub> = &lceil;log<sub>2</sub> 5&rceil; = 3 bits</span>，故节省率 <span class="mono">Savings = (3 &minus; 2.2) / 3 = <strong>26.67%</strong></span>。</p>
+            <div class="en-box"><strong>Exam Template:</strong> Placing merged nodes as high as possible upon ties gives lengths {2,2,2,3,3} with L&#772; = 2.20 bits/symbol and minimal variance 0.16. With H(X) = 2.1219 bits/symbol, efficiency &eta; = H(X)/L&#772; = 96.45%. Compared to fixed-length coding (&lceil;log<sub>2</sub>5&rceil;=3 bits), savings = (3&minus;2.2)/3 = 26.67%.</div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3 -->
+    <section id="t3" class="tab-panel">
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第一段</span><h2>为什么要做高阶扩展信源（Block / n-th Extension）？</h2></div>
+        <div class="callout callout-def">
+          <div class="callout-title" style="color:var(--accent)">香农第一定理的 n 阶扩展形式</div>
+          当某个符号概率极大（例如二元信源 <span class="mono">p(0)=0.9, p(1)=0.1</span>，熵仅 0.469 bits），单符号编码最短也得给 1 bit（<span class="mono">L&#772;=1</span>，效率不到 47%！）。<br/>
+          <strong>破局方法</strong>：把每 <span class="math">n</span> 个符号打包成一个超级符号（共 <span class="mono">M<sup>n</sup></span> 种组合）再做 Huffman 编码，每个原符号平均码长满足：<br/>
+          <span class="mono"><strong>H(X) &le; L&#772;<sub>n</sub> / n &lt; H(X) + 1/n</strong></span>。当 <span class="math">n &rarr; &infin;</span> 时，编码效率趋近 <strong>100%</strong>！
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第二段</span><h2>典型例题（题显答藏）</h2></div>
+        <div class="ex-card">
+          <div class="ex-meta"><span class="ex-tag">例题 3.1 · Tutorial 9 Q6 核心压轴题</span><span class="mono" style="color:var(--muted)">2 阶扩展 Huffman</span></div>
+          <p class="ex-q">
+            已知无记忆二元信源 <span class="mono">P(0) = 0.8, P(1) = 0.2</span>（<span class="mono">H(X) = H<sub>b</sub>(0.2) &approx; 0.7219 bits</span>）。<br/>
+            (a) 直接做 1 阶 Huffman 编码的平均码长与效率是多少？<br/>
+            (b) 做 <strong>2 阶扩展（打包成 2 符号一组）</strong>Huffman 编码，求<strong>每个原符号</strong>的平均码长 <span class="mono">L&#772;<sub>2</sub>/2</span> 及新效率。
+          </p>
+          <details class="sol">
+            <summary>点击展开分步解析与考场英文模板</summary>
+            <p><strong>(a) 1 阶：</strong><span class="mono">0 &rarr; 0, 1 &rarr; 1</span>，<span class="mono">L&#772;<sub>1</sub> = 1 bit</span>，效率 <span class="mono">&eta;<sub>1</sub> = 0.7219 / 1 = <strong>72.19%</strong></span>。</p>
+            <p><strong>(b) 2 阶扩展（4 种组合）：</strong><br/>
+            &bull; <span class="mono">00: 0.64</span>，<span class="mono">01: 0.16</span>，<span class="mono">10: 0.16</span>，<span class="mono">11: 0.04</span>。<br/>
+            &bull; Huffman 合并：<span class="mono">0.04+0.16=0.20 &rArr; 0.20+0.16=0.36 &rArr; 0.36+0.64=1.0</span>。<br/>
+            &bull; 码长：<span class="mono">00 &rarr; 1 bit</span>，<span class="mono">01 &rarr; 2 bits</span>，<span class="mono">10 &rarr; 3 bits</span>，<span class="mono">11 &rarr; 3 bits</span>。<br/>
+            &bull; 每组（2 个原符号）平均码长：<span class="mono">L&#772;<sub>2</sub> = 0.64(1) + 0.16(2) + 0.16(3) + 0.04(3) = 0.64 + 0.32 + 0.48 + 0.12 = 1.56 bits/pair</span>。<br/>
+            &bull; <strong>除以 2 得每个原符号平均码长</strong>：<span class="mono">L&#772;<sub>2</sub> / 2 = <strong>0.78 bits/symbol</strong></span>！<br/>
+            &bull; 新效率：<span class="mono">&eta;<sub>2</sub> = 0.7219 / 0.78 = <strong>92.55%</strong></span>（效率暴涨 20%+！）。</p>
+            <div class="en-box"><strong>Exam Template:</strong> (a) 1st-order Huffman gives L&#772;<sub>1</sub>=1 bit/sym, &eta;<sub>1</sub>=72.19%. (b) 2nd extension pairs {00,01,10,11} have probabilities {0.64,0.16,0.16,0.04}, yielding Huffman lengths {1,2,3,3} and L&#772;<sub>2</sub>=1.56 bits/pair. Per source symbol: L&#772;<sub>2</sub>/2 = 0.78 bits/sym, raising efficiency to &eta;<sub>2</sub> = 92.55%.</div>
+          </details>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第三段</span><h2>高频陷阱与找错自测</h2></div>
+        <details class="trap">
+          <summary>❌ 陷阱 1：「只要一组码字满足 &Sigma;2<sup>&minus;&ell;i</sup> &le; 1，它就一定是前缀码。」（点击展开纠错）</summary>
+          <p>✅ <strong>错！</strong> Kraft 不等式只看码长，不看具体 0/1 分配。满足 Kraft 仅说明<strong>存在</strong>具有该码长的前缀码，不说明你手上这组码字没有前缀冲突！</p>
+        </details>
+        <details class="trap">
+          <summary>❌ 陷阱 2：「2 阶扩展 Huffman 算完 L&#772;<sub>2</sub> = 1.56，直接用 H(X)/1.56 算效率。」（点击展开纠错）</summary>
+          <p>✅ <strong>错！</strong> <span class="mono">L&#772;<sub>2</sub></span> 是每 2 个符号的长度！算效率必须统一单位：<span class="mono">&eta; = H(X) / (L&#772;<sub>2</sub>/2) = 2H(X) / L&#772;<sub>2</sub></span>！</p>
+        </details>
+        <details class="trap">
+          <summary>❌ 陷阱 3：「5 个符号的定长编码长度是 log<sub>2</sub>(5) = 2.32 bits。」（点击展开纠错）</summary>
+          <p>✅ <strong>错！</strong> 码字长度必须是整数，5 个符号的定长码必须向上取整：<span class="mono">L<sub>fix</sub> = &lceil;log<sub>2</sub> 5&rceil; = 3 bits</span>！</p>
+        </details>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const rootBody = document.body;
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      const dark = rootBody.getAttribute('data-theme') === 'dark' || (!rootBody.getAttribute('data-theme') && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      rootBody.setAttribute('data-theme', dark ? 'light' : 'dark');
+    });
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    // Tab 1: Kraft Lab
+    const colors = ['#2563eb', '#059669', '#d97706', '#7c3aed'];
+    function updateKraft() {
+      const ls = [1, 2, 3, 4].map(i => parseInt(document.getElementById('l' + i).value, 10));
+      ls.forEach((v, i) => document.getElementById(`l${i+1}-v`).textContent = v);
+      const terms = ls.map(l => Math.pow(2, -l));
+      const sum = terms.reduce((a, b) => a + b, 0);
+      const scale = Math.max(1, sum);
+      const bar = document.getElementById('kraft-bar');
+      bar.innerHTML = terms.map((t, i) => `<div class="bar-seg" style="width:${(t/scale)*100}%;background:${colors[i]};">2<sup>-${ls[i]}</sup></div>`).join('');
+      const msg = document.getElementById('kraft-msg');
+      if (sum <= 1.00001) {
+        msg.style.color = 'var(--ok)';
+        msg.innerHTML = `✅ Kraft 和 = ${sum.toFixed(4)} &le; 1：存在满足该码长集合的二进制前缀码（${Math.abs(sum-1)<1e-6 ? '预算恰好用满，树是满二叉树' : '还有 ' + (1-sum).toFixed(4) + ' 剩余预算'}）！`;
+      } else {
+        msg.style.color = 'var(--bad)';
+        msg.innerHTML = `❌ Kraft 和 = ${sum.toFixed(4)} &gt; 1：超出预算 ${(sum-1).toFixed(4)}，绝对不可能构造出前缀码或唯一可译码！`;
+      }
+    }
+    [1,2,3,4].forEach(i => document.getElementById('l' + i).addEventListener('input', updateKraft));
+    document.querySelectorAll('[data-kl]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-kl]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        btn.dataset.kl.split(',').forEach((v, i) => document.getElementById('l' + (i + 1)).value = v);
+        updateKraft();
+      });
+    });
+    updateKraft();
+
+    // Tab 2: Huffman Lab
+    const hfData = {
+      s1: [
+        { s: 'A', p: 0.4, c: '00', l: 2 },
+        { s: 'B', p: 0.2, c: '10', l: 2 },
+        { s: 'C', p: 0.2, c: '11', l: 2 },
+        { s: 'D', p: 0.1, c: '010', l: 3 },
+        { s: 'E', p: 0.1, c: '011', l: 3 }
+      ],
+      s2: [
+        { s: 'A (不置顶)', p: 0.4, c: '0', l: 1 },
+        { s: 'B (不置顶)', p: 0.2, c: '10', l: 2 },
+        { s: 'C (不置顶)', p: 0.2, c: '110', l: 3 },
+        { s: 'D (不置顶)', p: 0.1, c: '1110', l: 4 },
+        { s: 'E (不置顶)', p: 0.1, c: '1111', l: 4 }
+      ],
+      s3: [
+        { s: 'A', p: 0.5, c: '0', l: 1 },
+        { s: 'B', p: 0.25, c: '10', l: 2 },
+        { s: 'C', p: 0.125, c: '110', l: 3 },
+        { s: 'D', p: 0.125, c: '111', l: 3 }
+      ]
+    };
+    function renderHf(key) {
+      const rows = hfData[key];
+      const H = rows.reduce((s, r) => s - r.p * Math.log2(r.p), 0);
+      const L = rows.reduce((s, r) => s + r.p * r.l, 0);
+      const V = rows.reduce((s, r) => s + r.p * Math.pow(r.l - L, 2), 0);
+      document.getElementById('hf-tbl').innerHTML = `<table><thead><tr><th>符号</th><th>概率 p<sub>i</sub></th><th>码字</th><th>码长 &ell;<sub>i</sub></th></tr></thead><tbody>` +
+        rows.map(r => `<tr><td><strong>${r.s}</strong></td><td class="mono">${r.p}</td><td class="mono" style="color:var(--accent);font-weight:700;">${r.c}</td><td class="mono">${r.l}</td></tr>`).join('') + `</tbody></table>`;
+      document.getElementById('hf-h').textContent = H.toFixed(4);
+      document.getElementById('hf-l').textContent = L.toFixed(4);
+      document.getElementById('hf-e').textContent = ((H / L) * 100).toFixed(2) + '%';
+      document.getElementById('hf-v').textContent = V.toFixed(4);
+    }
+    document.querySelectorAll('[data-hf]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-hf]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderHf(btn.dataset.hf);
+      });
+    });
+    renderHf('s1');
+  </script>
+</body>
+</html>

@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COS205 · Lecture 11 信道编码：线性分组码与 Hamming(7,4)</title>
+  <style>
+    body {
+      --bg: var(--background, #f8fafc); --surface: var(--card, #ffffff); --subtle: var(--content, #f1f5f9);
+      --fg: var(--foreground, #0f172a); --muted: var(--muted-foreground, #475569); --line: var(--border, #e2e8f0);
+      --accent: var(--primary, #2563eb); --accent-fg: var(--primary-foreground, #ffffff);
+      --ok: var(--success, #059669); --warn: var(--warning, #d97706); --bad: var(--error, #dc2626);
+      margin: 0; padding: 0; background: var(--bg); color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 14px; line-height: 1.7; -webkit-font-smoothing: antialiased;
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --bg: var(--background, #0b1120); --surface: var(--card, #111827); --subtle: var(--content, #1e293b);
+        --fg: var(--foreground, #f1f5f9); --muted: var(--muted-foreground, #94a3b8); --line: var(--border, #334155);
+        --accent: var(--primary, #60a5fa); --accent-fg: var(--primary-foreground, #0b1120);
+        --ok: var(--success, #34d399); --warn: var(--warning, #fbbf24); --bad: var(--error, #f87171);
+      }
+    }
+    body[data-theme="dark"] { --bg:#0b1120; --surface:#111827; --subtle:#1e293b; --fg:#f1f5f9; --muted:#94a3b8; --line:#334155; --accent:#60a5fa; --accent-fg:#0b1120; --ok:#34d399; --warn:#fbbf24; --bad:#f87171; }
+    body[data-theme="light"] { --bg:#f8fafc; --surface:#ffffff; --subtle:#f1f5f9; --fg:#0f172a; --muted:#475569; --line:#e2e8f0; --accent:#2563eb; --accent-fg:#ffffff; --ok:#059669; --warn:#d97706; --bad:#dc2626; }
+    * { box-sizing: border-box; }
+    .wrap { max-width: 900px; margin: 0 auto; padding: 28px 18px 64px; }
+    .math { font-family: "Times New Roman", "STIX Two Math", Georgia, serif; font-style: italic; font-size: 1.04em; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    header { padding-bottom: 20px; border-bottom: 1px solid var(--line); margin-bottom: 24px; }
+    .top-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .badges { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+    .pill { padding: 3px 10px; border-radius: 999px; font-weight: 600; background: var(--accent); color: var(--accent-fg); }
+    .pill-soft { padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); }
+    .theme-btn { cursor: pointer; padding: 5px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
+    h1 { margin: 0 0 8px; font-size: 24px; line-height: 1.3; }
+    .lead { margin: 0; color: var(--muted); font-size: 14px; }
+    .tab-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 24px; border-bottom: 1px solid var(--line); }
+    .tab-btn { cursor: pointer; white-space: nowrap; padding: 9px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 13px; font-weight: 600; }
+    .tab-btn.active { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .stage { margin-bottom: 30px; }
+    .stage-hd { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; }
+    .stage-num { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: var(--subtle); border: 1px solid var(--line); color: var(--accent); }
+    .stage-hd h2 { margin: 0; font-size: 18px; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; margin-bottom: 14px; }
+    .callout { border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; background: var(--surface); border: 1px solid var(--line); border-left-width: 4px; }
+    .callout-def { border-left-color: var(--accent); }
+    .callout-blind { border-left-color: var(--bad); }
+    .callout-sop { border-left-color: var(--ok); }
+    .callout-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 700px) { .grid-3 { grid-template-columns: 1fr; } }
+    .stat { background: var(--subtle); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+    .stat-k { font-size: 12px; color: var(--muted); }
+    .stat-v { font-size: 17px; font-weight: 700; margin-top: 2px; }
+    .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); margin-bottom: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+    th, td { padding: 9px 12px; border-bottom: 1px solid var(--line); }
+    tr:last-child td { border-bottom: none; }
+    th { background: var(--subtle); color: var(--muted); font-weight: 600; font-size: 12px; }
+    .bit-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+    .bit-btn { cursor: pointer; min-width: 54px; padding: 8px 6px; border-radius: 9px; border: 2px solid var(--line); background: var(--surface); color: var(--fg); text-align: center; font-family: monospace; }
+    .bit-btn .bl { display: block; font-size: 11px; color: var(--muted); }
+    .bit-btn .bv { display: block; font-size: 18px; font-weight: 700; }
+    .bit-btn.err { border-color: var(--bad); background: rgba(220,38,38,0.12); color: var(--bad); }
+    .bit-btn.par { border-style: dashed; }
+    .btn-sm { cursor: pointer; padding: 5px 10px; border-radius: 7px; font-size: 12px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
+    .ex-card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-bottom: 14px; }
+    .ex-meta { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 8px; }
+    .ex-tag { font-weight: 700; color: var(--accent); }
+    .ex-q { margin: 0 0 12px; font-size: 14px; }
+    details.sol { background: var(--subtle); border: 1px solid var(--line); border-radius: 9px; padding: 10px 14px; font-size: 13px; }
+    details.sol summary { cursor: pointer; font-weight: 600; color: var(--accent); list-style: none; user-select: none; }
+    details.sol summary::-webkit-details-marker { display: none; }
+    details.sol[open] summary { margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+    .en-box { margin-top: 8px; padding: 8px 10px; border-radius: 6px; background: var(--surface); border: 1px dashed var(--line); font-size: 12px; color: var(--muted); }
+    details.trap { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--warn); border-radius: 9px; padding: 11px 14px; margin-bottom: 10px; font-size: 13px; }
+    details.trap summary { cursor: pointer; font-weight: 600; list-style: none; }
+    details.trap summary::-webkit-details-marker { display: none; }
+    details.trap p { margin: 8px 0 0; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="top-row">
+        <div class="badges"><span class="pill">COS205 · Lecture 11</span><span class="pill-soft">零依赖独立手册 · 1月4日 Final</span></div>
+        <button id="theme-toggle" class="theme-btn" type="button">☀ / 🌙 切换主题</button>
+      </div>
+      <h1>信道编码：汉明距离、线性分组码与 Hamming(7,4)</h1>
+      <p class="lead">
+        香农第 10 讲证明了可靠通信「存在」，第 11 讲给出真正可落地的代数构造：用 <strong>生成矩阵 <span class="mono">G</span></strong> 编码，用 <strong>校验矩阵 <span class="mono">H</span></strong> 算 <strong>伴随式 <span class="mono">s = vH<sup>T</sup></span></strong> 瞬间锁定错在哪一位！
+      </p>
+    </header>
+
+    <div class="tab-bar">
+      <button class="tab-btn active" data-tab="t1" type="button">Tab 1｜汉明距离与纠检错极限</button>
+      <button class="tab-btn" data-tab="t2" type="button">Tab 2｜系统码 G / H 互转与伴随式译码 SOP</button>
+      <button class="tab-btn" data-tab="t3" type="button">Tab 3｜Hamming(7,4) 实时编码-注错-译码实验室</button>
+    </div>
+
+    <!-- TAB 1 -->
+    <section id="t1" class="tab-panel active">
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第一段</span><h2>汉明距离与纠检错极限（公式表全盲区！）</h2></div>
+        <div class="callout callout-blind">
+          <div class="callout-title" style="color:var(--bad)">公式表盲区：L11 全套必背公式</div>
+          &bull; <strong>码率（Code Rate）</strong>：<span class="mono">R = k / n</span>（<span class="math">k</span> 位信息比特 &rarr; <span class="math">n</span> 位码字，含 <span class="mono">r = n &minus; k</span> 位校验位）。<br/>
+          &bull; <strong>汉明重量 &amp; 汉明距离</strong>：<span class="mono">w<sub>H</sub>(c)</span> = 码字中 1 的个数；<span class="mono">d<sub>H</sub>(c<sub>1</sub>, c<sub>2</sub>) = w<sub>H</sub>(c<sub>1</sub> &oplus; c<sub>2</sub>)</span>。<br/>
+          &bull; <strong>线性码捷径</strong>：对于线性分组码，最小汉明距离 <strong><span class="mono">d<sub>min</sub> = min<sub>c &ne; 0</sub> w<sub>H</sub>(c)</span></strong>（不用两两算距离，直接找非零码字的最小 1 的个数！）。<br/>
+          &bull; <strong>最多检测错误位数</strong>：<span class="mono"><strong>e<sub>d</sub> = d<sub>min</sub> &minus; 1</strong></span><br/>
+          &bull; <strong>最多纠正错误位数</strong>：<span class="mono"><strong>t = &lfloor;(d<sub>min</sub> &minus; 1) / 2&rfloor;</strong></span>
+        </div>
+
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>编码方案</th><th>(n, k) 与码率 R</th><th>d<sub>min</sub></th><th>检错能力 e<sub>d</sub></th><th>纠错能力 t</th></tr></thead>
+            <tbody>
+              <tr><td><strong>单比特偶校验（Even Parity）</strong></td><td class="mono">(k+1, k)</td><td class="mono">2</td><td><strong>1 位</strong>（奇数个错）</td><td><strong>0 位</strong>（不能纠错）</td></tr>
+              <tr><td><strong>3 次重复码（Repetition）</strong></td><td class="mono">(3, 1), R = 1/3</td><td class="mono">3</td><td>2 位</td><td><strong>1 位</strong></td></tr>
+              <tr><td><strong>Hamming(7, 4)</strong></td><td class="mono">(7, 4), R = 4/7</td><td class="mono">3</td><td>2 位</td><td><strong>1 位</strong>（码率高得多！）</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第二段</span><h2>典型例题（题显答藏）</h2></div>
+        <div class="ex-card">
+          <div class="ex-meta"><span class="ex-tag">例题 1.1 · Tutorial 11 Q1/Q2 同构题</span><span class="mono" style="color:var(--muted)">d_min 与最小距离译码</span></div>
+          <p class="ex-q">
+            已知一个线性分组码的全部 4 个码字为 <span class="mono">{00000, 10110, 01011, 11101}</span>。<br/>
+            (a) 求码参数 <span class="mono">(n, k)</span>、码率 <span class="math">R</span>、最小汉明距离 <span class="math">d<sub>min</sub></span>，以及最大检错位数和纠错位数；<br/>
+            (b) 若收到向量 <span class="mono">v = 10100</span>，用最小汉明距离译码法判为哪个码字？
+          </p>
+          <details class="sol">
+            <summary>点击展开分步解析与考场英文模板</summary>
+            <p><strong>(a)</strong> 码字长 <span class="mono">n = 5</span>，共 <span class="mono">2<sup>k</sup> = 4 &rArr; k = 2</span>，码率 <span class="mono">R = 2/5 = 0.4</span>。<br/>
+            非零码字重量分别为 <span class="mono">3, 3, 4</span>，故 <span class="mono"><strong>d<sub>min</sub> = 3</strong></span>。<br/>
+            最大检错：<span class="mono">e<sub>d</sub> = 3 &minus; 1 = 2</span> 位；最大纠错：<span class="mono">t = &lfloor;(3&minus;1)/2&rfloor; = 1</span> 位。</p>
+            <p><strong>(b)</strong> 计算 <span class="mono">v = 10100</span> 与 4 个码字的汉明距离：<br/>
+            与 <span class="mono">00000</span> 距 2；与 <strong><span class="mono">10110</span> 距 1</strong>；与 <span class="mono">01011</span> 距 5；与 <span class="mono">11101</span> 距 2。<br/>
+            最近码字为 <strong><span class="mono">10110</span></strong>（仅第 4 位翻错）。</p>
+            <div class="en-box"><strong>Exam Template:</strong> (a) (n,k) = (5,2), R = 2/5. Since the code is linear, d<sub>min</sub> = min<sub>c&ne;0</sub> w<sub>H</sub>(c) = 3, allowing detection of up to d<sub>min</sub>&minus;1 = 2 errors or correction of &lfloor;(d<sub>min</sub>&minus;1)/2&rfloor; = 1 error. (b) Minimum Hamming distance from v=10100 is 1 to codeword 10110, so we decode to 10110.</div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2 -->
+    <section id="t2" class="tab-panel">
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第一段</span><h2>COS205 系统线性分组码矩阵约定与 4 步伴随式 SOP</h2></div>
+        <div class="callout callout-def">
+          <div class="callout-title" style="color:var(--accent)">本课系统码约定（校验位在左，信息位在右！）</div>
+          系统码字排布：<span class="mono"><strong>c = [p<sub>1</sub>, &hellip;, p<sub>r</sub> | m<sub>1</sub>, &hellip;, m<sub>k</sub>]</strong></span>（<span class="mono">r = n &minus; k</span>）。全部运算在 <strong>GF(2) 模 2 异或（XOR）</strong>下进行（<span class="mono">1 + 1 = 0</span>）！<br/>
+          &bull; <strong>生成矩阵（Generator Matrix, k&times;n）</strong>：<span class="mono"><strong>G = [ P | I<sub>k</sub> ]</strong></span>，编码公式：<span class="mono">c = m &middot; G (mod 2)</span>。<br/>
+          &bull; <strong>校验矩阵（Parity-Check Matrix, r&times;n）</strong>：<span class="mono"><strong>H = [ I<sub>r</sub> | P<sup>T</sup> ]</strong></span>，正交性验证：<span class="mono"><strong>G H<sup>T</sup> = 0 (mod 2)</strong></span>。<br/>
+          &bull; <strong>伴随式（Syndrome）</strong>：<span class="mono"><strong>s = v &middot; H<sup>T</sup> = (c &oplus; e) H<sup>T</sup> = e H<sup>T</sup> (mod 2)</strong></span>（只取决于错误图样 <span class="math">e</span>，与原码字无关！）。
+        </div>
+
+        <div class="callout callout-sop">
+          <div class="callout-title" style="color:var(--ok)">解题 SOP：伴随式译码 4 步曲</div>
+          1. <strong>互转校验</strong>：拿到 <span class="mono">G = [P | I<sub>k</sub>]</span>，把左半块 <span class="mono">P</span> 转置放到右边，左边拼上 <span class="mono">I<sub>r</sub></span> 即得 <span class="mono">H = [I<sub>r</sub> | P<sup>T</sup>]</span>（反之亦然）。<br/>
+          2. <strong>算伴随式</strong>：<span class="mono">s = v &middot; H<sup>T</sup> (mod 2)</span>（行向量 <span class="math">v</span> 乘以 <span class="mono">H<sup>T</sup></span>，即把 <span class="math">v</span> 中为 1 的位置对应的 <span class="math">H</span> 的列异或起来！）。<br/>
+          3. <strong>查列定位</strong>：若 <span class="mono">s = 0</span>，说明无错（有效码字）；若 <span class="mono">s &ne; 0</span>，把 <span class="mono">s<sup>T</sup></span> 去和 <strong><span class="math">H</span> 的每一列</strong>比对，匹配第 <span class="math">j</span> 列就说明第 <span class="math">j</span> 位翻错了！<br/>
+          4. <strong>翻转纠错并读信息</strong>：把 <span class="math">v</span> 的第 <span class="math">j</span> 位取反得到纠错后的码字 <span class="mono">c&#770;</span>，取其后 <span class="math">k</span> 位即为原始信息 <span class="mono">m&#770;</span>！
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第二段</span><h2>典型例题（题显答藏）</h2></div>
+        <div class="ex-card">
+          <div class="ex-meta"><span class="ex-tag">例题 2.1 · Tutorial 11 Q4/Q5 同构题</span><span class="mono" style="color:var(--muted)">G &harr; H 互转与伴随式译码</span></div>
+          <p class="ex-q">
+            已知 (6, 3) 系统线性分组码的生成矩阵 <span class="mono">G = [P | I<sub>3</sub>]</span>，其中 <span class="mono">P = [[1,1,0], [0,1,1], [1,0,1]]</span>。<br/>
+            (a) 写出校验矩阵 <span class="mono">H</span>，并验证 <span class="mono">G H<sup>T</sup> = 0</span>；<br/>
+            (b) 将信息 <span class="mono">m = [1, 0, 1]</span> 编码为码字 <span class="mono">c</span>；<br/>
+            (c) 若接收向量 <span class="mono">v = [0, 1, 1, 1, 1, 1]</span>，计算伴随式 <span class="mono">s</span> 并完成纠错。
+          </p>
+          <details class="sol">
+            <summary>点击展开分步解析与考场英文模板</summary>
+            <p><strong>(a)</strong> <span class="mono">P<sup>T</sup> = [[1,0,1], [1,1,0], [0,1,1]]</span>，故：<br/>
+            <span class="mono">H = [I<sub>3</sub> | P<sup>T</sup>] = [[1,0,0, 1,0,1], [0,1,0, 1,1,0], [0,0,1, 0,1,1]]</span>。<br/>
+            验证：<span class="mono">GH<sup>T</sup> = P I<sub>3</sub> + I<sub>3</sub> P = P &oplus; P = 0 (mod 2)</span>。</p>
+            <p><strong>(b)</strong> <span class="mono">c = m G</span> = 第 1 行 &oplus; 第 3 行 = <span class="mono">[1,1,0, 1,0,0] &oplus; [1,0,1, 0,0,1] = <strong>[0, 1, 1, 1, 0, 1]</strong></span>。</p>
+            <p><strong>(c)</strong> 把 <span class="mono">v = [0,1,1,1,1,1]</span> 中为 1 的位置（第 2,3,4,5,6 列）对应的 <span class="math">H</span> 的列异或：<br/>
+            <span class="mono">[0,1,0]<sup>T</sup> &oplus; [0,0,1]<sup>T</sup> &oplus; [1,1,0]<sup>T</sup> &oplus; [0,1,1]<sup>T</sup> &oplus; [1,0,1]<sup>T</sup> = <strong>[0, 1, 1]<sup>T</sup></strong></span>，即 <span class="mono">s = [0, 1, 1]</span>。<br/>
+            查 <span class="math">H</span> 的各列，<strong>第 5 列恰好是 <span class="mono">[0, 1, 1]<sup>T</sup></span></strong>！将 <span class="math">v</span> 第 5 位取反得 <span class="mono">c&#770; = <strong>[0, 1, 1, 1, 0, 1]</strong></span>，后 3 位原信息 <span class="mono">m&#770; = [1, 0, 1]</span>！</p>
+            <div class="en-box"><strong>Exam Template:</strong> (a) H = [I<sub>3</sub> | P<sup>T</sup>], and GH<sup>T</sup> = P &oplus; P = 0 (mod 2). (b) c = mG = [0,1,1,1,0,1]. (c) s = vH<sup>T</sup> = [0,1,1], which matches column 5 of H. Flipping bit 5 of v recovers c&#770; = [0,1,1,1,0,1] and message m&#770; = [1,0,1].</div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3 -->
+    <section id="t3" class="tab-panel">
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第一段</span><h2>互动实验室：Tutorial 11 Q6 Hamming(7,4) 实时编解码器</h2></div>
+        <div class="card">
+          <p style="margin:0 0 8px; font-size:13px;">
+            本实验室严格采用 <strong>Tutorial 11 Q6 的精确矩阵</strong>：<br/>
+            <span class="mono">H = [[1,0,0, 1,1,1,0], [0,1,0, 0,1,1,1], [0,0,1, 1,1,0,1]]</span>（前 3 位校验 <span class="mono">p<sub>1</sub>,p<sub>2</sub>,p<sub>3</sub></span>，后 4 位信息 <span class="mono">m<sub>1</sub>..m<sub>4</sub></span>）。
+          </p>
+          <div style="font-size:12px; font-weight:700; color:var(--muted); margin-top:10px;">① 点击切换 4 位原始信息 m = [m<sub>1</sub>, m<sub>2</sub>, m<sub>3</sub>, m<sub>4</sub>]：</div>
+          <div class="bit-row" id="msg-bits"></div>
+
+          <div style="font-size:12px; font-weight:700; color:var(--muted); margin-top:10px;">② 自动生成的 7 位系统码字 c（点击任意比特可<strong>注入信道错误</strong>！试试点 1 个 vs 点 2 个）：</div>
+          <div class="bit-row" id="rx-bits"></div>
+          <button id="clear-err" class="btn-sm" type="button">清除全部信道错误</button>
+
+          <div class="grid-3" style="margin-top:14px;">
+            <div class="stat"><div class="stat-k">伴随式 s = vH<sup>T</sup> (mod 2)</div><div class="stat-v mono" id="h-syn">[0, 0, 0]</div></div>
+            <div class="stat"><div class="stat-k">匹配 H 的列号</div><div class="stat-v mono" id="h-col">无错误</div></div>
+            <div class="stat"><div class="stat-k">译码结果状态</div><div class="stat-v" id="h-res" style="font-size:14px; color:var(--ok);">✅ 完美恢复</div></div>
+          </div>
+          <p id="h-detail" style="margin:10px 0 0; font-size:13px; color:var(--muted);"></p>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第二段</span><h2>典型例题（题显答藏）</h2></div>
+        <div class="ex-card">
+          <div class="ex-meta"><span class="ex-tag">例题 3.1 · Tutorial 11 Q6 压轴真题</span><span class="mono" style="color:var(--muted)">Hamming(7,4) 单错与双错</span></div>
+          <p class="ex-q">
+            使用上方 Tutorial 11 Q6 的 Hamming(7,4) 校验矩阵 <span class="math">H</span>：<br/>
+            (a) 对信息 <span class="mono">m = [1, 0, 1, 1]</span> 进行系统编码，求 <span class="mono">c = [p<sub>1</sub>, p<sub>2</sub>, p<sub>3</sub>, m<sub>1</sub>, m<sub>2</sub>, m<sub>3</sub>, m<sub>4</sub>]</span>；<br/>
+            (b) 若接收端收到 <span class="mono">v = [0, 0, 1, 1, 1, 1, 1]</span>（第 5 位出错），用伴随式纠错；<br/>
+            (c) 如果信道同时翻错了 <strong>2 位</strong>（比如第 4 位和第 5 位），伴随式译码会发生什么？
+          </p>
+          <details class="sol">
+            <summary>点击展开分步解析与考场英文模板</summary>
+            <p><strong>(a) 校验方程</strong>（由 <span class="mono">cH<sup>T</sup> = 0</span> 直接读出）：<br/>
+            &bull; <span class="mono">p<sub>1</sub> = m<sub>1</sub> &oplus; m<sub>2</sub> &oplus; m<sub>3</sub> = 1 &oplus; 0 &oplus; 1 = 0</span><br/>
+            &bull; <span class="mono">p<sub>2</sub> = m<sub>2</sub> &oplus; m<sub>3</sub> &oplus; m<sub>4</sub> = 0 &oplus; 1 &oplus; 1 = 0</span><br/>
+            &bull; <span class="mono">p<sub>3</sub> = m<sub>1</sub> &oplus; m<sub>2</sub> &oplus; m<sub>4</sub> = 1 &oplus; 0 &oplus; 1 = 0</span><br/>
+            故系统码字 <strong><span class="mono">c = [0, 0, 0, 1, 0, 1, 1]</span></strong>。（注意题干 (b) 若为 <span class="mono">v = [0, 0, 0, 1, 1, 1, 1]</span> 则第 5 位错；若收到 <span class="mono">[0, 0, 1, 1, 1, 1, 1]</span> 则第 3 位和第 5 位双错！下面展示单错第 5 位：<span class="mono">v = [0,0,0,1,1,1,1]</span>）。</p>
+            <p><strong>(b) 单错译码</strong>：对于 <span class="mono">v = [0,0,0,1,1,1,1]</span>，<span class="mono">s = vH<sup>T</sup> = [1, 1, 1]</span>，恰好等于 <span class="math">H</span> 的<strong>第 5 列</strong>，翻转第 5 位完美恢复 <span class="mono">[0,0,0,1,0,1,1]</span>！</p>
+            <p><strong>(c) 双错灾难（Miscorrection！）</strong>：第 4 列 <span class="mono">[1,0,1]<sup>T</sup></span> &oplus; 第 5 列 <span class="mono">[1,1,1]<sup>T</sup></span> = <span class="mono">[0,1,0]<sup>T</sup></span>，恰好等于<strong>第 2 列</strong>！译码器会误以为第 2 位错，把第 2 位也翻错，结果错上加错变成 <strong>3 位错</strong>！这就是为什么 <span class="mono">d<sub>min</sub> = 3</span> 的 Hamming(7,4) 在纠错模式下<strong>只能纠 1 位错，遇到 2 位错一定会误纠</strong>！</p>
+            <div class="en-box"><strong>Exam Template:</strong> (a) Using p<sub>1</sub>=m<sub>1</sub>&oplus;m<sub>2</sub>&oplus;m<sub>3</sub>, p<sub>2</sub>=m<sub>2</sub>&oplus;m<sub>3</sub>&oplus;m<sub>4</sub>, p<sub>3</sub>=m<sub>1</sub>&oplus;m<sub>2</sub>&oplus;m<sub>4</sub>, m=[1,0,1,1] encodes to c=[0,0,0,1,0,1,1]. (b) A single error at bit 5 yields syndrome s=[1,1,1] (col 5 of H), which is corrected exactly. (c) Two errors at bits 4 &amp; 5 yield s = col4 &oplus; col5 = [0,1,0] = col2, causing miscorrection (3 errors in total).</div>
+          </details>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第三段</span><h2>高频陷阱与找错自测</h2></div>
+        <details class="trap">
+          <summary>❌ 陷阱 1：「计算 s = vH<sup>T</sup> 时用普通十进制加法，算出来 [2, 1, 3]。」（点击展开纠错）</summary>
+          <p>✅ <strong>大错！</strong> 线性分组码全部在 <strong>GF(2) 模 2 算术</strong>下进行，逢 2 归 0（偶数=0，奇数=1），<span class="mono">[2,1,3] mod 2 = [0,1,1]</span>！</p>
+        </details>
+        <details class="trap">
+          <summary>❌ 陷阱 2：「Hamming(7,4) 既能纠正 1 位错，同时又能检测 2 位错。」（点击展开纠错）</summary>
+          <p>✅ <strong>不能同时！</strong> 因为 <span class="mono">d<sub>min</sub> = 3</span>，全部 7 个非零伴随式已经被 7 个单比特错误占满了！你要么只做检错（能检 2 位错，不纠错），要么做 1 位纠错（此时出现 2 位错必然落到某个单错的伴随式上而发生<strong>误纠 Miscorrection</strong>）！</p>
+        </details>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const rootBody = document.body;
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      const dark = rootBody.getAttribute('data-theme') === 'dark' || (!rootBody.getAttribute('data-theme') && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      rootBody.setAttribute('data-theme', dark ? 'light' : 'dark');
+    });
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    // Tab 3: Hamming(7,4) Interactive Codec (Tutorial 11 Q6 exact H)
+    const H = [
+      [1, 0, 0, 1, 1, 1, 0],
+      [0, 1, 0, 0, 1, 1, 1],
+      [0, 0, 1, 1, 1, 0, 1]
+    ];
+    let msg = [1, 0, 1, 1];
+    let errMask = [0, 0, 0, 0, 1, 0, 0]; // default 1 error at bit 5
+
+    function encode(m) {
+      const p1 = m[0] ^ m[1] ^ m[2];
+      const p2 = m[1] ^ m[2] ^ m[3];
+      const p3 = m[0] ^ m[1] ^ m[3];
+      return [p1, p2, p3, m[0], m[1], m[2], m[3]];
+    }
+
+    function renderHamming() {
+      const c = encode(msg);
+      const v = c.map((b, i) => b ^ errMask[i]);
+      const errCount = errMask.reduce((a, b) => a + b, 0);
+
+      // Compute syndrome s = v H^T mod 2
+      const s = [0, 1, 2].map(r => v.reduce((acc, bit, j) => acc ^ (bit & H[r][j]), 0));
+      let matchCol = -1;
+      for (let j = 0; j < 7; j++) {
+        if (H[0][j] === s[0] && H[1][j] === s[1] && H[2][j] === s[2]) { matchCol = j; break; }
+      }
+      const cHat = [...v];
+      if (matchCol >= 0) cHat[matchCol] ^= 1;
+      const ok = cHat.every((b, i) => b === c[i]);
+
+      const msgEl = document.getElementById('msg-bits');
+      msgEl.innerHTML = msg.map((b, i) => `<button class="bit-btn" data-mi="${i}" type="button"><span class="bl">m${i+1}</span><span class="bv">${b}</span></button>`).join('');
+      msgEl.querySelectorAll('[data-mi]').forEach(btn => {
+        btn.addEventListener('click', () => { msg[parseInt(btn.dataset.mi, 10)] ^= 1; renderHamming(); });
+      });
+
+      const labels = ['p1', 'p2', 'p3', 'm1', 'm2', 'm3', 'm4'];
+      const rxEl = document.getElementById('rx-bits');
+      rxEl.innerHTML = v.map((b, i) => `<button class="bit-btn ${i < 3 ? 'par' : ''} ${errMask[i] ? 'err' : ''}" data-ei="${i}" type="button"><span class="bl">${labels[i]} (b${i+1})</span><span class="bv">${b}</span></button>`).join('');
+      rxEl.querySelectorAll('[data-ei]').forEach(btn => {
+        btn.addEventListener('click', () => { errMask[parseInt(btn.dataset.ei, 10)] ^= 1; renderHamming(); });
+      });
+
+      document.getElementById('h-syn').textContent = `[${s.join(', ')}]`;
+      document.getElementById('h-col').textContent = matchCol >= 0 ? `第 ${matchCol + 1} 列 (${labels[matchCol]})` : '全零 (无错)';
+      const resEl = document.getElementById('h-res');
+      if (errCount === 0) {
+        resEl.style.color = 'var(--ok)'; resEl.textContent = '✅ 无错，直接通过';
+      } else if (ok) {
+        resEl.style.color = 'var(--ok)'; resEl.textContent = '✅ 单错精准纠正!';
+      } else {
+        resEl.style.color = 'var(--bad)'; resEl.textContent = '❌ 发生误纠 (Miscorrection)!';
+      }
+      document.getElementById('h-detail').innerHTML = `原码字 <span class="mono">c = [${c.join('')}]</span> &rarr; 注入 <strong>${errCount}</strong> 位错误得 <span class="mono">v = [${v.join('')}]</span> &rarr; 纠错后 <span class="mono">c&#770; = [${cHat.join('')}]</span>，译出信息 <span class="mono">m&#770; = [${cHat.slice(3).join('')}]</span>${!ok ? '（<strong>与原信息不符！</strong>因为 2 位以上错误超出了 d<sub>min</sub>=3 的单错纠正能力！）' : '（与原信息完全一致！）'}`;
+    }
+
+    document.getElementById('clear-err').addEventListener('click', () => { errMask = [0,0,0,0,0,0,0]; renderHamming(); });
+    renderHamming();
+  </script>
+</body>
+</html>

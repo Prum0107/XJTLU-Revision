@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COS205 · Lecture 10 信道容量与有噪信道编码定理</title>
+  <style>
+    body {
+      --bg: var(--background, #f8fafc); --surface: var(--card, #ffffff); --subtle: var(--content, #f1f5f9);
+      --fg: var(--foreground, #0f172a); --muted: var(--muted-foreground, #475569); --line: var(--border, #e2e8f0);
+      --accent: var(--primary, #2563eb); --accent-fg: var(--primary-foreground, #ffffff);
+      --ok: var(--success, #059669); --warn: var(--warning, #d97706); --bad: var(--error, #dc2626);
+      margin: 0; padding: 0; background: var(--bg); color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 14px; line-height: 1.7; -webkit-font-smoothing: antialiased;
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --bg: var(--background, #0b1120); --surface: var(--card, #111827); --subtle: var(--content, #1e293b);
+        --fg: var(--foreground, #f1f5f9); --muted: var(--muted-foreground, #94a3b8); --line: var(--border, #334155);
+        --accent: var(--primary, #60a5fa); --accent-fg: var(--primary-foreground, #0b1120);
+        --ok: var(--success, #34d399); --warn: var(--warning, #fbbf24); --bad: var(--error, #f87171);
+      }
+    }
+    body[data-theme="dark"] { --bg:#0b1120; --surface:#111827; --subtle:#1e293b; --fg:#f1f5f9; --muted:#94a3b8; --line:#334155; --accent:#60a5fa; --accent-fg:#0b1120; --ok:#34d399; --warn:#fbbf24; --bad:#f87171; }
+    body[data-theme="light"] { --bg:#f8fafc; --surface:#ffffff; --subtle:#f1f5f9; --fg:#0f172a; --muted:#475569; --line:#e2e8f0; --accent:#2563eb; --accent-fg:#ffffff; --ok:#059669; --warn:#d97706; --bad:#dc2626; }
+    * { box-sizing: border-box; }
+    .wrap { max-width: 900px; margin: 0 auto; padding: 28px 18px 64px; }
+    .math { font-family: "Times New Roman", "STIX Two Math", Georgia, serif; font-style: italic; font-size: 1.04em; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    header { padding-bottom: 20px; border-bottom: 1px solid var(--line); margin-bottom: 24px; }
+    .top-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .badges { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+    .pill { padding: 3px 10px; border-radius: 999px; font-weight: 600; background: var(--accent); color: var(--accent-fg); }
+    .pill-soft { padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); }
+    .theme-btn { cursor: pointer; padding: 5px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
+    h1 { margin: 0 0 8px; font-size: 24px; line-height: 1.3; }
+    .lead { margin: 0; color: var(--muted); font-size: 14px; }
+    .tab-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 24px; border-bottom: 1px solid var(--line); }
+    .tab-btn { cursor: pointer; white-space: nowrap; padding: 9px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 13px; font-weight: 600; }
+    .tab-btn.active { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .stage { margin-bottom: 30px; }
+    .stage-hd { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; }
+    .stage-num { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: var(--subtle); border: 1px solid var(--line); color: var(--accent); }
+    .stage-hd h2 { margin: 0; font-size: 18px; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; margin-bottom: 14px; }
+    .callout { border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; background: var(--surface); border: 1px solid var(--line); border-left-width: 4px; }
+    .callout-def { border-left-color: var(--accent); }
+    .callout-blind { border-left-color: var(--bad); }
+    .callout-sop { border-left-color: var(--ok); }
+    .callout-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 700px) { .grid-3 { grid-template-columns: 1fr; } }
+    .stat { background: var(--subtle); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+    .stat-k { font-size: 12px; color: var(--muted); }
+    .stat-v { font-size: 17px; font-weight: 700; margin-top: 2px; }
+    .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); margin-bottom: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+    th, td { padding: 9px 12px; border-bottom: 1px solid var(--line); }
+    tr:last-child td { border-bottom: none; }
+    th { background: var(--subtle); color: var(--muted); font-weight: 600; font-size: 12px; }
+    .ctrl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--subtle); border: 1px solid var(--line); margin-bottom: 12px; font-size: 12px; }
+    .btn-sm { cursor: pointer; padding: 5px 10px; border-radius: 7px; font-size: 12px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
+    .btn-sm.active { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+    .canvas-box { border-radius: 10px; background: var(--subtle); border: 1px solid var(--line); padding: 10px; }
+    canvas { display: block; width: 100%; }
+    input[type="range"] { accent-color: var(--accent); vertical-align: middle; }
+    .ex-card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-bottom: 14px; }
+    .ex-meta { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 8px; }
+    .ex-tag { font-weight: 700; color: var(--accent); }
+    .ex-q { margin: 0 0 12px; font-size: 14px; }
+    details.sol { background: var(--subtle); border: 1px solid var(--line); border-radius: 9px; padding: 10px 14px; font-size: 13px; }
+    details.sol summary { cursor: pointer; font-weight: 600; color: var(--accent); list-style: none; user-select: none; }
+    details.sol summary::-webkit-details-marker { display: none; }
+    details.sol[open] summary { margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+    .en-box { margin-top: 8px; padding: 8px 10px; border-radius: 6px; background: var(--surface); border: 1px dashed var(--line); font-size: 12px; color: var(--muted); }
+    details.trap { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--warn); border-radius: 9px; padding: 11px 14px; margin-bottom: 10px; font-size: 13px; }
+    details.trap summary { cursor: pointer; font-weight: 600; list-style: none; }
+    details.trap summary::-webkit-details-marker { display: none; }
+    details.trap p { margin: 8px 0 0; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="top-row">
+        <div class="badges"><span class="pill">COS205 · Lecture 10</span><span class="pill-soft">零依赖独立手册 · 1月4日 Final</span></div>
+        <button id="theme-toggle" class="theme-btn" type="button">☀ / 🌙 切换主题</button>
+      </div>
+      <h1>离散无记忆信道（DMC）、信道容量与香农第二定理</h1>
+      <p class="lead">
+        有噪信道到底最多能传多快？答案是 <strong>信道容量 <span class="mono">C = max<sub>P<sub>X</sub></sub> I(X; Y)</span></strong>。先牢记 COS205 的<strong>矩阵列和为 1</strong> 约定，再吃透 BSC 与 BEC 两大黄金公式！
+      </p>
+    </header>
+
+    <div class="tab-bar">
+      <button class="tab-btn active" data-tab="t1" type="button">Tab 1｜DMC 矩阵约定（列和为 1）与三大熵含义</button>
+      <button class="tab-btn" data-tab="t2" type="button">Tab 2｜BSC vs BEC 信道容量双曲线实验室</button>
+      <button class="tab-btn" data-tab="t3" type="button">Tab 3｜香农第二定理、3 次重复码与避坑</button>
+    </div>
+
+    <!-- TAB 1 -->
+    <section id="t1" class="tab-panel active">
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第一段</span><h2>DMC 转移矩阵约定与三大熵的物理含义</h2></div>
+        <div class="callout callout-blind">
+          <div class="callout-title" style="color:var(--bad)">公式表盲区 + 本课矩阵方向铁律（必背！）</div>
+          官方公式表<strong>无 L10 任何公式</strong>！且务必注意 COS205 的转移矩阵写法：<br/>
+          &bull; <strong>行 = 输出 Y，列 = 输入 X</strong>：矩阵元素 <span class="mono">(P<sub>Y|X</sub>)<sub>j,i</sub> = P(Y=y<sub>j</sub> | X=x<sub>i</sub>)</span>，因此<strong>每一列之和必须等于 1</strong>！<br/>
+          &bull; 输出分布向量乘法：<span class="mono"><strong>p<sub>Y</sub> = P<sub>Y|X</sub> &middot; p<sub>X</sub></strong></span>（列向量右乘）。<br/>
+          &bull; <strong>三大熵通信术语</strong>：<span class="mono">H(X|Y)</span> = <strong>Equivocation（疑义度/信道丢失的信息）</strong>；<span class="mono">H(Y|X)</span> = <strong>Noise Entropy（噪声熵）</strong>；<span class="mono">I(X;Y) = H(Y) &minus; H(Y|X)</span> = <strong>Transinformation（有效传出的信息）</strong>。
+        </div>
+
+        <div class="callout callout-sop">
+          <div class="callout-title" style="color:var(--ok)">解题 SOP：拿到 DMC 矩阵算 I(X;Y) 的 3 步捷径</div>
+          1. 用 <span class="mono">p<sub>Y</sub> = P<sub>Y|X</sub> p<sub>X</sub></span> 算出输出分布，顺手求 <span class="mono">H(Y)</span>。<br/>
+          2. <strong>绝不绕路算联合表！</strong>直接对矩阵的<strong>每一列</strong>算熵 <span class="mono">H(col i)</span>，再按输入概率加权求噪声熵：<span class="mono">H(Y|X) = &Sigma; p(x<sub>i</sub>) H(col i)</span>（若每列元素排列相同，称为对称信道，直接 <span class="mono">H(Y|X) = H(任意一列)</span>！）。<br/>
+          3. 直接相减：<span class="mono">I(X;Y) = H(Y) &minus; H(Y|X)</span>！
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第二段</span><h2>典型例题（题显答藏）</h2></div>
+        <div class="ex-card">
+          <div class="ex-meta"><span class="ex-tag">例题 1.1 · Tutorial 10 Q1/Q2 同构题</span><span class="mono" style="color:var(--muted)">DMC 矩阵与互信息</span></div>
+          <p class="ex-q">
+            已知二进制非对称信道（Z-Channel）转移矩阵（列和为 1）为 <span class="mono">P<sub>Y|X</sub> = [[1, 0.5], [0, 0.5]]</span>（即发 0 必收 0，发 1 以 0.5 收 0、0.5 收 1），输入分布 <span class="mono">p<sub>X</sub> = [0.5, 0.5]<sup>T</sup></span>。求输出分布 <span class="mono">p<sub>Y</sub></span>、<span class="mono">H(Y)</span>、<span class="mono">H(Y|X)</span> 与 <span class="mono">I(X;Y)</span>。
+          </p>
+          <details class="sol">
+            <summary>点击展开分步解析与考场英文模板</summary>
+            <p><strong>Step 1：求输出分布 <span class="mono">p<sub>Y</sub> = P<sub>Y|X</sub> p<sub>X</sub></span></strong><br/>
+            &bull; <span class="mono">P(Y=0) = 1(0.5) + 0.5(0.5) = 0.75</span>；<span class="mono">P(Y=1) = 0(0.5) + 0.5(0.5) = 0.25</span>。<br/>
+            &bull; <span class="mono">H(Y) = H<sub>b</sub>(0.25) = <strong>0.8113 bits</strong></span>。</p>
+            <p><strong>Step 2：按列求噪声熵 <span class="mono">H(Y|X)</span></strong><br/>
+            &bull; 第 1 列（<span class="mono">X=0</span>）：<span class="mono">[1, 0] &rArr; H(Y|X=0) = 0</span>。<br/>
+            &bull; 第 2 列（<span class="mono">X=1</span>）：<span class="mono">[0.5, 0.5] &rArr; H(Y|X=1) = 1 bit</span>。<br/>
+            &bull; 加权：<span class="mono">H(Y|X) = 0.5(0) + 0.5(1) = <strong>0.5000 bits</strong></span>。</p>
+            <p><strong>Step 3：互信息</strong>：<span class="mono">I(X;Y) = H(Y) &minus; H(Y|X) = 0.8113 &minus; 0.5000 = <strong>0.3113 bits</strong></span>。</p>
+            <div class="en-box"><strong>Exam Template:</strong> p<sub>Y</sub> = P<sub>Y|X</sub>p<sub>X</sub> = [0.75, 0.25]<sup>T</sup>, so H(Y) = H<sub>b</sub>(0.25) = 0.8113 bits. Computing column entropies gives H(Y|X) = 0.5(0) + 0.5(1) = 0.5 bits. Hence I(X;Y) = H(Y) &minus; H(Y|X) = 0.3113 bits/channel use.</div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2 -->
+    <section id="t2" class="tab-panel">
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第一段</span><h2>BSC 与 BEC 容量公式对比</h2></div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>信道模型</th><th>出错机制</th><th>信道容量公式（必背！）</th><th>为什么 BEC 容量更高？</th></tr></thead>
+            <tbody>
+              <tr><td><strong>BSC（二元对称信道）</strong></td><td>以概率 <span class="math">p</span> 把 0 翻成 1 或 1 翻成 0</td><td class="mono"><strong>C<sub>BSC</sub> = 1 &minus; H<sub>b</sub>(p)</strong></td><td>接收端<strong>不知道</strong>哪一位翻了，信息损失更大</td></tr>
+              <tr><td><strong>BEC（二元删除信道）</strong></td><td>以概率 <span class="math">&varepsilon;</span> 变成擦除符号 <span class="mono">e</span>，绝不翻错</td><td class="mono"><strong>C<sub>BEC</sub> = 1 &minus; &varepsilon;</strong></td><td>接收端<strong>清楚知道</strong>哪一位丢了，信息损失仅线性</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第二段</span><h2>数形结合实验室：BSC vs BEC 容量双曲线对比</h2></div>
+        <div class="card">
+          <div class="ctrl-row">
+            <label>调整错误/擦除概率 <strong id="pe-lbl" class="mono">p = &varepsilon; = 0.10</strong>：
+              <input id="pe-slider" type="range" min="0" max="1" step="0.01" value="0.10" />
+            </label>
+            <button class="btn-sm active" data-pe="0.1" type="button">0.10</button>
+            <button class="btn-sm" data-pe="0.5" type="button">0.50 (BSC=0!)</button>
+            <button class="btn-sm" data-pe="0.9" type="button">0.90 (BSC回升!)</button>
+            <button class="btn-sm" data-pe="1.0" type="button">1.00 (全翻转)</button>
+          </div>
+          <div class="grid-3" style="margin-bottom:12px;">
+            <div class="stat"><div class="stat-k">BSC 容量 1 &minus; H<sub>b</sub>(p)</div><div class="stat-v mono" id="c-bsc" style="color:var(--accent);">0.5310 bits</div></div>
+            <div class="stat"><div class="stat-k">BEC 容量 1 &minus; &varepsilon;</div><div class="stat-v mono" id="c-bec" style="color:var(--ok);">0.9000 bits</div></div>
+            <div class="stat"><div class="stat-k">最优输入分布</div><div class="stat-v mono">p<sub>X</sub> = (0.5, 0.5)</div></div>
+          </div>
+          <div class="canvas-box"><canvas id="cap-canvas" height="210"></canvas></div>
+          <p id="cap-note" style="margin:8px 0 0; font-size:13px; color:var(--muted);"></p>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第三段</span><h2>典型例题（题显答藏）</h2></div>
+        <div class="ex-card">
+          <div class="ex-meta"><span class="ex-tag">例题 2.1 · Tutorial 10 Q3/Q5 串联 BSC</span><span class="mono" style="color:var(--muted)">等效翻转率与容量</span></div>
+          <p class="ex-q">
+            将两个独立的 BSC 串联起来：第一级翻转概率 <span class="mono">p<sub>1</sub> = 0.1</span>，第二级翻转概率 <span class="mono">p<sub>2</sub> = 0.2</span>。<br/>
+            (a) 求串联后等效单一 BSC 的翻转概率 <span class="math">p<sub>eff</sub></span>；<br/>
+            (b) 求串联后的信道容量 <span class="math">C<sub>eff</sub></span>，并与第一级单独的容量 <span class="math">C<sub>1</sub></span> 比较。
+          </p>
+          <details class="sol">
+            <summary>点击展开分步解析与考场英文模板</summary>
+            <p><strong>(a)</strong> 串联后最终翻转 &hArr; 恰好有一级翻转（翻两次等于没翻！）：<br/>
+            <span class="mono">p<sub>eff</sub> = p<sub>1</sub>(1&minus;p<sub>2</sub>) + (1&minus;p<sub>1</sub>)p<sub>2</sub> = 0.1(0.8) + 0.9(0.2) = 0.08 + 0.18 = <strong>0.26</strong></span>。</p>
+            <p><strong>(b)</strong><br/>
+            &bull; <span class="mono">C<sub>eff</sub> = 1 &minus; H<sub>b</sub>(0.26) = 1 &minus; 0.8267 = <strong>0.1733 bits/use</strong></span>。<br/>
+            &bull; 第一级容量 <span class="mono">C<sub>1</sub> = 1 &minus; H<sub>b</sub>(0.1) = 1 &minus; 0.4690 = <strong>0.5310 bits/use</strong></span>。<br/>
+            &bull; 显然 <span class="mono">C<sub>eff</sub> &lt; C<sub>1</sub></span>（符合数据处理不等式 Data Processing Inequality：多过一级噪声只会丢失信息）。</p>
+            <div class="en-box"><strong>Exam Template:</strong> (a) An overall error occurs iff exactly one BSC flips the bit: p<sub>eff</sub> = p<sub>1</sub>(1&minus;p<sub>2</sub>) + (1&minus;p<sub>1</sub>)p<sub>2</sub> = 0.26. (b) C<sub>eff</sub> = 1 &minus; H<sub>b</sub>(0.26) = 0.1733 bits/use &lt; C<sub>1</sub> = 0.5310 bits/use.</div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3 -->
+    <section id="t3" class="tab-panel">
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第一段</span><h2>香农第二定理（有噪信道编码定理）与 3 次重复码</h2></div>
+        <div class="callout callout-def">
+          <div class="callout-title" style="color:var(--accent)">Shannon's Noisy Channel Coding Theorem</div>
+          &bull; <strong>可达性（<span class="mono">R &lt; C</span>）</strong>：只要码率 <span class="mono">R &lt; C</span>，就<strong>一定存在</strong>足够长的信道编码方案，使译码错误概率 <span class="mono">P<sub>e</sub> &rarr; 0</span>（任意小，无需信道无噪声！）。<br/>
+          &bull; <strong>逆定理（<span class="mono">R &gt; C</span>）</strong>：若 <span class="mono">R &gt; C</span>，无论怎么编码，<span class="mono">P<sub>e</sub></span> 都不可能趋近于 0。<br/>
+          &bull; <strong>3 次重复码（<span class="mono">0&rarr;000, 1&rarr;111</span>）</strong>：码率 <span class="mono">R = 1/3</span>，采用多数表决（Majority Voting），当且仅当 2 位或 3 位翻错时译错：<span class="mono"><strong>P<sub>e</sub> = 3p&sup2;(1&minus;p) + p&sup3; = 3p&sup2; &minus; 2p&sup3;</strong></span>。
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第二段</span><h2>典型例题（题显答藏）</h2></div>
+        <div class="ex-card">
+          <div class="ex-meta"><span class="ex-tag">例题 3.1 · Tutorial 10 Q6 核心题</span><span class="mono" style="color:var(--muted)">3 次重复码与香农极限</span></div>
+          <p class="ex-q">
+            在翻转概率 <span class="mono">p = 0.1</span> 的 BSC 上使用 3 次重复码（多数表决译码）：<br/>
+            (a) 求未编码的误比特率与编码后的误比特率 <span class="math">P<sub>e</sub></span>；<br/>
+            (b) 码率 <span class="math">R</span> 是多少？是否小于信道容量 <span class="math">C</span>？如果盲目把重复次数加大到 <span class="math">n &rarr; &infin;</span>，虽然 <span class="math">P<sub>e</sub> &rarr; 0</span>，但为什么香农说重复码是低效的？
+          </p>
+          <details class="sol">
+            <summary>点击展开分步解析与考场英文模板</summary>
+            <p><strong>(a)</strong> 未编码错误率 = <span class="mono">p = 0.100</span>；3 次重复码：<span class="mono">P<sub>e</sub> = 3(0.1)&sup2;(0.9) + (0.1)&sup3; = 0.027 + 0.001 = <strong>0.028</strong></span>（错误率降为不到原来的 1/3！）。</p>
+            <p><strong>(b)</strong> 码率 <span class="mono">R = 1/3 &approx; 0.3333 &lt; C = 1 &minus; H<sub>b</sub>(0.1) = 0.5310</span>。<br/>
+            <strong>重复码的缺陷</strong>：要让 <span class="mono">P<sub>e</sub> &rarr; 0</span>，重复码必须让 <span class="mono">n &rarr; &infin;</span>，导致码率 <span class="mono">R = 1/n &rarr; 0</span>！而香农第二定理指出，使用更聪明的分组码（如 LDPC / Turbo / Hamming 家族），可以在保持<strong>非零正码率</strong>（最高逼近 0.5310）的同时让 <span class="mono">P<sub>e</sub> &rarr; 0</span>！</p>
+            <div class="en-box"><strong>Exam Template:</strong> (a) Uncoded P<sub>e</sub>=0.1; 3-repetition majority decoding gives P<sub>e</sub> = 3p&sup2;(1&minus;p)+p&sup3; = 0.028. (b) R = 1/3 &lt; C = 0.5310. Repetition coding is inefficient because driving P<sub>e</sub> &rarr; 0 forces R = 1/n &rarr; 0, whereas Shannon's theorem guarantees P<sub>e</sub> &rarr; 0 at any positive rate R &lt; C.</div>
+          </details>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第三段</span><h2>高频陷阱与找错自测</h2></div>
+        <details class="trap">
+          <summary>❌ 陷阱 1：「BSC 在 p = 1 时 100% 翻错，所以信道容量 C = 0。」（点击展开纠错）</summary>
+          <p>✅ <strong>大坑！</strong> <span class="mono">p = 1</span> 时发 0 必收 1、发 1 必收 0，接收端只要加一个反相器就能 <strong>100% 完美无误恢复</strong>！所以 <span class="mono">C<sub>BSC</sub>(1) = 1 &minus; H<sub>b</sub>(1) = 1 bit</span>！真正容量为 0 的是 <strong><span class="mono">p = 0.5</span></strong>（输出完全随机，和输入独立）。</p>
+        </details>
+        <details class="trap">
+          <summary>❌ 陷阱 2：「写 DMC 转移矩阵时让每一行之和等于 1。」（点击展开纠错）</summary>
+          <p>✅ <strong>小心矩阵方向！</strong> COS205 课程标准定义是 <span class="mono">p<sub>Y</sub> = P<sub>Y|X</sub> p<sub>X</sub></span>，列对应输入 X、行对应输出 Y，因此<strong>每一列之和必须为 1</strong>！写反会导致 <span class="mono">p<sub>Y</sub></span> 和 <span class="mono">H(Y|X)</span> 全错。</p>
+        </details>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const rootBody = document.body;
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      const dark = rootBody.getAttribute('data-theme') === 'dark' || (!rootBody.getAttribute('data-theme') && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      rootBody.setAttribute('data-theme', dark ? 'light' : 'dark');
+      drawCap();
+    });
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+        drawCap();
+      });
+    });
+
+    function h2(p) { return (p <= 0 || p >= 1) ? 0 : -(p * Math.log2(p) + (1 - p) * Math.log2(1 - p)); }
+    let curPe = 0.10;
+    const peSlider = document.getElementById('pe-slider');
+    document.querySelectorAll('[data-pe]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-pe]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        curPe = parseFloat(btn.dataset.pe);
+        peSlider.value = curPe;
+        drawCap();
+      });
+    });
+    peSlider.addEventListener('input', () => { curPe = parseFloat(peSlider.value); drawCap(); });
+
+    function drawCap() {
+      const can = document.getElementById('cap-canvas');
+      if (!can || !can.offsetParent) return;
+      const dpr = window.devicePixelRatio || 1;
+      const W = can.clientWidth || 760, H = 210;
+      can.width = W * dpr; can.height = H * dpr;
+      const ctx = can.getContext('2d');
+      ctx.scale(dpr, dpr);
+      const cs = getComputedStyle(document.body);
+      const muted = cs.getPropertyValue('--muted').trim(), accent = cs.getPropertyValue('--accent').trim(), ok = cs.getPropertyValue('--ok').trim(), line = cs.getPropertyValue('--line').trim(), bad = cs.getPropertyValue('--bad').trim();
+
+      const cbsc = 1 - h2(curPe), cbec = 1 - curPe;
+      document.getElementById('pe-lbl').textContent = `p = ε = ${curPe.toFixed(2)}`;
+      document.getElementById('c-bsc').textContent = cbsc.toFixed(4) + ' bits';
+      document.getElementById('c-bec').textContent = cbec.toFixed(4) + ' bits';
+      document.getElementById('cap-note').innerHTML = Math.abs(curPe - 0.5) < 0.02
+        ? '<strong>p = 0.5 是 BSC 最差情况</strong>（C = 0，完全噪声）；而 BEC 在 ε = 0.5 时仍保留一半未擦除比特，C = 0.5！'
+        : (curPe > 0.5 ? '<strong>注意 p &gt; 0.5 的反转效应</strong>：BSC 翻转超过一半后，接收端只需全部取反就能恢复，所以 C<sub>BSC</sub> 反而回升到 1；而 BEC 擦除越多信息越少，直线降到 0！'
+        : `在错误率 ${curPe.toFixed(2)} 时，BEC 容量（${cbec.toFixed(3)}）显著高于 BSC（${cbsc.toFixed(3)}），因为 BEC 接收端知道错在哪一位！`);
+
+      ctx.clearRect(0, 0, W, H);
+      const padL = 46, padR = 24, padT = 22, padB = 34;
+      const gw = W - padL - padR, gh = H - padT - padB;
+      ctx.strokeStyle = line; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + gh); ctx.lineTo(padL + gw, padT + gh); ctx.stroke();
+
+      ctx.fillStyle = muted; ctx.font = '12px monospace'; ctx.textAlign = 'right';
+      ctx.fillText('1.0', padL - 8, padT + 4); ctx.fillText('0.5', padL - 8, padT + gh / 2 + 4); ctx.fillText('0.0', padL - 8, padT + gh + 4);
+      ctx.textAlign = 'center';
+      [0, 0.25, 0.5, 0.75, 1].forEach(v => ctx.fillText(v.toFixed(2), padL + v * gw, padT + gh + 18));
+
+      // BEC line
+      ctx.strokeStyle = ok; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL + gw, padT + gh); ctx.stroke();
+      // BSC curve
+      ctx.strokeStyle = accent; ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      for (let i = 0; i <= 200; i++) {
+        const p = i / 200;
+        const x = padL + p * gw, y = padT + (1 - (1 - h2(p))) * gh;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Legend
+      ctx.font = '12px sans-serif'; ctx.textAlign = 'left';
+      ctx.fillStyle = accent; ctx.fillText('— BSC: 1 − H_b(p)', padL + 12, padT + 14);
+      ctx.fillStyle = ok; ctx.fillText('— BEC: 1 − ε', padL + 150, padT + 14);
+
+      const x = padL + curPe * gw;
+      ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = bad;
+      ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + gh); ctx.stroke(); ctx.restore();
+      ctx.fillStyle = accent; ctx.beginPath(); ctx.arc(x, padT + (1 - cbsc) * gh, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = ok; ctx.beginPath(); ctx.arc(x, padT + (1 - cbec) * gh, 5, 0, Math.PI * 2); ctx.fill();
+    }
+    window.addEventListener('resize', drawCap);
+  </script>
+</body>
+</html>

@@ -35,9 +35,9 @@ window.XJTLU_COURSES = [
     grade: "Year3",
     code: "COS205",
     title: "Signals, Systems & Information Theory",
-    summary: "Convolution, Fourier Analysis, Sampling & DTFT, Z-Transform, DFT/FFT, Digital Filters, Entropy, Source & Channel Coding.",
+    summary: "L1–L11 Interactive Revision Guides: Signals & Systems, LTI Convolution, CTFS/CTFT & Sampling/Aliasing, DTFT, Z-Transform & ROC, DFT/Radix-2 FFT, FIR/IIR Filter Structures, Entropy/Mutual Information/KL Divergence, Huffman & Kraft, DMC/BSC/BEC Capacity, Linear Block Codes & Hamming(7,4).",
     path: "2026/AIAT/Year3/COS205/index.html",
-    status: "wip",
+    status: "ready",
     updated: "2026-12"
   }
 ];

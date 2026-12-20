@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COS205 · Lecture 1 信号与系统基础（零依赖精讲手册）</title>
+  <style>
+    /* Theme-aware tokens: inherit host vars if present, with clean light/dark fallbacks */
+    body {
+      --bg: var(--background, #f8fafc);
+      --surface: var(--card, #ffffff);
+      --subtle: var(--content, #f1f5f9);
+      --fg: var(--foreground, #0f172a);
+      --muted: var(--muted-foreground, #475569);
+      --line: var(--border, #e2e8f0);
+      --accent: var(--primary, #2563eb);
+      --accent-fg: var(--primary-foreground, #ffffff);
+      --ok: var(--success, #059669);
+      --warn: var(--warning, #d97706);
+      --bad: var(--error, #dc2626);
+      --c1: var(--chart-1, #2563eb);
+      --c2: var(--chart-2, #059669);
+      --c3: var(--chart-3, #d97706);
+      --c4: var(--chart-4, #dc2626);
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      font-size: 14px;
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --bg: var(--background, #0b1120);
+        --surface: var(--card, #111827);
+        --subtle: var(--content, #1e293b);
+        --fg: var(--foreground, #f1f5f9);
+        --muted: var(--muted-foreground, #94a3b8);
+        --line: var(--border, #334155);
+        --accent: var(--primary, #60a5fa);
+        --accent-fg: var(--primary-foreground, #0b1120);
+        --ok: var(--success, #34d399);
+        --warn: var(--warning, #fbbf24);
+        --bad: var(--error, #f87171);
+      }
+    }
+    body[data-theme="dark"] {
+      --bg: #0b1120; --surface: #111827; --subtle: #1e293b;
+      --fg: #f1f5f9; --muted: #94a3b8; --line: #334155;
+      --accent: #60a5fa; --accent-fg: #0b1120;
+      --ok: #34d399; --warn: #fbbf24; --bad: #f87171;
+    }
+    body[data-theme="light"] {
+      --bg: #f8fafc; --surface: #ffffff; --subtle: #f1f5f9;
+      --fg: #0f172a; --muted: #475569; --line: #e2e8f0;
+      --accent: #2563eb; --accent-fg: #ffffff;
+      --ok: #059669; --warn: #d97706; --bad: #dc2626;
+    }
+
+    * { box-sizing: border-box; }
+    .wrap { max-width: 900px; margin: 0 auto; padding: 28px 18px 64px; }
+    .math { font-family: "Times New Roman", "STIX Two Math", Georgia, serif; font-style: italic; font-size: 1.04em; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+
+    /* Header */
+    header { padding-bottom: 20px; border-bottom: 1px solid var(--line); margin-bottom: 24px; }
+    .top-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .badges { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+    .pill { padding: 3px 10px; border-radius: 999px; font-weight: 600; background: var(--accent); color: var(--accent-fg); }
+    .pill-soft { padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); }
+    .theme-btn {
+      cursor: pointer; padding: 5px 12px; border-radius: 8px; font-size: 12px; font-weight: 600;
+      border: 1px solid var(--line); background: var(--surface); color: var(--fg);
+    }
+    .theme-btn:hover { border-color: var(--accent); }
+    h1 { margin: 0 0 8px; font-size: 24px; line-height: 1.3; letter-spacing: -0.02em; }
+    .lead { margin: 0; color: var(--muted); font-size: 14px; }
+
+    /* Main Tabs */
+    .tab-bar {
+      display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 24px;
+      border-bottom: 1px solid var(--line);
+    }
+    .tab-btn {
+      cursor: pointer; white-space: nowrap; padding: 9px 16px; border-radius: 10px;
+      border: 1px solid var(--line); background: var(--surface); color: var(--muted);
+      font-size: 13px; font-weight: 600; transition: all 0.15s ease;
+    }
+    .tab-btn:hover { border-color: var(--accent); color: var(--fg); }
+    .tab-btn.active { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Stage Headings & Cards */
+    .stage { margin-bottom: 30px; }
+    .stage-hd { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; }
+    .stage-num {
+      font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 6px;
+      background: var(--subtle); border: 1px solid var(--line); color: var(--accent);
+    }
+    .stage-hd h2 { margin: 0; font-size: 18px; }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+      padding: 18px 20px; margin-bottom: 14px;
+    }
+    .card h3 { margin: 0 0 8px; font-size: 15px; }
+
+    /* Left-bar Callouts */
+    .callout {
+      border-radius: 10px; padding: 14px 16px; margin-bottom: 14px;
+      background: var(--surface); border: 1px solid var(--line); border-left-width: 4px;
+    }
+    .callout-def { border-left-color: var(--accent); }
+    .callout-blind { border-left-color: var(--bad); }
+    .callout-sop { border-left-color: var(--ok); }
+    .callout-warn { border-left-color: var(--warn); }
+    .callout-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px; }
+
+    /* Grids & Tables */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    @media (max-width: 700px) { .grid-2 { grid-template-columns: 1fr; } }
+    .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); margin-bottom: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+    th, td { padding: 9px 12px; border-bottom: 1px solid var(--line); }
+    tr:last-child td { border-bottom: none; }
+    th { background: var(--subtle); color: var(--muted); font-weight: 600; font-size: 12px; }
+
+    /* Controls & Canvas */
+    .ctrl-row {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: 10px; background: var(--subtle);
+      border: 1px solid var(--line); margin-bottom: 12px; font-size: 12px;
+    }
+    .btn-sm {
+      cursor: pointer; padding: 5px 10px; border-radius: 7px; font-size: 12px; font-weight: 600;
+      border: 1px solid var(--line); background: var(--surface); color: var(--fg);
+    }
+    .btn-sm.active { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+    .canvas-box {
+      border-radius: 10px; background: var(--subtle); border: 1px solid var(--line);
+      padding: 10px; margin-bottom: 10px; overflow-x: auto;
+    }
+    canvas { display: block; width: 100%; }
+    input[type="range"] { accent-color: var(--accent); vertical-align: middle; }
+
+    /* Examples & Pitfalls */
+    .ex-card {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+      padding: 16px 18px; margin-bottom: 14px;
+    }
+    .ex-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12px; margin-bottom: 8px; }
+    .ex-tag { font-weight: 700; color: var(--accent); }
+    .ex-q { margin: 0 0 12px; font-size: 14px; }
+    details.sol {
+      background: var(--subtle); border: 1px solid var(--line); border-radius: 9px; padding: 10px 14px; font-size: 13px;
+    }
+    details.sol summary { cursor: pointer; font-weight: 600; color: var(--accent); list-style: none; user-select: none; }
+    details.sol summary::-webkit-details-marker { display: none; }
+    details.sol[open] summary { margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+    .en-box {
+      margin-top: 8px; padding: 8px 10px; border-radius: 6px;
+      background: var(--surface); border: 1px dashed var(--line); font-size: 12px; color: var(--muted);
+    }
+    details.trap {
+      background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--warn);
+      border-radius: 9px; padding: 11px 14px; margin-bottom: 10px; font-size: 13px;
+    }
+    details.trap summary { cursor: pointer; font-weight: 600; list-style: none; }
+    details.trap summary::-webkit-details-marker { display: none; }
+    details.trap p { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
+
+    .sub-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .tag-ok { display: inline-block; padding: 1px 7px; border-radius: 5px; font-size: 12px; font-weight: 700; background: var(--ok); color: #fff; }
+    .tag-bad { display: inline-block; padding: 1px 7px; border-radius: 5px; font-size: 12px; font-weight: 700; background: var(--bad); color: #fff; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- HEADER -->
+    <header>
+      <div class="top-row">
+        <div class="badges">
+          <span class="pill">COS205 · Lecture 1</span>
+          <span class="pill-soft">零依赖独立手册 · 1月4日 Final</span>
+        </div>
+        <button id="theme-toggle" class="theme-btn" type="button">☀ / 🌙 切换主题</button>
+      </div>
+      <h1>信号与系统基础（Fundamentals of Signals &amp; Systems）</h1>
+      <p class="lead">
+        全课地基：分清<strong>信号分类（维度/通道/采样/量化）</strong>、练熟<strong>信号组合变换（正推与逆推）</strong>、掌握<strong>系统 5 大性质的严格判定与英文作答模板</strong>。每次专注一个 Tab，按「定义 → 图解与 SOP → 例题与找错」三段推进。
+      </p>
+    </header>
+
+    <!-- TAB NAVIGATION -->
+    <div class="tab-bar" role="tablist">
+      <button class="tab-btn active" data-tab="t1" type="button">Tab 1｜信号分类、采样与量化</button>
+      <button class="tab-btn" data-tab="t2" type="button">Tab 2｜信号变换与关键点实验室</button>
+      <button class="tab-btn" data-tab="t3" type="button">Tab 3｜系统五大性质与 LTI</button>
+    </div>
+
+    <!-- =========================================================== -->
+    <!-- TAB 1: SIGNALS, SAMPLING & QUANTISATION                     -->
+    <!-- =========================================================== -->
+    <section id="t1" class="tab-panel active">
+
+      <!-- Stage 1 -->
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第一段</span><h2>背景动机与基础定义逐字拆解</h2></div>
+
+        <div class="callout callout-def">
+          <div class="callout-title" style="color:var(--accent)">为什么引入“信号”的数学抽象？</div>
+          <p style="margin:0">
+            无论是麦克风录下的语音、摄像头拍下的照片，还是大模型里的 token 序列，本质上都是<strong>随自变量变化的信息载体</strong>。数学上把信号统一定义为一个映射：
+            <strong class="math">Index（自变量） &rarr; Value（因变量）</strong>。
+          </p>
+          <ul style="margin:8px 0 0; padding-left:20px; color:var(--muted)">
+            <li><strong style="color:var(--fg)">Continuous-Time (CT) 连续时间信号 <span class="math">x(t), t &isin; &#8477;</span></strong>：用<strong>圆括号</strong>，在任意两个时刻之间都有定义。</li>
+            <li><strong style="color:var(--fg)">Discrete-Time (DT) 离散时间信号 <span class="math">x[n], n &isin; &#8484;</span></strong>：用<strong>方括号</strong>，只在整数序号 <span class="math">n</span> 处有值，点与点之间没有定义（把离散点用折线连起来画只是方便人眼看，绝不代表它变成了 CT 信号！）。</li>
+            <li><strong style="color:var(--fg)">全课三域视角</strong>：<span class="mono">x[n] (时域) &harr; X(&Omega;) (频域, L4/L6) &harr; X(z) (变换域, L5/L7)</span> 描述同一份信息。</li>
+          </ul>
+        </div>
+
+        <div class="callout callout-blind">
+          <div class="callout-title" style="color:var(--bad)">公式表盲区提示</div>
+          官方公式表<strong>不考也不给</strong>“采样 vs 量化”、“索引维度 vs 通道数”的定义辨析，但这是 L1 Tutorial 和 Quiz 必考的概念改错题！
+        </div>
+
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr><th>易混淆对照</th><th>核心定义</th><th>具体例子（Tutorial 1 原例）</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Index Dimension（索引维度）</strong><br/>vs <strong>Channels（通道数）</strong></td>
+                <td>维度 = <strong>自变量个数</strong><br/>通道 = <strong>每个点同时输出的数值个数</strong></td>
+                <td>双通道传感器 <span class="math">(s<sub>1</sub>(t), s<sub>2</sub>(t))</span> 是 <strong>1D、2 通道</strong>；<br/>8-bit 灰度图 <span class="math">I[m,n]</span> 是 <strong>2D、1 通道</strong>。</td>
+              </tr>
+              <tr>
+                <td><strong>Sampling（采样）</strong><br/>vs <strong>Quantisation（量化）</strong></td>
+                <td>采样只离散<strong>横轴（时间）</strong><br/>量化只离散<strong>纵轴（幅度）</strong></td>
+                <td>理想采样器输出 <span class="math">x[n] = x<sub>c</sub>(nT<sub>s</sub>)</span> 是<strong>时间离散、幅度仍连续</strong>；经 ADC 量化后才变成 0–255 等离散电平。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Stage 2 -->
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第二段</span><h2>核心机制交互图解：采样切横轴 &rarr; 量化切纵轴</h2></div>
+
+        <div class="card">
+          <div class="ctrl-row">
+            <button class="btn-sm sq-btn" data-mode="analog" type="button">1. 模拟信号 x<sub>c</sub>(t)</button>
+            <button class="btn-sm sq-btn" data-mode="sample" type="button">2. 采样后 x[n]</button>
+            <button class="btn-sm sq-btn active" data-mode="quant" type="button">3. 量化后 x<sub>q</sub>[n]</button>
+            <span style="margin-left:auto">
+              采样点数 <input id="sq-samples" type="range" min="6" max="24" step="2" value="12" style="width:90px" /> <strong id="sq-samples-val" class="mono">12</strong>
+              &nbsp;|&nbsp;
+              量化比特 <input id="sq-bits" type="range" min="2" max="4" step="1" value="3" style="width:70px" /> <strong id="sq-bits-val" class="mono">3-bit</strong>
+            </span>
+          </div>
+          <div class="canvas-box"><canvas id="sq-canvas" height="220"></canvas></div>
+          <div id="sq-caption" style="font-size:13px; color:var(--muted)"></div>
+        </div>
+      </div>
+
+      <!-- Stage 3 -->
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第三段</span><h2>典型例题精讲（题显答藏）与找错避坑</h2></div>
+
+        <div class="ex-card">
+          <div class="ex-meta"><span class="ex-tag">例题 1.1 · Tutorial 1 Practice 1（概念改错）</span><span class="mono" style="color:var(--muted)">高频概念题</span></div>
+          <p class="ex-q">
+            双通道传感器 <span class="math">s(t) = (s<sub>1</sub>(t), s<sub>2</sub>(t))</span> 经理想采样（未量化）得 <span class="math">x[n] = s(nT<sub>s</sub>)</span>；相机存储 8-bit 灰度图 <span class="math">I[m, n]</span>。请指出并纠正下面三句话的错误：<br/>
+            (1) “Two sensor channels mean a two-dimensional signal.”<br/>
+            (2) “Sampling makes both time and amplitude discrete.”<br/>
+            (3) “A grayscale image is one-dimensional: it has one channel.”
+          </p>
+          <details class="sol">
+            <summary>▸ 点击展开分步解析与考场规范英文作答</summary>
+            <div>
+              <strong>审题切入点：</strong>逐一拆解「索引个数、索引连/离、通道数、幅度连/离」四个独立标签。<br/>
+              <strong>(1)</strong> <span class="math">s(t)</span> 只有 1 个时间自变量 <span class="math">t</span> &rArr; 是 <strong>1D、2 通道</strong>信号。<br/>
+              <strong>(2)</strong> 理想采样只离散时间轴，幅度仍是连续实数；量化才离散幅度。<br/>
+              <strong>(3)</strong> 灰度图有行 <span class="math">m</span>、列 <span class="math">n</span> 两个空间索引 &rArr; 是 <strong>2D 离散索引、1 通道、量化值（0–255）</strong>。
+              <div class="en-box">
+                <strong>考场英文模板：</strong>(1) Incorrect: index dimension depends on the number of independent variables, not channels; s(t) is 1-D with 2 channels. (2) Incorrect: sampling discretises time only; quantisation discretises amplitude. (3) Incorrect: a grayscale image I[m,n] has two spatial indices, so it is 2-D discrete with 1 channel.
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <details class="trap">
+          <summary>❌ 找错 1：“把离散采样点用折线连起来画，它就变成连续时间信号了。”（点击纠错）</summary>
+          <p>✅ <strong>纠错：</strong>错！折线只是可视化辅助，离散序列只在整数 <span class="math">n</span> 处有定义，相邻样本之间不存在信号值。</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- =========================================================== -->
+    <!-- TAB 2: SIGNAL TRANSFORMATIONS                               -->
+    <!-- =========================================================== -->
+    <section id="t2" class="tab-panel">
+
+      <!-- Stage 1 -->
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第一段</span><h2>四类基本变换与组合变换本质</h2></div>
+
+        <div class="callout callout-def">
+          <div class="callout-title" style="color:var(--accent)">核心定义：y(t) = A &middot; x(a&middot;t + b) + B 到底在说什么？</div>
+          <p style="margin:0">
+            横轴变换与纵轴变换<strong>完全独立</strong>：<span class="math">x(a&middot;t + b)</span> 的数学定义就是“<strong>新信号在时刻 <span class="math">t<sub>new</sub></span> 的取值，等于去查原信号在时刻 <span class="math">t<sub>old</sub> = a&middot;t<sub>new</sub> + b</span> 的值</strong>”。外面乘 <span class="math">A</span> 再加 <span class="math">B</span> 只改纵轴高度。
+          </p>
+        </div>
+
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>基本操作</th><th>表达式</th><th>几何效果</th><th>必记避坑点</th></tr></thead>
+            <tbody>
+              <tr><td><strong>时移 Shift</strong></td><td class="math">x(t &minus; t<sub>0</sub>)</td><td>减号向<strong>右</strong>（延迟），加号向<strong>左</strong>（提前）</td><td>别把减号当成向左！</td></tr>
+              <tr><td><strong>尺度 Scale</strong></td><td class="math">x(a t)</td><td><span class="math">|a|&gt;1</span> 压缩变窄；<span class="math">0&lt;|a|&lt;1</span> 拉伸变宽</td><td>离散 <span class="math">x[2n]</span> 隔点抽取；<span class="math">x[n/2]</span> 需规定插值</td></tr>
+              <tr><td><strong>反转 Reverse</strong></td><td class="math">x(&minus;t)</td><td>关于纵轴 <span class="math">t=0</span> 左右镜像</td><td>幅度高度完全不变</td></tr>
+              <tr><td><strong>幅度 Amplitude</strong></td><td class="math">A x(t) + B</td><td>乘 <span class="math">A</span> 缩放/倒置；加 <span class="math">B</span> 上下平移</td><td><strong>+B 会把原信号为 0 的外部基线也平移到 B！</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Stage 2 -->
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第二段</span><h2>永不出错的 3 步解题 SOP + 数形结合交互实验室</h2></div>
+
+        <div class="callout callout-sop">
+          <div class="callout-title" style="color:var(--ok)">关键点映射法 SOP（正推已知 x 画 y、逆推已知 y 求 x 通用！）</div>
+          <ol style="margin:4px 0 0; padding-left:20px">
+            <li><strong>标出原图拐点</strong>：挑出原信号所有端点/峰值 <span class="math">(t<sub>old</sub>, v<sub>old</sub>)</span>。</li>
+            <li><strong>解横轴方程</strong>：代入 <strong class="mono">a &middot; t<sub>new</sub> + b = t<sub>old</sub></strong>（正推求 <span class="math">t<sub>new</sub> = (t<sub>old</sub>&minus;b)/a</span>；逆推直接算 <span class="math">t<sub>old</sub></span>！）。</li>
+            <li><strong>算纵轴与基线</strong>：<span class="mono">v<sub>new</sub> = A &middot; v<sub>old</sub> + B</span>，并检查支撑集外原本为 0 的区域变成 <strong><span class="math">B</span></strong>，按横坐标从小到大连线即可！</li>
+          </ol>
+        </div>
+
+        <div class="card">
+          <div class="top-row" style="margin-bottom:8px">
+            <h3 style="margin:0">实时实验室：<span id="tf-formula" class="math" style="color:var(--accent)">z(t) = x(1 &minus; 2t)</span></h3>
+            <div style="display:flex; flex-wrap:wrap; gap:6px">
+              <button class="btn-sm tf-preset" data-p="midterm" type="button">期中 Q1(a): x(1&minus;2t)</button>
+              <button class="btn-sm tf-preset" data-p="lec" type="button">课件例: 2x(4&minus;2t)&minus;1</button>
+              <button class="btn-sm tf-preset" data-p="delay" type="button">延迟 x(t&minus;2)</button>
+              <button class="btn-sm tf-preset" data-p="reverse" type="button">反转 x(&minus;t)</button>
+            </div>
+          </div>
+
+          <div class="ctrl-row">
+            <span>原信号：</span>
+            <button id="sh-rect" class="btn-sm active" type="button">矩形 [0,2]</button>
+            <button id="sh-tri" class="btn-sm" type="button">非对称三角 [0,2]</button>
+            <span>a=<strong id="va" class="mono">-2</strong> <input id="sa" type="range" min="-2" max="2" step="0.5" value="-2" style="width:65px"></span>
+            <span>b=<strong id="vb" class="mono">+1</strong> <input id="sb" type="range" min="-4" max="4" step="0.5" value="1" style="width:65px"></span>
+            <span>A=<strong id="vA" class="mono">1</strong> <input id="sA" type="range" min="-2" max="3" step="0.5" value="1" style="width:65px"></span>
+            <span>B=<strong id="vB" class="mono">0</strong> <input id="sB" type="range" min="-2" max="2" step="0.5" value="0" style="width:65px"></span>
+          </div>
+
+          <div class="grid-2">
+            <div class="canvas-box" style="margin:0"><canvas id="tf-canvas" height="290"></canvas></div>
+            <div>
+              <div class="tbl-wrap" style="margin-bottom:8px">
+                <table>
+                  <thead><tr><th>关键点</th><th>原 (t, v)</th><th>新 t<sub>new</sub></th><th>新高度</th></tr></thead>
+                  <tbody id="tf-tbody" class="mono"></tbody>
+                </table>
+              </div>
+              <div id="tf-note" style="font-size:12px; color:var(--muted); padding:8px 10px; border-radius:8px; background:var(--subtle); border:1px solid var(--line)"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stage 3 -->
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第三段</span><h2>典型例题精讲（题显答藏）与找错避坑</h2></div>
+
+        <div class="ex-card">
+          <div class="ex-meta"><span class="ex-tag">例题 2.1 · 期中真题 Midterm Q1(a)</span><span class="mono" style="color:var(--muted)">4 marks</span></div>
+          <p class="ex-q">
+            已知矩形脉冲 <span class="math">x(t) = u(t) &minus; u(t&minus;2)</span>，请画出 <span class="math">y(t) = x(1 &minus; 2t)</span>，标出它的两个跳变时刻和幅度。
+          </p>
+          <details class="sol">
+            <summary>▸ 点击展开分步解析与考场规范英文作答</summary>
+            <div>
+              <strong>Step 1：</strong>原信号支撑区间 <span class="math">[0, 2]</span>，幅度 1，两个跳变点 <span class="math">t<sub>old</sub> = 0, 2</span>。<br/>
+              <strong>Step 2：</strong>解 <span class="math">1 &minus; 2t<sub>new</sub> = t<sub>old</sub></span>：<br/>
+              &bull; <span class="math">1 &minus; 2t = 0 &rArr; <strong>t = 0.5</strong></span>；&bull; <span class="math">1 &minus; 2t = 2 &rArr; <strong>t = &minus;0.5</strong></span>。<br/>
+              <strong>Step 3：</strong>新波形为 <span class="math">[&minus;0.5, 0.5]</span> 上的矩形脉冲，幅度不变仍为 <strong>1</strong>。
+              <div class="en-box"><strong>考场英文模板：</strong>Solving 0 &le; 1 &minus; 2t &le; 2 yields &minus;0.5 &le; t &le; 0.5. Thus x(1&minus;2t) is a rectangular pulse with transitions at t = &minus;0.5 and t = 0.5, and unchanged amplitude 1.</div>
+            </div>
+          </details>
+        </div>
+
+        <div class="ex-card">
+          <div class="ex-meta"><span class="ex-tag">例题 2.2 · Tutorial 1 Practice 2（逆推原信号 + 偏置基线）</span><span class="mono" style="color:var(--muted)">高频易错</span></div>
+          <p class="ex-q">
+            已知 <span class="math">y(t) = x(6 &minus; 2t)</span> 在 <span class="math">[0, 2]</span> 平顶高度为 2，在 <span class="math">[2, 3]</span> 线性降到 0，区间外为 0。(1) 反求原信号 <span class="math">x(t)</span>；(2) 求 <span class="math">z(t) = 2x(6 &minus; 2t) &minus; 1</span> 的输出值域和区间外基线。
+          </p>
+          <details class="sol">
+            <summary>▸ 点击展开分步解析与考场规范英文作答</summary>
+            <div>
+              <strong>(1) 反求 <span class="math">x(t)</span>：</strong>直接把已知 <span class="math">t<sub>new</sub></span> 代入 <span class="math">t<sub>old</sub> = 6 &minus; 2t<sub>new</sub></span>：<br/>
+              &bull; <span class="math">t<sub>new</sub>=3(值0) &rarr; t<sub>old</sub>=0</span>；<span class="math">t<sub>new</sub>=2(值2) &rarr; t<sub>old</sub>=2</span>；<span class="math">t<sub>new</sub>=0(值2) &rarr; t<sub>old</sub>=6</span>。<br/>
+              &rArr; <span class="math">x(t)</span> 在 [0, 6] 上，先从 (0,0) 爬坡到 (2,2)，再在 [2,6] 保持平顶 2。<br/>
+              <strong>(2) 求 <span class="math">z(t)=2y(t)&minus;1</span>：</strong>原值域 [0, 2] 变为 <strong>[&minus;1, 3]</strong>；支撑集 [0, 3] 外部原本为 0，现在基线整体变为 <strong>&minus;1</strong>！
+              <div class="en-box"><strong>考场英文模板：</strong>Mapping via t_old = 6 &minus; 2t_new gives x(t) supported on [0, 6] (ramp from (0,0) to (2,2), flat at 2 on [2,6]). For z(t) = 2y(t)&minus;1, the range is [&minus;1, 3] and the outside baseline shifts from 0 to &minus;1.</div>
+            </div>
+          </details>
+        </div>
+
+        <details class="trap">
+          <summary>❌ 找错 2：“把 x(t) 变成 x(&minus;2t + 4)，只需先缩放反转得 x(&minus;2t)，再向右平移 4 个单位。”（点击纠错）</summary>
+          <p>✅ <strong>纠错：</strong>经典提公因式坑！<span class="math">x(&minus;2t + 4) = x(&minus;2(t &minus; 2))</span>，先缩翻后应该向右移 <strong>2</strong>，不是 4！用关键点映射法解 <span class="math">&minus;2t+4=t<sub>old</sub></span> 可彻底杜绝此错。</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- =========================================================== -->
+    <!-- TAB 3: 5 SYSTEM PROPERTIES & LTI                            -->
+    <!-- =========================================================== -->
+    <section id="t3" class="tab-panel">
+
+      <!-- Stage 1 -->
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第一段</span><h2>系统五大性质的严格定义与逻辑铁律</h2></div>
+
+        <div class="callout callout-def">
+          <div class="callout-title" style="color:var(--accent)">判定逻辑铁律</div>
+          系统是一个映射 <span class="math">y(t) = T{x(t)}</span>。证明系统<strong>具备</strong>某性质，必须对<strong>任意合法输入</strong>成立；证明<strong>不具备</strong>，只需举出<strong>一个具体反例</strong>！五个性质互相独立，逐个测试，绝不互相推断。
+        </div>
+
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>性质</th><th>严格数学定义</th><th>人话 / AI 类比</th><th>秒杀反例策略</th></tr></thead>
+            <tbody>
+              <tr><td><strong>1. Memoryless</strong><br/>无记忆</td><td class="math">y(t<sub>0</sub>) = T{x(t<sub>0</sub>)}</td><td>只看当前输入</td><td>出现 <span class="math">n&minus;1</span> 或 <span class="math">n+1</span> 即有记忆</td></tr>
+              <tr><td><strong>2. Causal</strong><br/>因果</td><td class="math">y(t<sub>0</sub>) 仅依赖 &tau; &le; t<sub>0</sub></td><td>不偷看未来（GPT causal mask vs BERT）</td><td>代具体时刻（如 t=0 看 x(2)）</td></tr>
+              <tr><td><strong>3. BIBO Stable</strong><br/>稳定</td><td class="math">|x|&le;B<sub>x</sub> &rArr; |y|&le;B<sub>y</sub>&lt;&infin;</td><td>有界输入不炸掉（<span class="math">B<sub>y</sub></span> 不依赖时间！）</td><td>取 <span class="math">x=1</span> 让输出发散（如 <span class="math">n&middot;x[n]</span>）</td></tr>
+              <tr><td><strong>4. Linear</strong><br/>线性</td><td class="math">T{&alpha;x<sub>1</sub>+&beta;x<sub>2</sub>} = &alpha;y<sub>1</sub>+&beta;y<sub>2</sub></td><td>叠加原理（纯矩阵 Wx vs ReLU）</td><td>先测 0&rarr;0；过关再测缩放 &minus;1</td></tr>
+              <tr><td><strong>5. Time-Invariant</strong><br/>时不变</td><td class="math">T{x(t&minus;t<sub>0</sub>)} = y(t&minus;t<sub>0</sub>)</td><td>规则不随时间变（CNN vs 位置编码）</td><td>对比 Path A（移输入）vs Path B（移输出）</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Stage 2 -->
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第二段</span><h2>双路径图解交互切换 &amp; 标准证明 SOP</h2></div>
+
+        <div class="card">
+          <div class="sub-tabs" id="prop-tabs">
+            <button class="btn-sm active" data-p="causal" type="button">因果性图解</button>
+            <button class="btn-sm" data-p="bibo" type="button">BIBO 稳定管道</button>
+            <button class="btn-sm" data-p="linear" type="button">线性双路径</button>
+            <button class="btn-sm" data-p="ti" type="button">时不变双路径</button>
+          </div>
+          <div id="prop-view" class="grid-2" style="align-items:center"></div>
+        </div>
+
+        <div class="callout callout-sop">
+          <div class="callout-title" style="color:var(--ok)">全课桥梁：LTI = Linear + Time-Invariant</div>
+          只要一个系统同时满足<strong>线性</strong>和<strong>时不变</strong>，测出它对单位冲激 <span class="math">&delta;</span> 的响应 <span class="math">h</span> 后，就能用<strong>卷积</strong>算出任意输入的输出——直接进入 <strong>Lecture 2</strong>！
+        </div>
+      </div>
+
+      <!-- Stage 3 -->
+      <div class="stage">
+        <div class="stage-hd"><span class="stage-num">第三段</span><h2>典型例题精讲（题显答藏）与找错避坑</h2></div>
+
+        <div class="ex-card">
+          <div class="ex-meta"><span class="ex-tag">例题 3.1 · Tutorial 1 Practice 7（时变增益系统全判）</span><span class="mono" style="color:var(--muted)">5 性质综合</span></div>
+          <p class="ex-q">
+            判定离散系统 <span class="math">y[n] = n &middot; x[n]</span>（<span class="math">n &isin; &#8484;</span>）是否 Memoryless、Causal、Linear、Time-Invariant、BIBO Stable，并给出完整理由。
+          </p>
+          <details class="sol">
+            <summary>▸ 点击展开分步解析与考场规范英文作答</summary>
+            <div>
+              &bull; <strong>Memoryless &amp; Causal：</strong>输出只依赖当前样本 <span class="math">x[n]</span>。<br/>
+              &bull; <strong>Linear：</strong><span class="math">n(&alpha;x<sub>1</sub>[n]+&beta;x<sub>2</sub>[n]) = &alpha;y<sub>1</sub>[n]+&beta;y<sub>2</sub>[n]</span>（系数依赖时间 n 不影响对 x 的线性！）。<br/>
+              &bull; <strong>Time-Varying：</strong>Path A 移输入得 <span class="math">n&middot;x[n&minus;k]</span>；Path B 移输出得 <span class="math">(n&minus;k)&middot;x[n&minus;k]</span>，不等。<br/>
+              &bull; <strong>Unstable：</strong>取有界输入 <span class="math">x[n]=1</span>，输出 <span class="math">y[n]=n &rarr; &infin;</span> 无界。
+              <div class="en-box"><strong>考场英文模板：</strong>Memoryless &amp; Causal (depends only on current x[n]). Linear (gain n is independent of x). Time-varying since T{x[n&minus;1]}=n x[n&minus;1] &ne; y[n&minus;1]=(n&minus;1)x[n&minus;1]. BIBO unstable: bounded input x[n]=1 yields unbounded y[n]=n.</div>
+            </div>
+          </details>
+        </div>
+
+        <div class="ex-card">
+          <div class="ex-meta"><span class="ex-tag">例题 3.2 · Tutorial 1 Quiz 3（4 经典系统全表实战）</span><span class="mono" style="color:var(--muted)">期末高频</span></div>
+          <p class="ex-q">
+            判定以下 4 个系统的 Causal / Stable / Linear / Time-Invariant：<br/>
+            (1) <span class="math">y[n] = 3x[n] + 1</span> &nbsp;|&nbsp; (2) <span class="math">y(t) = 5x(|t &minus; 2|)</span> &nbsp;|&nbsp; (3) <span class="math">y[n] = 2<sup>x[n]</sup></span> &nbsp;|&nbsp; (4) <span class="math">y(t) = tan(2t)x(t)</span>
+          </p>
+          <details class="sol">
+            <summary>▸ 点击展开完整答案表与理由</summary>
+            <div class="tbl-wrap" style="margin:6px 0 0">
+              <table>
+                <thead><tr><th>系统</th><th>C</th><th>S</th><th>L</th><th>TI</th><th>核心判定依据</th></tr></thead>
+                <tbody>
+                  <tr><td class="mono">3x[n]+1</td><td><span class="tag-ok">C</span></td><td><span class="tag-ok">S</span></td><td><span class="tag-bad">NL</span></td><td><span class="tag-ok">TI</span></td><td>x=0 得 1&ne;0 故 NL；|y|&le;3B+1 故 S</td></tr>
+                  <tr><td class="mono">5x(|t&minus;2|)</td><td><span class="tag-bad">NC</span></td><td><span class="tag-ok">S</span></td><td><span class="tag-ok">L</span></td><td><span class="tag-bad">TV</span></td><td>t=0 看 x(2) 故 NC；时间折叠故 TV</td></tr>
+                  <tr><td class="mono">2<sup>x[n]</sup></td><td><span class="tag-ok">C</span></td><td><span class="tag-ok">S</span></td><td><span class="tag-bad">NL</span></td><td><span class="tag-ok">TI</span></td><td>x=0 得 1&ne;0 故 NL；|x|&le;B &rArr; 0&lt;y&le;2<sup>B</sup> 故 S</td></tr>
+                  <tr><td class="mono">tan(2t)x(t)</td><td><span class="tag-ok">C</span></td><td><span class="tag-bad">NS</span></td><td><span class="tag-ok">L</span></td><td><span class="tag-bad">TV</span></td><td>x=1 在 t=&pi;/4 处 tan(&pi;/2)=&infin;；显式含 t 故 TV</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </details>
+        </div>
+
+        <details class="trap">
+          <summary>❌ 找错 3：“y[n] = |x[n]| 满足零输入得零输出，所以它是线性系统。”（点击纠错）</summary>
+          <p>✅ <strong>纠错：</strong>0&rarr;0 只是线性的<strong>必要不充分条件</strong>！取 <span class="math">x[n]=1</span>，则 <span class="math">T{&minus;x}=1 &ne; &minus;T{x}=&minus;1</span>，齐次性失败，是非线性。</p>
+        </details>
+        <details class="trap">
+          <summary>❌ 找错 4：“y[n] = 2<sup>x[n]</sup> 是指数函数，所以一定 BIBO 不稳定。”（点击纠错）</summary>
+          <p>✅ <strong>纠错：</strong>BIBO 稳定假定<strong>输入有界</strong>（<span class="math">|x[n]| &le; B</span>）。只要 <span class="math">B</span> 有限，<span class="math">2<sup>B</sup></span> 也是有限常数，所以<strong>稳定</strong>！</p>
+        </details>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // --- THEME TOGGLE & CANVAS COLOR READER ---
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      const cur = document.body.getAttribute('data-theme');
+      const isDark = cur === 'dark' || (!cur && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.body.setAttribute('data-theme', isDark ? 'light' : 'dark');
+      redrawAll();
+    });
+
+    function getColors() {
+      const s = getComputedStyle(document.body);
+      const g = (k, fb) => (s.getPropertyValue(k) || '').trim() || fb;
+      return {
+        fg: g('--fg', '#0f172a'), muted: g('--muted', '#475569'), line: g('--line', '#cbd5e1'),
+        accent: g('--accent', '#2563eb'), ok: g('--ok', '#059669'), warn: g('--warn', '#d97706'), bad: g('--bad', '#dc2626'),
+        c1: g('--c1', '#2563eb'), c2: g('--c2', '#059669'), c3: g('--c3', '#d97706'), c4: g('--c4', '#dc2626')
+      };
+    }
+
+    function prepCanvas(canvas, cssH) {
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.max(280, Math.floor(canvas.getBoundingClientRect().width));
+      canvas.width = w * dpr; canvas.height = cssH * dpr; canvas.style.height = cssH + 'px';
+      const ctx = canvas.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h: cssH };
+    }
+
+    // --- MAIN TABS ---
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+        redrawAll();
+      });
+    });
+
+    // --- TAB 1: SAMPLING & QUANTISATION ---
+    const sq = { mode: 'quant', samples: 12, bits: 3 };
+    function afn(u) { return 0.65 * Math.sin(2 * Math.PI * u) + 0.25 * Math.cos(4 * Math.PI * u - 0.5); }
+    function drawSQ() {
+      const can = document.getElementById('sq-canvas');
+      if (!can || !can.offsetParent) return;
+      const { ctx, w, h } = prepCanvas(can, 220), C = getColors();
+      const pL = 42, pR = 18, pT = 16, pB = 30;
+      const toX = u => pL + u * (w - pL - pR), toY = v => pT + (1 - (v + 1.1) / 2.2) * (h - pT - pB);
+      ctx.clearRect(0, 0, w, h);
+
+      const levels = Math.pow(2, sq.bits);
+      if (sq.mode === 'quant') {
+        ctx.save(); ctx.strokeStyle = C.line; ctx.setLineDash([3, 4]); ctx.lineWidth = 1;
+        ctx.fillStyle = C.muted; ctx.font = '12px monospace'; ctx.textAlign = 'right';
+        for (let i = 0; i < levels; i++) {
+          const lv = -1 + (2 * i) / (levels - 1), y = toY(lv);
+          ctx.beginPath(); ctx.moveTo(pL, y); ctx.lineTo(w - pR, y); ctx.stroke();
+          if (levels <= 8 || i % 2 === 0) ctx.fillText(lv.toFixed(1), pL - 6, y + 4);
+        }
+        ctx.restore();
+      }
+
+      ctx.strokeStyle = C.muted; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(pL, toY(0)); ctx.lineTo(w - pR, toY(0)); ctx.moveTo(pL, pT); ctx.lineTo(pL, h - pB); ctx.stroke();
+
+      ctx.save(); ctx.beginPath();
+      for (let i = 0; i <= 200; i++) { const u = i / 200; if (i === 0) ctx.moveTo(toX(u), toY(afn(u))); else ctx.lineTo(toX(u), toY(afn(u))); }
+      if (sq.mode === 'analog') { ctx.strokeStyle = C.accent; ctx.lineWidth = 2.5; }
+      else { ctx.strokeStyle = C.muted; ctx.globalAlpha = 0.45; ctx.setLineDash([5, 5]); ctx.lineWidth = 1.5; }
+      ctx.stroke(); ctx.restore();
+
+      if (sq.mode !== 'analog') {
+        const N = sq.samples, step = 2 / (levels - 1);
+        for (let n = 0; n <= N; n++) {
+          const u = n / N, ex = afn(u);
+          let v = ex;
+          if (sq.mode === 'quant') v = -1 + Math.max(0, Math.min(levels - 1, Math.round((ex + 1) / step))) * step;
+          const x = toX(u), y0 = toY(0), y1 = toY(v);
+          if (sq.mode === 'quant') { ctx.strokeStyle = C.bad; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x + 4, toY(ex)); ctx.lineTo(x + 4, y1); ctx.stroke(); }
+          ctx.strokeStyle = sq.mode === 'sample' ? C.ok : C.warn; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke();
+          ctx.fillStyle = ctx.strokeStyle; ctx.beginPath(); ctx.arc(x, y1, 4.5, 0, Math.PI * 2); ctx.fill();
+          if (N <= 14 || n % 2 === 0) { ctx.fillStyle = C.muted; ctx.font = '12px monospace'; ctx.textAlign = 'center'; ctx.fillText(String(n), x, h - 8); }
+        }
+      }
+      const cap = document.getElementById('sq-caption');
+      if (sq.mode === 'analog') cap.innerHTML = '<strong>模拟信号 x<sub>c</sub>(t)：</strong>横轴时间连续、纵轴幅度连续。';
+      else if (sq.mode === 'sample') cap.innerHTML = '<strong>理想采样 x[n]：</strong>横轴时间变离散，但<strong style="color:var(--ok)">纵轴幅度仍为精确连续实数</strong>。';
+      else cap.innerHTML = `<strong>量化 x<sub>q</sub>[n]：</strong>纵轴强行吸附到 ${levels} 个离散台阶（${sq.bits}-bit），旁边极短红线即量化误差。`;
+    }
+    document.querySelectorAll('.sq-btn').forEach(b => b.addEventListener('click', () => {
+      sq.mode = b.dataset.mode;
+      document.querySelectorAll('.sq-btn').forEach(x => x.classList.toggle('active', x === b));
+      drawSQ();
+    }));
+    document.getElementById('sq-samples').addEventListener('input', e => { sq.samples = Number(e.target.value); document.getElementById('sq-samples-val').textContent = sq.samples; drawSQ(); });
+    document.getElementById('sq-bits').addEventListener('input', e => { sq.bits = Number(e.target.value); document.getElementById('sq-bits-val').textContent = sq.bits + '-bit'; drawSQ(); });
+
+    // --- TAB 2: SIGNAL TRANSFORM LAB ---
+    const tf = { shape: 'rect', a: -2, b: 1, A: 1, B: 0 };
+    const evalOrig = t => tf.shape === 'rect' ? ((t >= 0 && t <= 2) ? 1 : 0) : ((t < 0 || t > 2) ? 0 : (t <= 0.5 ? t / 0.5 : (2 - t) / 1.5));
+    const fmt = x => Math.abs(x) < 1e-9 ? '0' : (Number.isInteger(x) ? String(x) : x.toFixed(2).replace(/\.?0+$/, ''));
+
+    function drawTF() {
+      const { a, b, A, B } = tf;
+      let inn = b !== 0 ? fmt(b) : '';
+      if (a !== 0) { const s = Math.abs(a) === 1 ? 't' : fmt(Math.abs(a)) + 't'; inn = inn ? inn + (a < 0 ? ' − ' : ' + ') + s : (a < 0 ? '−' : '') + s; }
+      if (!inn) inn = '0';
+      let out = A === 1 ? `x(${inn})` : (A === -1 ? `−x(${inn})` : `${fmt(A)}·x(${inn})`);
+      if (B > 0) out += ` + ${fmt(B)}`; else if (B < 0) out += ` − ${fmt(Math.abs(B))}`;
+      document.getElementById('tf-formula').textContent = `z(t) = ${out}`;
+      document.getElementById('va').textContent = fmt(a); document.getElementById('vb').textContent = (b > 0 ? '+' : '') + fmt(b);
+      document.getElementById('vA').textContent = fmt(A); document.getElementById('vB').textContent = (B > 0 ? '+' : '') + fmt(B);
+      document.getElementById('sh-rect').classList.toggle('active', tf.shape === 'rect');
+      document.getElementById('sh-tri').classList.toggle('active', tf.shape !== 'rect');
+
+      const can = document.getElementById('tf-canvas');
+      if (!can || !can.offsetParent) return;
+      const { ctx, w, h } = prepCanvas(can, 290), C = getColors();
+      const tMin = -4.5, tMax = 5.5, yMin = -2.6, yMax = 3.5, pL = 34, pR = 14, pT = 18, pB = 28;
+      const toX = t => pL + ((t - tMin) / (tMax - tMin)) * (w - pL - pR), toY = v => pT + ((yMax - v) / (yMax - yMin)) * (h - pT - pB);
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.strokeStyle = C.line; ctx.lineWidth = 0.7;
+      for (let t = -4; t <= 5; t++) { ctx.beginPath(); ctx.moveTo(toX(t), pT); ctx.lineTo(toX(t), h - pB); ctx.stroke(); }
+      for (let v = -2; v <= 3; v++) { ctx.beginPath(); ctx.moveTo(pL, toY(v)); ctx.lineTo(w - pR, toY(v)); ctx.stroke(); }
+      ctx.strokeStyle = C.muted; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.moveTo(pL, toY(0)); ctx.lineTo(w - pR, toY(0)); ctx.moveTo(toX(0), pT); ctx.lineTo(toX(0), h - pB); ctx.stroke();
+      ctx.fillStyle = C.muted; ctx.font = '12px monospace'; ctx.textAlign = 'center';
+      for (let t = -4; t <= 5; t++) ctx.fillText(String(t), toX(t), h - 8);
+
+      const N = 500;
+      ctx.save(); ctx.strokeStyle = C.muted; ctx.setLineDash([5, 5]); ctx.lineWidth = 1.8; ctx.beginPath();
+      for (let i = 0; i <= N; i++) { const t = tMin + (i / N) * (tMax - tMin); if (i === 0) ctx.moveTo(toX(t), toY(evalOrig(t))); else ctx.lineTo(toX(t), toY(evalOrig(t))); }
+      ctx.stroke(); ctx.restore();
+
+      ctx.strokeStyle = C.accent; ctx.lineWidth = 2.8; ctx.beginPath();
+      for (let i = 0; i <= N; i++) { const t = tMin + (i / N) * (tMax - tMin); const v = A * evalOrig(a * t + b) + B; if (i === 0) ctx.moveTo(toX(t), toY(v)); else ctx.lineTo(toX(t), toY(v)); }
+      ctx.stroke();
+
+      const lms = tf.shape === 'rect'
+        ? [{ n: '左跳变', t: 0, v: 1, c: C.c1 }, { n: '中点', t: 1, v: 1, c: C.c2 }, { n: '右跳变', t: 2, v: 1, c: C.c4 }]
+        : [{ n: '起点', t: 0, v: 0, c: C.c1 }, { n: '峰值', t: 0.5, v: 1, c: C.c2 }, { n: '终点', t: 2, v: 0, c: C.c4 }];
+      const tb = document.getElementById('tf-tbody'); tb.innerHTML = '';
+      lms.forEach(lm => {
+        ctx.strokeStyle = lm.c; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(toX(lm.t), toY(lm.v), 4.5, 0, Math.PI * 2); ctx.stroke();
+        let tnStr = '无解', vn = A * lm.v + B;
+        if (Math.abs(a) > 1e-6) {
+          const tn = (lm.t - b) / a; tnStr = fmt(tn);
+          if (tn >= tMin && tn <= tMax) { ctx.fillStyle = lm.c; ctx.beginPath(); ctx.arc(toX(tn), toY(vn), 5.5, 0, Math.PI * 2); ctx.fill(); }
+        }
+        tb.innerHTML += `<tr><td style="font-family:sans-serif"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${lm.c};margin-right:6px"></span>${lm.n}</td><td>(${fmt(lm.t)},${fmt(lm.v)})</td><td style="color:var(--accent);font-weight:700">${tnStr}</td><td style="font-weight:700">${fmt(vn)}</td></tr>`;
+      });
+      const note = document.getElementById('tf-note');
+      if (Math.abs(a) < 1e-6) note.textContent = 'a = 0 时时间被冻结，波形退化为水平常数线。';
+      else { const e1 = (0 - b) / a, e2 = (2 - b) / a; note.innerHTML = `新支撑区间：<strong>[${fmt(Math.min(e1, e2))}, ${fmt(Math.max(e1, e2))}]</strong>；区间外基线高度 = <strong>${fmt(B)}</strong>。`; }
+    }
+    ['a','b','A','B'].forEach(k => document.getElementById('s' + k).addEventListener('input', e => { tf[k] = Number(e.target.value); drawTF(); }));
+    document.getElementById('sh-rect').addEventListener('click', () => { tf.shape = 'rect'; drawTF(); });
+    document.getElementById('sh-tri').addEventListener('click', () => { tf.shape = 'tri'; drawTF(); });
+    const tPre = { midterm: { shape:'rect', a:-2, b:1, A:1, B:0 }, lec: { shape:'tri', a:-2, b:4, A:2, B:-1 }, delay: { shape:'tri', a:1, b:-2, A:1, B:0 }, reverse: { shape:'tri', a:-1, b:0, A:1, B:0 } };
+    document.querySelectorAll('.tf-preset').forEach(b => b.addEventListener('click', () => {
+      Object.assign(tf, tPre[b.dataset.p]);
+      ['a','b','A','B'].forEach(k => document.getElementById('s' + k).value = tf[k]);
+      drawTF();
+    }));
+
+    // --- TAB 3: PROPERTY DIAGRAM SWITCHER ---
+    const pMap = {
+      causal: {
+        txt: '<h3>因果性（Causality）SOP</h3><p style="color:var(--muted);margin:0">输出只允许看 <strong>&tau; &le; t<sub>0</sub></strong>（过去+现在）。证非因果只需代一个具体数（如 t=0 偷看了 x(2)）。记住：<strong>有记忆 &ne; 非因果</strong>！</p>',
+        svg: `<svg viewBox="0 0 420 115" style="width:100%;height:auto"><rect x="16" y="16" width="190" height="44" rx="8" fill="var(--ok)" fill-opacity="0.14" stroke="var(--ok)" stroke-width="1.5"/><text x="111" y="42" text-anchor="middle" fill="var(--ok)" font-size="12" font-weight="bold">允许：过去+当前 (τ ≤ t₀)</text><rect x="214" y="16" width="190" height="44" rx="8" fill="var(--bad)" fill-opacity="0.12" stroke="var(--bad)" stroke-width="1.5" stroke-dasharray="5 4"/><text x="309" y="42" text-anchor="middle" fill="var(--bad)" font-size="12" font-weight="bold">禁止：未来 (τ &gt; t₀)</text><line x1="16" y1="80" x2="404" y2="80" stroke="var(--muted)" stroke-width="2"/><circle cx="210" cy="80" r="6" fill="var(--accent)"/><text x="210" y="104" text-anchor="middle" fill="var(--fg)" font-size="12" font-weight="bold">当前输出时刻 t₀</text></svg>`
+      },
+      bibo: {
+        txt: '<h3>BIBO 稳定性 SOP</h3><p style="color:var(--muted);margin:0">假设 <span class="math">|x| &le; B<sub>x</sub> &lt; &infin;</span>，检查能否找到<strong>不依赖时间</strong>的有限上界 <span class="math">B<sub>y</sub></span> 兜住 <span class="math">|y|</span>。证不稳定只需举一个有界输入（常取 <span class="math">x=1</span>）让输出发散。</p>',
+        svg: `<svg viewBox="0 0 420 115" style="width:100%;height:auto"><rect x="12" y="20" width="136" height="70" rx="6" fill="var(--surface)" stroke="var(--line)"/><line x1="18" y1="34" x2="142" y2="34" stroke="var(--ok)" stroke-dasharray="4 3"/><line x1="18" y1="76" x2="142" y2="76" stroke="var(--ok)" stroke-dasharray="4 3"/><path d="M22 55 Q46 38 70 55 T118 55 T140 50" fill="none" stroke="var(--accent)" stroke-width="2.2"/><text x="80" y="14" text-anchor="middle" fill="var(--fg)" font-size="12" font-weight="bold">|x| ≤ Bₓ</text><text x="180" y="60" text-anchor="middle" fill="var(--muted)" font-size="18">→</text><rect x="210" y="14" width="196" height="82" rx="6" fill="var(--surface)" stroke="var(--line)"/><line x1="216" y1="28" x2="400" y2="28" stroke="var(--ok)" stroke-dasharray="4 3"/><line x1="216" y1="84" x2="400" y2="84" stroke="var(--ok)" stroke-dasharray="4 3"/><path d="M220 56 Q250 32 280 56 T340 56 T396 48" fill="none" stroke="var(--ok)" stroke-width="2.2"/><text x="308" y="110" text-anchor="middle" fill="var(--ok)" font-size="12" font-weight="bold">输出始终不越有限边界 ±Bᵧ</text></svg>`
+      },
+      linear: {
+        txt: '<h3>线性（Superposition）双路径 SOP</h3><p style="color:var(--muted);margin:0">先测 0&rarr;0（不过直接判非线性）；过关后对比 Path A = T{&alpha;x<sub>1</sub>+&beta;x<sub>2</sub>} 与 Path B = &alpha;T{x<sub>1</sub>}+&beta;T{x<sub>2</sub>} 是否恒等。</p>',
+        svg: `<svg viewBox="0 0 420 115" style="width:100%;height:auto"><text x="10" y="32" fill="var(--accent)" font-size="12" font-weight="bold">Path A</text><rect x="64" y="12" width="136" height="30" rx="6" fill="var(--surface)" stroke="var(--accent)"/><text x="132" y="31" text-anchor="middle" fill="var(--fg)" font-size="12">先组合 αx₁+βx₂</text><line x1="200" y1="27" x2="236" y2="27" stroke="var(--muted)" stroke-width="1.8"/><rect x="236" y="12" width="140" height="30" rx="6" fill="var(--surface)" stroke="var(--accent)"/><text x="306" y="31" text-anchor="middle" fill="var(--fg)" font-size="12">再过系统 T{·}</text><text x="210" y="63" text-anchor="middle" fill="var(--warn)" font-size="12" font-weight="bold">恒相等 ⇔ Linear</text><text x="10" y="96" fill="var(--ok)" font-size="12" font-weight="bold">Path B</text><rect x="64" y="76" width="136" height="30" rx="6" fill="var(--surface)" stroke="var(--ok)"/><text x="132" y="95" text-anchor="middle" fill="var(--fg)" font-size="12">先分别得 y₁, y₂</text><line x1="200" y1="91" x2="236" y2="91" stroke="var(--muted)" stroke-width="1.8"/><rect x="236" y="76" width="140" height="30" rx="6" fill="var(--surface)" stroke="var(--ok)"/><text x="306" y="95" text-anchor="middle" fill="var(--fg)" font-size="12">再组合 αy₁+βy₂</text></svg>`
+      },
+      ti: {
+        txt: '<h3>时不变（Time-Invariant）双路径 SOP</h3><p style="color:var(--muted);margin:0"><strong>Path A</strong> 只把 <span class="math">x[&middot;]</span> 内自变量减 k；<strong>Path B</strong> 把输出公式里<strong>所有 n</strong>（含外面系数 n）都换成 n&minus;k，比对是否恒等。</p>',
+        svg: `<svg viewBox="0 0 420 115" style="width:100%;height:auto"><text x="10" y="32" fill="var(--accent)" font-size="12" font-weight="bold">Path A</text><rect x="64" y="12" width="136" height="30" rx="6" fill="var(--surface)" stroke="var(--accent)"/><text x="132" y="31" text-anchor="middle" fill="var(--fg)" font-size="12">先延迟输入 x(t−t₀)</text><line x1="200" y1="27" x2="236" y2="27" stroke="var(--muted)" stroke-width="1.8"/><rect x="236" y="12" width="140" height="30" rx="6" fill="var(--surface)" stroke="var(--accent)"/><text x="306" y="31" text-anchor="middle" fill="var(--fg)" font-size="12">再过系统 T{x(t−t₀)}</text><text x="210" y="63" text-anchor="middle" fill="var(--warn)" font-size="12" font-weight="bold">恒相等 ⇔ Time-Invariant</text><text x="10" y="96" fill="var(--ok)" font-size="12" font-weight="bold">Path B</text><rect x="64" y="76" width="136" height="30" rx="6" fill="var(--surface)" stroke="var(--ok)"/><text x="132" y="95" text-anchor="middle" fill="var(--fg)" font-size="12">先过系统得 y(t)</text><line x1="200" y1="91" x2="236" y2="91" stroke="var(--muted)" stroke-width="1.8"/><rect x="236" y="76" width="140" height="30" rx="6" fill="var(--surface)" stroke="var(--ok)"/><text x="306" y="95" text-anchor="middle" fill="var(--fg)" font-size="12">再延迟输出 y(t−t₀)</text></svg>`
+      }
+    };
+    function showProp(key) {
+      const p = pMap[key];
+      document.getElementById('prop-view').innerHTML = `<div>${p.txt}</div><div class="canvas-box" style="margin:0">${p.svg}</div>`;
+      document.querySelectorAll('#prop-tabs .btn-sm').forEach(b => b.classList.toggle('active', b.dataset.p === key));
+    }
+    document.querySelectorAll('#prop-tabs .btn-sm').forEach(b => b.addEventListener('click', () => showProp(b.dataset.p)));
+    showProp('causal');
+
+    function redrawAll() { drawSQ(); drawTF(); }
+    redrawAll();
+    window.addEventListener('resize', redrawAll);
+    window.addEventListener('themechange', redrawAll);
+  </script>
+</body>
+</html>
