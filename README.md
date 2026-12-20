@@ -29,6 +29,25 @@ XJTLU-Revision/
 
 跨年级选修课统一放在课程编号对应的主修年级下，首页搜索可直接按课程号直达。
 
+### 学院目录对照表（2026）
+
+所有学院及 `Year1`–`Year4`、`PG` 子目录已在 `2026/` 下预建完成，贡献者可直接把 `<课程代码>/index.html` 放入对应目录提 PR：
+
+| 目录简称 | 英文全称 | 中文名称 / 覆盖范围 |
+| :--- | :--- | :--- |
+| `AIAT` | Academy of Artificial Intelligence and Advanced Technology | 人工智能与先进技术学院 |
+| `IBSS` | International Business School Suzhou | 西浦国际商学院 |
+| `SMP` | School of Mathematics and Physics | 数学物理学院 |
+| `AoLNS` | Academy of Life and Natural Sciences | 生命与自然科学学院（含原 Science / 药学院） |
+| `DES` | Design School | 设计学院 |
+| `HSS` | School of Humanities and Social Sciences | 人文社科学院 |
+| `AFCT` | Academy of Film and Creative Technology | 影视与创意科技学院 |
+| `AFE` | Academy of Future Education | 未来教育学院 |
+| `XEC` | XJTLU Entrepreneur College (Taicang) | 西浦创业家学院·太仓（CHIPS / IFB / IME / IoT / Robotics / EEH） |
+| `JITRI` | XJTLU-JITRI Academy of Industrial Technology | 西浦-集萃学院 |
+| `GCLH` | Global Cultures and Languages Hub | 全球文化与语言中心（EAP / 语言与跨文化课） |
+| `General` | General & Cross-School Modules | 全校公共课与跨学院通识课（中国文化 / 体育等） |
+
 ## 版权与学术诚信声明
 
 为了保护所有贡献者与社区的长期安全，本仓库**仅收录原创或二次整理的复习网页（HTML）**：

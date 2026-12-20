@@ -333,6 +333,7 @@
   <script src="courses.js"></script>
   <script>
     const courses = window.XJTLU_COURSES || [];
+    const schoolNames = window.XJTLU_SCHOOLS || {};
     const GRADE_ORDER = ["Year1", "Year2", "Year3", "Year4", "PG"];
 
     const state = {
@@ -343,10 +344,13 @@
     };
 
     const years = ["All", ...Array.from(new Set(courses.map((c) => c.year))).sort((a, b) => b.localeCompare(a))];
-    const schools = ["All", ...Array.from(new Set(courses.map((c) => c.school))).sort()];
+    const schools = [
+      "All",
+      ...Array.from(new Set([...Object.keys(schoolNames), ...courses.map((c) => c.school)]))
+    ];
     const grades = [
       "All",
-      ...GRADE_ORDER.filter((g) => courses.some((c) => c.grade === g)),
+      ...GRADE_ORDER,
       ...Array.from(new Set(courses.map((c) => c.grade)))
         .filter((g) => !GRADE_ORDER.includes(g))
         .sort()
@@ -359,13 +363,16 @@
     const statsEl = document.getElementById("stats");
     const gridEl = document.getElementById("courseGrid");
 
-    function renderPills(container, items, activeKey) {
+    function renderPills(container, items, activeKey, tooltipMap) {
       container.innerHTML = "";
       items.forEach((item) => {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "pill" + (state[activeKey] === item ? " active" : "");
         btn.textContent = item === "All" ? "全部" : item;
+        if (tooltipMap && tooltipMap[item]) {
+          btn.title = tooltipMap[item];
+        }
         btn.addEventListener("click", () => {
           state[activeKey] = item;
           render();
@@ -384,7 +391,7 @@
 
     function render() {
       renderPills(yearFiltersEl, years, "year");
-      renderPills(schoolFiltersEl, schools, "school");
+      renderPills(schoolFiltersEl, schools, "school", schoolNames);
       renderPills(gradeFiltersEl, grades, "grade");
 
       const q = state.query.trim().toLowerCase();
@@ -393,16 +400,25 @@
         if (state.school !== "All" && c.school !== state.school) return false;
         if (state.grade !== "All" && c.grade !== state.grade) return false;
         if (!q) return true;
-        const haystack = `${c.year} ${c.code} ${c.title} ${c.school} ${c.grade} ${c.summary}`.toLowerCase();
+        const schoolDesc = schoolNames[c.school] || "";
+        const haystack = `${c.year} ${c.code} ${c.title} ${c.school} ${schoolDesc} ${c.grade} ${c.summary}`.toLowerCase();
         return haystack.includes(q);
       });
 
-      statsEl.textContent = `共收录 ${courses.length} 门课程，当前显示 ${filtered.length} 门`;
+      const selectedSchoolInfo =
+        state.school !== "All" && schoolNames[state.school]
+          ? ` · ${schoolNames[state.school]}`
+          : "";
+      statsEl.textContent = `共收录 ${courses.length} 门课程，当前显示 ${filtered.length} 门${selectedSchoolInfo}`;
 
       if (filtered.length === 0) {
+        const scopeHint =
+          state.school !== "All"
+            ? `<strong>${escapeHtml(state.school)}</strong>`
+            : "当前筛选条件下";
         gridEl.innerHTML = `
           <div class="empty" style="grid-column: 1 / -1;">
-            没有找到匹配的课程。欢迎通过 <strong>CONTRIBUTING.md</strong> 提交这门课的复习 HTML！
+            ${scopeHint} 暂时还没有收录课程。目录已经建好，欢迎按 <strong>CONTRIBUTING.md</strong> 提交你的第一份复习 HTML PR！
           </div>
         `;
         return;
