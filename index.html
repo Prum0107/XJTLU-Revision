@@ -290,7 +290,7 @@
         <div>
           <h1>XJTLU Revision</h1>
           <p class="subtitle">
-            西交利物浦大学开源课程期末复习站 · 按 <strong>学院 → 年级 → 课程</strong> 整理，纯交互式 HTML 页面，打开即复习。
+            西交利物浦大学开源课程期末复习站 · 按 <strong>年份 → 学院 → 年级 → 课程</strong> 整理，纯交互式 HTML 页面，打开即复习。
           </p>
         </div>
         <a class="contribute-btn" href="CONTRIBUTING.md">＋ 贡献一门课</a>
@@ -307,12 +307,16 @@
         placeholder="搜索课程代码、课程名或知识点（例如 COS205、ADS205、Turing、Fourier）..."
       />
       <div class="filter-row">
+        <span class="filter-label">年份</span>
+        <div id="yearFilters" class="filter-row"></div>
+      </div>
+      <div class="filter-row">
         <span class="filter-label">学院</span>
         <div id="schoolFilters" class="filter-row"></div>
       </div>
       <div class="filter-row">
         <span class="filter-label">年级</span>
-        <div id="yearFilters" class="filter-row"></div>
+        <div id="gradeFilters" class="filter-row"></div>
       </div>
     </section>
 
@@ -329,25 +333,28 @@
   <script src="courses.js"></script>
   <script>
     const courses = window.XJTLU_COURSES || [];
-    const YEAR_ORDER = ["Year1", "Year2", "Year3", "Year4", "PG"];
+    const GRADE_ORDER = ["Year1", "Year2", "Year3", "Year4", "PG"];
 
     const state = {
-      school: "All",
       year: "All",
+      school: "All",
+      grade: "All",
       query: ""
     };
 
+    const years = ["All", ...Array.from(new Set(courses.map((c) => c.year))).sort((a, b) => b.localeCompare(a))];
     const schools = ["All", ...Array.from(new Set(courses.map((c) => c.school))).sort()];
-    const years = [
+    const grades = [
       "All",
-      ...YEAR_ORDER.filter((y) => courses.some((c) => c.year === y)),
-      ...Array.from(new Set(courses.map((c) => c.year)))
-        .filter((y) => !YEAR_ORDER.includes(y))
+      ...GRADE_ORDER.filter((g) => courses.some((c) => c.grade === g)),
+      ...Array.from(new Set(courses.map((c) => c.grade)))
+        .filter((g) => !GRADE_ORDER.includes(g))
         .sort()
     ];
 
-    const schoolFiltersEl = document.getElementById("schoolFilters");
     const yearFiltersEl = document.getElementById("yearFilters");
+    const schoolFiltersEl = document.getElementById("schoolFilters");
+    const gradeFiltersEl = document.getElementById("gradeFilters");
     const searchInputEl = document.getElementById("searchInput");
     const statsEl = document.getElementById("stats");
     const gridEl = document.getElementById("courseGrid");
@@ -376,15 +383,17 @@
     }
 
     function render() {
-      renderPills(schoolFiltersEl, schools, "school");
       renderPills(yearFiltersEl, years, "year");
+      renderPills(schoolFiltersEl, schools, "school");
+      renderPills(gradeFiltersEl, grades, "grade");
 
       const q = state.query.trim().toLowerCase();
       const filtered = courses.filter((c) => {
-        if (state.school !== "All" && c.school !== state.school) return false;
         if (state.year !== "All" && c.year !== state.year) return false;
+        if (state.school !== "All" && c.school !== state.school) return false;
+        if (state.grade !== "All" && c.grade !== state.grade) return false;
         if (!q) return true;
-        const haystack = `${c.code} ${c.title} ${c.school} ${c.year} ${c.summary}`.toLowerCase();
+        const haystack = `${c.year} ${c.code} ${c.title} ${c.school} ${c.grade} ${c.summary}`.toLowerCase();
         return haystack.includes(q);
       });
 
@@ -408,8 +417,9 @@
             <a class="card" href="${escapeHtml(c.path)}">
               <div class="card-meta">
                 <div class="tags">
-                  <span class="tag">${escapeHtml(c.school)}</span>
                   <span class="tag">${escapeHtml(c.year)}</span>
+                  <span class="tag">${escapeHtml(c.school)}</span>
+                  <span class="tag">${escapeHtml(c.grade)}</span>
                 </div>
                 <span class="status ${statusClass}">${statusLabel}</span>
               </div>

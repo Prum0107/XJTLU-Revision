@@ -11,18 +11,19 @@
 
 1. 将你的文件放到对应路径：
    ```text
-   schools/<学院简称>/<年级>/<课程代码>/index.html
+   <年份>/<学院简称>/<年级>/<课程代码>/index.html
    ```
-   例如：`schools/AIAT/Year3/COS205/index.html`。
+   例如：`2026/AIAT/Year3/COS205/index.html`。
 2. 在根目录的 `courses.js` 数组中添加一条记录：
    ```js
    {
+     year: "2026",
      school: "AIAT",
-     year: "Year3",
+     grade: "Year3",
      code: "COS205",
-     title: "Signals, Systems and Information Theory",
+     title: "Signals, Systems & Information Theory",
      summary: "L1-L11 知识点速览、公式表、Quiz 考点与解题思路。",
-     path: "schools/AIAT/Year3/COS205/index.html",
+     path: "2026/AIAT/Year3/COS205/index.html",
      status: "ready", // "ready" 或 "wip"
      updated: "2026-12"
    }
